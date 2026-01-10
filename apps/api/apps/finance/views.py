@@ -1,0 +1,127 @@
+from datetime import datetime
+
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Category, CategoryKind, Transaction
+from .serializers import (
+    CategoryCreateSerializer,
+    CategorySerializer,
+    CategoryUpdateSerializer,
+    TransactionCreateUpdateSerializer,
+    TransactionSerializer,
+)
+from .services import InvalidCategory, create_category, create_transaction, get_month_summary, list_categories, list_transactions
+
+
+KIND_VALUES = set(CategoryKind.values)
+
+
+def parse_date_param(value: str | None, field: str):
+    if not value:
+        return None
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError as exc:
+        raise ValidationError({field: "Data invalida. Use AAAA-MM-DD."}) from exc
+
+
+def parse_kind_param(value: str | None):
+    if not value:
+        return None
+    if value not in KIND_VALUES:
+        raise ValidationError({"kind": "Tipo invalido. Use INCOME ou EXPENSE."})
+    return value
+
+
+class CategoryListCreateView(APIView):
+    def get(self, request):
+        kind = parse_kind_param(request.query_params.get("kind"))
+        categories = list_categories(request.user, kind=kind)
+        return Response(CategorySerializer(categories, many=True).data)
+
+    def post(self, request):
+        serializer = CategoryCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        category = create_category(request.user, serializer.validated_data)
+        return Response(CategorySerializer(category).data, status=status.HTTP_201_CREATED)
+
+
+class CategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
+    def get_queryset(self):
+        return Category.objects.filter(
+            ("user", self.request.user)
+        )
+
+    def get_object(self):
+        return get_object_or_404(
+            Category.objects.filter(
+                ("user", self.request.user)
+            ),
+            id=self.kwargs["pk"],
+        )
+
+    def get_serializer_class(self):
+        if self.request.method in ("PATCH", "PUT"):
+            return CategoryUpdateSerializer
+        return CategorySerializer
+
+    def perform_update(self, serializer):
+        category = self.get_object()
+        if category.is_default or category.user_id is None:
+            raise ValidationError("Essa categoria nao pode ser alterada.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.is_default or instance.user_id is None:
+            raise ValidationError("Essa categoria nao pode ser removida.")
+        instance.delete()
+
+
+class TransactionListCreateView(APIView):
+    def get(self, request):
+        kind = parse_kind_param(request.query_params.get("kind"))
+        start = parse_date_param(request.query_params.get("start"), "start")
+        end = parse_date_param(request.query_params.get("end"), "end")
+        transactions = list_transactions(request.user, start=start, end=end, kind=kind)
+        return Response(TransactionSerializer(transactions, many=True).data)
+
+    def post(self, request):
+        serializer = TransactionCreateUpdateSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        try:
+            transaction = create_transaction(request.user, serializer.validated_data)
+        except InvalidCategory as exc:
+            raise ValidationError({"category": "Categoria invalida para este usuario."}) from exc
+        return Response(TransactionSerializer(transaction).data, status=status.HTTP_201_CREATED)
+
+
+class TransactionDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = TransactionSerializer
+
+    def get_queryset(self):
+        return Transaction.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method in ("PATCH", "PUT"):
+            return TransactionCreateUpdateSerializer
+        return TransactionSerializer
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(TransactionSerializer(instance).data)
+
+
+class MonthSummaryView(APIView):
+    def get(self, request):
+        start = parse_date_param(request.query_params.get("start"), "start")
+        end = parse_date_param(request.query_params.get("end"), "end")
+        summary = get_month_summary(request.user, start=start, end=end)
+        return Response(summary)
