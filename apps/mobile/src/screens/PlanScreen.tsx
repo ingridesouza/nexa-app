@@ -2,10 +2,15 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Card } from '../components/Card';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { Screen } from '../components/Screen';
+import { SectionHeader } from '../components/SectionHeader';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchBudgetProgress } from '../services/finance';
+import { colors, radius, spacing } from '../theme/tokens';
 
 
 function getCurrentMonth(): string {
@@ -25,6 +30,7 @@ export function PlanScreen() {
   });
 
   const categories = progressQuery.data?.categories ?? [];
+  const totals = progressQuery.data?.totals;
   const visibleCategories = useMemo(() => {
     if (showAll) {
       return categories;
@@ -32,9 +38,16 @@ export function PlanScreen() {
     return categories.slice(0, 3);
   }, [categories, showAll]);
 
+  const percentUsed = totals?.limit && Number(totals.limit) > 0
+    ? Math.round((Number(totals.spent) / Number(totals.limit)) * 100)
+    : null;
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Planejar</Text>
+    <Screen scroll contentStyle={styles.container}>
+      <SectionHeader
+        title="Planejar"
+        subtitle="Um limite claro deixa tudo mais leve."
+      />
 
       {progressQuery.isLoading ? (
         <Text style={styles.helper}>Carregando progresso...</Text>
@@ -44,16 +57,40 @@ export function PlanScreen() {
         <Text style={styles.error}>Nao foi possivel carregar os dados.</Text>
       ) : null}
 
+      <Card style={styles.insightCard}>
+        <Text style={styles.insightLabel}>Insight do mes</Text>
+        {percentUsed !== null ? (
+          <>
+            <Text style={styles.insightTitle}>Voce ja usou {percentUsed}%</Text>
+            <Text style={styles.insightSubtitle}>
+              R$ {totals?.spent} de R$ {totals?.limit}
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.insightTitle}>Defina limites para acompanhar</Text>
+            <Text style={styles.insightSubtitle}>Em poucos minutos voce organiza seu mes.</Text>
+          </>
+        )}
+      </Card>
+
       {categories.length === 0 && !progressQuery.isLoading ? (
         <Text style={styles.empty}>Nenhum limite definido para este mes.</Text>
       ) : null}
 
+      <SectionHeader
+        title="Categorias"
+        subtitle="Voce ja usou..."
+        actionLabel={categories.length > 3 ? (showAll ? 'Ver menos' : 'Ver todas') : undefined}
+        onPress={categories.length > 3 ? () => setShowAll((prev) => !prev) : undefined}
+      />
+
       <View style={styles.cards}>
         {visibleCategories.map((item) => (
-          <View key={item.category_id} style={styles.card}>
+          <Card key={item.category_id} style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>{item.name}</Text>
-              <Text style={styles.cardPercent}>Usou {item.percent_used}%</Text>
+              <Text style={styles.cardPercent}>Voce ja usou {item.percent_used}%</Text>
             </View>
             <View style={styles.progressBar}>
               <View
@@ -66,55 +103,53 @@ export function PlanScreen() {
             <Text style={styles.cardAmount}>
               R$ {item.spent} / R$ {item.limit}
             </Text>
-          </View>
+          </Card>
         ))}
       </View>
 
-      {categories.length > 3 ? (
-        <Pressable style={styles.link} onPress={() => setShowAll((prev) => !prev)}>
-          <Text style={styles.linkText}>{showAll ? 'Ver menos' : 'Ver todas'}</Text>
-        </Pressable>
-      ) : null}
-
-      <Pressable
-        style={styles.primaryButton}
+      <PrimaryButton
+        label="Definir limites"
         onPress={() => navigation.navigate('SetBudget')}
-      >
-        <Text style={styles.primaryText}>Definir limites</Text>
-      </Pressable>
-    </View>
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    padding: 20,
-    gap: 16,
-    backgroundColor: '#fff',
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '600',
+    gap: spacing.lg,
   },
   helper: {
-    color: '#64748b',
+    color: colors.muted,
   },
   error: {
-    color: '#b91c1c',
+    color: colors.danger,
   },
   empty: {
-    color: '#475569',
+    color: colors.muted,
+  },
+  insightCard: {
+    gap: spacing.xs,
+  },
+  insightLabel: {
+    color: colors.muted,
+    fontSize: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  insightTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  insightSubtitle: {
+    color: colors.muted,
   },
   cards: {
-    gap: 12,
+    gap: spacing.md,
   },
   card: {
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    gap: 8,
+    gap: spacing.sm,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -123,41 +158,24 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '600',
+    color: colors.text,
   },
   cardPercent: {
-    color: '#475569',
+    color: colors.muted,
     fontWeight: '600',
   },
   progressBar: {
     height: 8,
-    backgroundColor: '#e2e8f0',
-    borderRadius: 8,
+    backgroundColor: colors.border,
+    borderRadius: radius.lg,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#0ea5e9',
+    backgroundColor: colors.accent,
   },
   cardAmount: {
-    color: '#1f2937',
-    fontWeight: '600',
-  },
-  link: {
-    alignSelf: 'flex-start',
-  },
-  linkText: {
-    color: '#1e3a8a',
-    fontWeight: '600',
-  },
-  primaryButton: {
-    marginTop: 'auto',
-    backgroundColor: '#1e3a8a',
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  primaryText: {
-    color: '#fff',
+    color: colors.text,
     fontWeight: '600',
   },
 });

@@ -19,7 +19,7 @@ const Tab = createBottomTabNavigator<AppTabsParamList>();
 
 export function AppTabs() {
   return (
-    <Tab.Navigator>
+    <Tab.Navigator screenOptions={{ headerShown: false }}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Inicio' }} />
       <Tab.Screen name="Movements" component={MovementsScreen} options={{ title: 'Movimentacoes' }} />
       <Tab.Screen name="Plan" component={PlanScreen} options={{ title: 'Planejar' }} />

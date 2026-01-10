@@ -3,9 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Card } from '../components/Card';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { Screen } from '../components/Screen';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { createTransaction, fetchCategories } from '../services/finance';
 import type { Category } from '../types/finance';
+import { colors, radius, spacing } from '../theme/tokens';
 
 
 type RouteParams = AppStackParamList['CreateTransaction'];
@@ -108,8 +112,19 @@ export function CreateTransactionScreen() {
   }, [categories, categoriesQuery.isLoading]);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Nova movimentacao</Text>
+    <Screen scroll contentStyle={styles.container}>
+      <Card style={styles.amountCard}>
+        <Text style={styles.amountLabel}>Valor</Text>
+        <TextInput
+          style={styles.amountInput}
+          placeholder="0,00"
+          placeholderTextColor={colors.muted}
+          keyboardType="numeric"
+          value={amount}
+          onChangeText={setAmount}
+        />
+        <Text style={styles.amountHelp}>Use ponto ou virgula.</Text>
+      </Card>
 
       <View style={styles.segmented}>
         <Pressable
@@ -130,42 +145,32 @@ export function CreateTransactionScreen() {
         </Pressable>
       </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Valor (ex: 150.00)"
-        keyboardType="numeric"
-        value={amount}
-        onChangeText={setAmount}
-      />
+      <Card style={styles.detailsCard}>
+        <Pressable style={styles.select} onPress={() => setShowModal(true)}>
+          <Text style={styles.selectLabel}>Categoria</Text>
+          <Text style={styles.selectValue}>{selectedCategoryLabel}</Text>
+        </Pressable>
 
-      <Pressable style={styles.select} onPress={() => setShowModal(true)}>
-        <Text style={styles.selectLabel}>Categoria</Text>
-        <Text style={styles.selectValue}>{selectedCategoryLabel}</Text>
-      </Pressable>
+        <TextInput
+          style={styles.input}
+          placeholder="Data (AAAA-MM-DD)"
+          placeholderTextColor={colors.muted}
+          value={dateText}
+          onChangeText={setDateText}
+        />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Data (AAAA-MM-DD)"
-        value={dateText}
-        onChangeText={setDateText}
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Observacao (opcional)"
-        value={note}
-        onChangeText={setNote}
-      />
+        <TextInput
+          style={styles.input}
+          placeholder="Observacao (opcional)"
+          placeholderTextColor={colors.muted}
+          value={note}
+          onChangeText={setNote}
+        />
+      </Card>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Pressable
-        style={[styles.submitButton, mutation.isPending && styles.submitDisabled]}
-        onPress={handleSubmit}
-        disabled={mutation.isPending}
-      >
-        <Text style={styles.submitText}>Salvar</Text>
-      </Pressable>
+      <PrimaryButton label="Salvar movimentacao" onPress={handleSubmit} disabled={mutation.isPending} />
 
       <Modal visible={showModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
@@ -187,108 +192,122 @@ export function CreateTransactionScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    padding: 20,
-    gap: 12,
-    backgroundColor: '#fff',
+    gap: spacing.lg,
   },
-  title: {
-    fontSize: 22,
+  amountCard: {
+    gap: spacing.sm,
+  },
+  amountLabel: {
+    color: colors.muted,
+    fontSize: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  amountInput: {
+    fontSize: 36,
     fontWeight: '600',
-    marginBottom: 4,
+    color: colors.text,
+    textAlign: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: spacing.sm,
+  },
+  amountHelp: {
+    color: colors.muted,
+    fontSize: 12,
   },
   segmented: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
   },
   segmentButton: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: '#cbd5f5',
+    borderColor: colors.border,
     alignItems: 'center',
+    backgroundColor: colors.surface,
   },
   segmentActive: {
-    backgroundColor: '#1e3a8a',
-    borderColor: '#1e3a8a',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   segmentText: {
-    color: '#1e3a8a',
+    color: colors.primary,
     fontWeight: '600',
   },
   segmentTextActive: {
     color: '#fff',
   },
+  detailsCard: {
+    gap: spacing.sm,
+  },
   input: {
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 8,
-    padding: 12,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: '#f8fafc',
   },
   select: {
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 8,
-    padding: 12,
-    gap: 6,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+    backgroundColor: '#f8fafc',
   },
   selectLabel: {
     fontSize: 12,
-    color: '#64748b',
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   selectValue: {
     fontSize: 16,
-  },
-  submitButton: {
-    backgroundColor: '#1e40af',
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  submitDisabled: {
-    opacity: 0.6,
-  },
-  submitText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: colors.text,
   },
   error: {
-    color: '#b91c1c',
+    color: colors.danger,
   },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.lg,
   },
   modalCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: spacing.sm,
   },
   modalTitle: {
     fontSize: 16,
     fontWeight: '600',
+    color: colors.text,
   },
   modalItem: {
-    paddingVertical: 10,
+    paddingVertical: spacing.sm,
   },
   modalText: {
     fontSize: 15,
+    color: colors.text,
   },
   modalClose: {
     alignSelf: 'flex-end',
   },
   modalCloseText: {
-    color: '#1e3a8a',
+    color: colors.primary,
     fontWeight: '600',
   },
 });

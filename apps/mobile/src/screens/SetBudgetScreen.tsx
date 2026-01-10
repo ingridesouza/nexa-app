@@ -1,10 +1,14 @@
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 
+import { Card } from '../components/Card';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { Screen } from '../components/Screen';
+import { SectionHeader } from '../components/SectionHeader';
 import { fetchBudgets, fetchCategories, upsertBudget } from '../services/finance';
-import type { Category } from '../types/finance';
+import { colors, radius, spacing } from '../theme/tokens';
 
 
 function getCurrentMonth(): string {
@@ -95,81 +99,58 @@ export function SetBudgetScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Definir limites</Text>
-      <Text style={styles.subtitle}>Escolha os limites por categoria deste mes.</Text>
+    <Screen scroll contentStyle={styles.container}>
+      <SectionHeader
+        title="Definir limites"
+        subtitle="Escolha limites simples para este mes."
+      />
 
       {categories.map((category) => (
-        <View key={category.id} style={styles.row}>
+        <Card key={category.id} style={styles.row}>
           <Text style={styles.rowLabel}>{category.name}</Text>
           <TextInput
             style={styles.input}
-            placeholder="0.00"
+            placeholder="0,00"
+            placeholderTextColor={colors.muted}
             keyboardType="numeric"
             value={limits[category.id] ?? ''}
             onChangeText={(value) => handleChange(category.id, value)}
           />
-        </View>
+        </Card>
       ))}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Pressable
-        style={[styles.primaryButton, saving && styles.primaryDisabled]}
+      <PrimaryButton
+        label={saving ? 'Salvando...' : 'Salvar limites'}
         onPress={handleSave}
         disabled={saving}
-      >
-        <Text style={styles.primaryText}>{saving ? 'Salvando...' : 'Salvar limites'}</Text>
-      </Pressable>
-    </ScrollView>
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    padding: 20,
-    gap: 12,
-    backgroundColor: '#fff',
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '600',
-  },
-  subtitle: {
-    color: '#475569',
-    marginBottom: 8,
+    gap: spacing.lg,
   },
   row: {
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 10,
-    padding: 12,
-    gap: 8,
+    gap: spacing.sm,
   },
   rowLabel: {
     fontWeight: '600',
+    color: colors.text,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#cbd5f5',
-    borderRadius: 8,
-    padding: 8,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: '#f8fafc',
   },
   error: {
-    color: '#b91c1c',
-  },
-  primaryButton: {
-    marginTop: 12,
-    backgroundColor: '#1e3a8a',
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  primaryDisabled: {
-    opacity: 0.6,
-  },
-  primaryText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: colors.danger,
   },
 });

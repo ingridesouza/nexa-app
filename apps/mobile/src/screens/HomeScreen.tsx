@@ -4,8 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Card } from '../components/Card';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { Screen } from '../components/Screen';
+import { SectionHeader } from '../components/SectionHeader';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchMonthSummary } from '../services/finance';
+import { colors, radius, spacing } from '../theme/tokens';
 
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -21,22 +26,25 @@ export function HomeScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Inicio</Text>
+    <Screen contentStyle={styles.container}>
+      <SectionHeader
+        title="Bom te ver por aqui"
+        subtitle="Seu mes mais leve com escolhas claras."
+      />
 
       <View style={styles.cards}>
-        <View style={[styles.card, styles.cardIncome]}>
+        <Card>
           <Text style={styles.cardLabel}>Entrou</Text>
           <Text style={styles.cardValue}>R$ {summary.income_total}</Text>
-        </View>
-        <View style={[styles.card, styles.cardExpense]}>
+        </Card>
+        <Card>
           <Text style={styles.cardLabel}>Saiu</Text>
           <Text style={styles.cardValue}>R$ {summary.expense_total}</Text>
-        </View>
-        <View style={[styles.card, styles.cardNet]}>
+        </Card>
+        <Card>
           <Text style={styles.cardLabel}>Saldo do mes</Text>
           <Text style={styles.cardValue}>R$ {summary.net_total}</Text>
-        </View>
+        </Card>
       </View>
 
       {summaryQuery.isLoading ? (
@@ -48,85 +56,58 @@ export function HomeScreen() {
       ) : null}
 
       <View style={styles.actions}>
-        <Pressable
-          style={[styles.actionButton, styles.actionExpense]}
+        <PrimaryButton
+          label="Registrar gasto"
           onPress={() => navigation.navigate('CreateTransaction', { kind: 'EXPENSE' })}
-        >
-          <Text style={styles.actionText}>Registrar gasto</Text>
-        </Pressable>
+        />
         <Pressable
-          style={[styles.actionButton, styles.actionIncome]}
+          style={styles.secondaryButton}
           onPress={() => navigation.navigate('CreateTransaction', { kind: 'INCOME' })}
         >
-          <Text style={styles.actionText}>Registrar entrada</Text>
+          <Text style={styles.secondaryText}>Registrar entrada</Text>
         </Pressable>
       </View>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    padding: 20,
-    gap: 16,
-    backgroundColor: '#fff',
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '600',
+    gap: spacing.lg,
   },
   cards: {
-    gap: 12,
-  },
-  card: {
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  cardIncome: {
-    backgroundColor: '#ecfdf3',
-    borderColor: '#86efac',
-  },
-  cardExpense: {
-    backgroundColor: '#fef2f2',
-    borderColor: '#fecaca',
-  },
-  cardNet: {
-    backgroundColor: '#eff6ff',
-    borderColor: '#bfdbfe',
+    gap: spacing.md,
   },
   cardLabel: {
-    color: '#475569',
+    color: colors.muted,
     fontSize: 12,
     textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   cardValue: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '600',
+    color: colors.text,
   },
   actions: {
-    gap: 12,
+    gap: spacing.md,
   },
-  actionButton: {
-    paddingVertical: 12,
-    borderRadius: 8,
+  secondaryButton: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
     alignItems: 'center',
+    backgroundColor: colors.surface,
   },
-  actionExpense: {
-    backgroundColor: '#dc2626',
-  },
-  actionIncome: {
-    backgroundColor: '#16a34a',
-  },
-  actionText: {
-    color: '#fff',
+  secondaryText: {
+    color: colors.primary,
     fontWeight: '600',
   },
   helper: {
-    color: '#64748b',
+    color: colors.muted,
   },
   error: {
-    color: '#b91c1c',
+    color: colors.danger,
   },
 });

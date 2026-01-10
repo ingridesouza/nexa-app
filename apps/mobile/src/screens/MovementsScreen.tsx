@@ -2,8 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Card } from '../components/Card';
+import { Screen } from '../components/Screen';
+import { SectionHeader } from '../components/SectionHeader';
 import { fetchTransactions } from '../services/finance';
 import type { Transaction } from '../types/finance';
+import { colors, radius, spacing } from '../theme/tokens';
 
 export function MovementsScreen() {
   const [filter, setFilter] = useState<'ALL' | 'INCOME' | 'EXPENSE'>('ALL');
@@ -17,8 +21,11 @@ export function MovementsScreen() {
   const transactions = transactionsQuery.data ?? [];
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Movimentacoes</Text>
+    <Screen contentStyle={styles.container}>
+      <SectionHeader
+        title="Movimentacoes"
+        subtitle="Tudo que entrou e saiu neste mes."
+      />
 
       <View style={styles.segmented}>
         <Pressable
@@ -60,10 +67,12 @@ export function MovementsScreen() {
       <FlatList
         data={transactions}
         keyExtractor={(item) => item.id}
+        style={styles.listView}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
         renderItem={({ item }) => <TransactionItem transaction={item} />}
       />
-    </View>
+    </Screen>
   );
 }
 
@@ -75,7 +84,7 @@ function TransactionItem({ transaction }: { transaction: Transaction }) {
     : occurredAt.toLocaleDateString('pt-BR');
 
   return (
-    <View style={styles.item}>
+    <Card style={styles.item}>
       <View>
         <Text style={styles.itemTitle}>{transaction.category_name || 'Sem categoria'}</Text>
         <Text style={styles.itemSubtitle}>{dateLabel}</Text>
@@ -83,75 +92,70 @@ function TransactionItem({ transaction }: { transaction: Transaction }) {
       <Text style={styles.itemAmount}>
         {transaction.kind === 'EXPENSE' ? '-' : '+'} R$ {amount}
       </Text>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    padding: 20,
-    gap: 12,
-    backgroundColor: '#fff',
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '600',
+    gap: spacing.lg,
   },
   segmented: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
   },
   segmentButton: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: '#cbd5f5',
+    borderColor: colors.border,
     alignItems: 'center',
+    backgroundColor: colors.surface,
   },
   segmentActive: {
-    backgroundColor: '#1e3a8a',
-    borderColor: '#1e3a8a',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   segmentText: {
-    color: '#1e3a8a',
+    color: colors.primary,
     fontWeight: '600',
   },
   segmentTextActive: {
     color: '#fff',
   },
   list: {
-    gap: 12,
-    paddingBottom: 40,
+    gap: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  listView: {
+    flex: 1,
   },
   item: {
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
   },
   itemTitle: {
     fontSize: 16,
     fontWeight: '600',
+    color: colors.text,
   },
   itemSubtitle: {
-    color: '#64748b',
+    color: colors.muted,
     marginTop: 2,
   },
   itemAmount: {
     fontWeight: '600',
-    color: '#0f172a',
+    color: colors.text,
   },
   helper: {
-    color: '#64748b',
+    color: colors.muted,
   },
   error: {
-    color: '#b91c1c',
+    color: colors.danger,
   },
   empty: {
-    color: '#475569',
+    color: colors.muted,
   },
 });
