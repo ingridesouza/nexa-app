@@ -7,15 +7,29 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Category, CategoryKind, Transaction
+from .models import Budget, Category, CategoryKind, Transaction
 from .serializers import (
+    BudgetSerializer,
+    BudgetUpsertSerializer,
     CategoryCreateSerializer,
     CategorySerializer,
     CategoryUpdateSerializer,
     TransactionCreateUpdateSerializer,
     TransactionSerializer,
 )
-from .services import InvalidCategory, create_category, create_transaction, get_month_summary, list_categories, list_transactions
+from .services import (
+    InvalidCategory,
+    InvalidMonth,
+    create_category,
+    create_transaction,
+    get_budget_progress,
+    get_month_summary,
+    list_budgets,
+    list_categories,
+    list_transactions,
+    normalize_month,
+    upsert_budget,
+)
 
 
 KIND_VALUES = set(CategoryKind.values)
@@ -36,6 +50,13 @@ def parse_kind_param(value: str | None):
     if value not in KIND_VALUES:
         raise ValidationError({"kind": "Tipo invalido. Use INCOME ou EXPENSE."})
     return value
+
+
+def parse_month_param(value: str | None):
+    try:
+        return normalize_month(value)
+    except InvalidMonth as exc:
+        raise ValidationError({"month": "Mes invalido. Use AAAA-MM."}) from exc
 
 
 class CategoryListCreateView(APIView):
@@ -129,3 +150,42 @@ class MonthSummaryView(APIView):
         end = parse_date_param(request.query_params.get("end"), "end")
         summary = get_month_summary(request.user, start=start, end=end)
         return Response(summary)
+
+
+class BudgetListCreateView(APIView):
+    def get(self, request):
+        month = parse_month_param(request.query_params.get("month"))
+        budgets = list_budgets(request.user, month)
+        return Response(BudgetSerializer(budgets, many=True).data)
+
+    def post(self, request):
+        serializer = BudgetUpsertSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        month = parse_month_param(serializer.validated_data.get("month"))
+        category_id = serializer.validated_data.get("category_id")
+        category = None
+        if category_id is not None:
+            category = Category.objects.filter(
+                Q(user=request.user) | Q(user__isnull=True, is_default=True),
+                id=category_id,
+            ).first()
+            if not category:
+                raise ValidationError({"category_id": "Categoria nao encontrada."})
+        budget = upsert_budget(
+            request.user, category, month, serializer.validated_data["limit_amount"]
+        )
+        return Response(BudgetSerializer(budget).data, status=status.HTTP_201_CREATED)
+
+
+class BudgetDetailView(generics.DestroyAPIView):
+    queryset = Budget.objects.all()
+
+    def get_queryset(self):
+        return Budget.objects.filter(user=self.request.user)
+
+
+class BudgetProgressView(APIView):
+    def get(self, request):
+        month = parse_month_param(request.query_params.get("month"))
+        payload = get_budget_progress(request.user, month)
+        return Response(payload)

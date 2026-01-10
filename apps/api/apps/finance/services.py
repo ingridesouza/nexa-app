@@ -1,14 +1,33 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from django.db.models import Q, Sum
 from django.utils import timezone
 
-from .models import Category, CategoryKind, Transaction
+from .models import Budget, Category, CategoryKind, Transaction
 
 
 class InvalidCategory(Exception):
     pass
+
+
+class InvalidMonth(Exception):
+    pass
+
+
+def normalize_month(value: str | date | None) -> date:
+    if value is None:
+        today = timezone.localdate()
+        return today.replace(day=1)
+    if isinstance(value, str):
+        try:
+            parsed = datetime.strptime(value, "%Y-%m").date()
+        except ValueError as exc:
+            raise InvalidMonth from exc
+        return parsed.replace(day=1)
+    if isinstance(value, date):
+        return value.replace(day=1)
+    raise InvalidMonth
 
 
 def _current_month_bounds() -> tuple[date, date]:
@@ -20,6 +39,20 @@ def _current_month_bounds() -> tuple[date, date]:
         next_month = today.replace(month=today.month + 1, day=1)
     end = next_month - timedelta(days=1)
     return start, end
+
+
+def month_bounds(month: date) -> tuple[date, date]:
+    start = month.replace(day=1)
+    if month.month == 12:
+        next_month = month.replace(year=month.year + 1, month=1, day=1)
+    else:
+        next_month = month.replace(month=month.month + 1, day=1)
+    end = next_month - timedelta(days=1)
+    return start, end
+
+
+def _format_amount(value: Decimal) -> str:
+    return f"{value:.2f}"
 
 
 def list_categories(user, kind: str | None = None):
@@ -94,7 +127,86 @@ def get_month_summary(user, start: date | None = None, end: date | None = None):
     net_total = income_total - expense_total
 
     return {
-        "income_total": f"{income_total:.2f}",
-        "expense_total": f"{expense_total:.2f}",
-        "net_total": f"{net_total:.2f}",
+        "income_total": _format_amount(income_total),
+        "expense_total": _format_amount(expense_total),
+        "net_total": _format_amount(net_total),
+    }
+
+
+def upsert_budget(user, category, month: date, limit_amount: Decimal) -> Budget:
+    budget, _ = Budget.objects.update_or_create(
+        user=user,
+        category=category,
+        month=month,
+        defaults={"limit_amount": limit_amount},
+    )
+    return budget
+
+
+def list_budgets(user, month: date):
+    return Budget.objects.filter(user=user, month=month).select_related("category")
+
+
+def get_budget_progress(user, month: date):
+    start, end = month_bounds(month)
+
+    budgets = list_budgets(user, month)
+    budget_by_category = {budget.category_id: budget for budget in budgets}
+
+    expenses = (
+        Transaction.objects.filter(
+            user=user,
+            kind=CategoryKind.EXPENSE,
+            occurred_at__date__gte=start,
+            occurred_at__date__lte=end,
+        )
+        .values("category_id")
+        .annotate(total=Sum("amount"))
+    )
+
+    spent_map = {row["category_id"]: row["total"] or Decimal("0.00") for row in expenses}
+
+    categories_payload = []
+    for budget in budgets:
+        if budget.category_id is None:
+            continue
+        spent = spent_map.get(budget.category_id, Decimal("0.00"))
+        percent_used = int((spent / budget.limit_amount) * 100) if budget.limit_amount else 0
+        remaining = budget.limit_amount - spent
+        categories_payload.append(
+            {
+                "category_id": str(budget.category_id),
+                "name": budget.category.name if budget.category else "Sem categoria",
+                "spent": _format_amount(spent),
+                "limit": _format_amount(budget.limit_amount),
+                "percent_used": percent_used,
+                "remaining": _format_amount(remaining),
+            }
+        )
+
+    uncategorized_spent = spent_map.get(None, Decimal("0.00"))
+
+    general_budget = budget_by_category.get(None)
+    total_spent = sum(spent_map.values(), Decimal("0.00"))
+    if general_budget:
+        total_limit = general_budget.limit_amount
+        total_remaining = total_limit - total_spent
+    else:
+        total_limit = Decimal("0.00")
+        total_remaining = Decimal("0.00")
+
+    return {
+        "month": month.strftime("%Y-%m"),
+        "totals": {
+            "spent": _format_amount(total_spent),
+            "limit": _format_amount(total_limit),
+            "remaining": _format_amount(total_remaining),
+        },
+        "categories": categories_payload,
+        "uncategorized": {
+            "spent": _format_amount(uncategorized_spent),
+            "limit": None,
+            "percent_used": None,
+            "remaining": None,
+        },
     }

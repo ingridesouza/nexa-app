@@ -1,6 +1,15 @@
 from django.urls import path
 
-from .views import CategoryDetailView, CategoryListCreateView, MonthSummaryView, TransactionDetailView, TransactionListCreateView
+from .views import (
+    BudgetDetailView,
+    BudgetListCreateView,
+    BudgetProgressView,
+    CategoryDetailView,
+    CategoryListCreateView,
+    MonthSummaryView,
+    TransactionDetailView,
+    TransactionListCreateView,
+)
 
 
 urlpatterns = [
@@ -9,4 +18,7 @@ urlpatterns = [
     path("transactions", TransactionListCreateView.as_view(), name="transactions"),
     path("transactions/<uuid:pk>", TransactionDetailView.as_view(), name="transaction-detail"),
     path("summary/month", MonthSummaryView.as_view(), name="summary-month"),
+    path("budgets", BudgetListCreateView.as_view(), name="budgets"),
+    path("budgets/<uuid:pk>", BudgetDetailView.as_view(), name="budget-detail"),
+    path("budgets/progress", BudgetProgressView.as_view(), name="budgets-progress"),
 ]

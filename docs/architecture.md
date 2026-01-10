@@ -8,3 +8,16 @@
 - Transacoes sempre filtradas por usuario autenticado.
 - Listagens usam o mes atual quando `start/end` nao sao informados.
 - Resumo do mes retorna totais simples (entrada, saida e saldo).
+
+## Budget (fase 3)
+
+- Budget mensal com constraint unica por usuario, categoria e mes.
+- `category=NULL` representa orcamento geral do mes.
+- Valores de limite sempre positivos.
+- Progresso calcula apenas despesas no mes.
+- Bucket `Sem categoria` agrega despesas sem categoria.
+
+## Decision (fase 3)
+
+- Resposta baseada em orcamento de categoria e/ou orcamento geral.
+- Se nao existe orcamento, resposta padrao permite gastar.

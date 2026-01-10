@@ -1,7 +1,7 @@
 from django.db.models import Q
 from rest_framework import serializers
 
-from .models import Category, CategoryKind, Transaction
+from .models import Budget, Category, CategoryKind, Transaction
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -88,4 +88,38 @@ class TransactionCreateUpdateSerializer(serializers.ModelSerializer):
             ).filter(id=value.id)
             if not allowed.exists():
                 raise serializers.ValidationError("Categoria invalida para este usuario.")
+        return value
+
+
+class BudgetSerializer(serializers.ModelSerializer):
+    category_id = serializers.SerializerMethodField()
+    category_name = serializers.SerializerMethodField()
+    month = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Budget
+        fields = ("id", "category_id", "category_name", "month", "limit_amount")
+
+    def get_category_id(self, obj):
+        return str(obj.category_id) if obj.category_id else None
+
+    def get_category_name(self, obj):
+        if obj.category:
+            return obj.category.name
+        return "Geral"
+
+    def get_month(self, obj):
+        return obj.month.strftime("%Y-%m")
+
+
+class BudgetUpsertSerializer(serializers.Serializer):
+    category_id = serializers.UUIDField(required=False, allow_null=True)
+    month = serializers.CharField(
+        error_messages={"required": "Mes invalido. Use AAAA-MM."}
+    )
+    limit_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+
+    def validate_limit_amount(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Informe um limite maior que zero.")
         return value

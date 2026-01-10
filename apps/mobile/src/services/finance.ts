@@ -1,4 +1,11 @@
-import type { Category, MonthSummary, Transaction } from '../types/finance';
+import type {
+  Budget,
+  BudgetProgress,
+  Category,
+  DecisionResponse,
+  MonthSummary,
+  Transaction,
+} from '../types/finance';
 import { api } from './api';
 
 export async function fetchMonthSummary(): Promise<MonthSummary> {
@@ -30,5 +37,41 @@ export type CreateTransactionPayload = {
 
 export async function createTransaction(payload: CreateTransactionPayload): Promise<Transaction> {
   const response = await api.post<Transaction>('/api/v1/transactions', payload);
+  return response.data;
+}
+
+export async function fetchBudgetProgress(month?: string): Promise<BudgetProgress> {
+  const response = await api.get<BudgetProgress>('/api/v1/budgets/progress', {
+    params: month ? { month } : undefined,
+  });
+  return response.data;
+}
+
+export async function fetchBudgets(month?: string): Promise<Budget[]> {
+  const response = await api.get<Budget[]>('/api/v1/budgets', {
+    params: month ? { month } : undefined,
+  });
+  return response.data;
+}
+
+export type UpsertBudgetPayload = {
+  category_id: string | null;
+  month: string;
+  limit_amount: string;
+};
+
+export async function upsertBudget(payload: UpsertBudgetPayload): Promise<Budget> {
+  const response = await api.post<Budget>('/api/v1/budgets', payload);
+  return response.data;
+}
+
+export type DecisionPayload = {
+  amount: string;
+  month?: string;
+  category_id?: string | null;
+};
+
+export async function checkDecision(payload: DecisionPayload): Promise<DecisionResponse> {
+  const response = await api.post<DecisionResponse>('/api/v1/decision/check', payload);
   return response.data;
 }
