@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
@@ -53,16 +54,11 @@ class CategoryListCreateView(APIView):
 class CategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         return Category.objects.filter(
-            ("user", self.request.user)
+            Q(user=self.request.user) | Q(user__isnull=True, is_default=True)
         )
 
     def get_object(self):
-        return get_object_or_404(
-            Category.objects.filter(
-                ("user", self.request.user)
-            ),
-            id=self.kwargs["pk"],
-        )
+        return get_object_or_404(self.get_queryset(), id=self.kwargs["pk"])
 
     def get_serializer_class(self):
         if self.request.method in ("PATCH", "PUT"):
@@ -70,15 +66,23 @@ class CategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
         return CategorySerializer
 
     def perform_update(self, serializer):
-        category = self.get_object()
-        if category.is_default or category.user_id is None:
-            raise ValidationError("Essa categoria nao pode ser alterada.")
+        category = serializer.instance
+        if category and (category.is_default or category.user_id is None):
+            raise ValidationError({"detail": "Essa categoria nao pode ser alterada."})
         serializer.save()
 
     def perform_destroy(self, instance):
         if instance.is_default or instance.user_id is None:
-            raise ValidationError("Essa categoria nao pode ser removida.")
+            raise ValidationError({"detail": "Essa categoria nao pode ser removida."})
         instance.delete()
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response(CategorySerializer(serializer.instance).data)
 
 
 class TransactionListCreateView(APIView):

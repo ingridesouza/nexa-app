@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { api } from '../services/api';
+import { api, setAuthToken } from '../services/api';
 import { clearTokens, getStoredTokens, storeTokens } from '../storage/token';
 import type { User } from '../types/user';
 
@@ -16,10 +16,8 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-async function fetchMe(accessToken: string): Promise<User> {
-  const response = await api.get<User>('/api/v1/me', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+async function fetchMe(): Promise<User> {
+  const response = await api.get<User>('/api/v1/me');
   return response.data;
 }
 
@@ -35,6 +33,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const stored = await getStoredTokens();
       if (stored.accessToken) {
         setAccessToken(stored.accessToken);
+        setAuthToken(stored.accessToken);
       }
     } catch {
       await clearTokens();
@@ -48,8 +47,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [restoreSession]);
 
   const meQuery = useQuery({
-    queryKey: ['me', accessToken],
-    queryFn: () => fetchMe(accessToken ?? ''),
+    queryKey: ['me'],
+    queryFn: () => fetchMe(),
     enabled: Boolean(accessToken),
     retry: false,
   });
@@ -60,13 +59,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [meQuery.data]);
 
+  useEffect(() => {
+    if (meQuery.isError) {
+      setUser(null);
+      setAccessToken(null);
+      setAuthToken(null);
+      void clearTokens();
+    }
+  }, [meQuery.isError]);
+
   const signIn = useCallback(
     async (email: string, password: string) => {
       const response = await api.post('/api/v1/auth/login', { email, password });
       const { access, refresh } = response.data as { access: string; refresh: string };
       await storeTokens(access, refresh);
       setAccessToken(access);
-      await queryClient.invalidateQueries({ queryKey: ['me', accessToken] });
+      setAuthToken(access);
+      await queryClient.invalidateQueries({ queryKey: ['me'] });
     },
     [queryClient],
   );
@@ -81,11 +90,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       await storeTokens(access, refresh);
       setAccessToken(access);
+      setAuthToken(access);
       if (createdUser) {
         setUser(createdUser);
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: ['me', accessToken] });
+      await queryClient.invalidateQueries({ queryKey: ['me'] });
     },
     [queryClient],
   );
@@ -93,8 +103,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     setUser(null);
     setAccessToken(null);
+    setAuthToken(null);
     await clearTokens();
-    queryClient.removeQueries({ queryKey: ['me', accessToken] });
+    queryClient.removeQueries({ queryKey: ['me'] });
   }, [queryClient]);
 
   const isLoading = isRestoring || (Boolean(accessToken) && meQuery.isLoading);

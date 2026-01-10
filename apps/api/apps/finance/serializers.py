@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import serializers
 
 from .models import Category, CategoryKind, Transaction
@@ -14,11 +15,21 @@ class CategoryCreateSerializer(serializers.ModelSerializer):
         model = Category
         fields = ("name", "kind", "icon")
 
+    def validate_kind(self, value):
+        if value not in CategoryKind.values:
+            raise serializers.ValidationError("Tipo invalido. Use INCOME ou EXPENSE.")
+        return value
+
 
 class CategoryUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = ("name", "kind", "icon")
+
+    def validate_kind(self, value):
+        if value not in CategoryKind.values:
+            raise serializers.ValidationError("Tipo invalido. Use INCOME ou EXPENSE.")
+        return value
 
 
 class TransactionSerializer(serializers.ModelSerializer):
@@ -54,7 +65,7 @@ class TransactionCreateUpdateSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if request and request.user and request.user.is_authenticated:
             self.fields["category"].queryset = Category.objects.filter(
-                serializers.Q(user=request.user) | serializers.Q(user__isnull=True, is_default=True)
+                Q(user=request.user) | Q(user__isnull=True, is_default=True)
             )
 
     def validate_amount(self, value):
@@ -65,4 +76,16 @@ class TransactionCreateUpdateSerializer(serializers.ModelSerializer):
     def validate_kind(self, value):
         if value not in CategoryKind.values:
             raise serializers.ValidationError("Tipo invalido. Use INCOME ou EXPENSE.")
+        return value
+
+    def validate_category(self, value):
+        if value is None:
+            return value
+        request = self.context.get("request")
+        if request and request.user and request.user.is_authenticated:
+            allowed = Category.objects.filter(
+                Q(user=request.user) | Q(user__isnull=True, is_default=True)
+            ).filter(id=value.id)
+            if not allowed.exists():
+                raise serializers.ValidationError("Categoria invalida para este usuario.")
         return value

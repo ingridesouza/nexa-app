@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useAuth } from '../contexts/AuthContext';
-import { AppTabs } from './AppTabs';
+import { AppStack } from './AppStack';
 import { AuthStack } from './AuthStack';
 import { LoadingScreen } from '../screens/LoadingScreen';
 
@@ -12,5 +12,5 @@ export function RootNavigator() {
     return <LoadingScreen />;
   }
 
-  return user ? <AppTabs /> : <AuthStack />;
+  return user ? <AppStack /> : <AuthStack />;
 }

@@ -50,6 +50,10 @@ npm run start
 
 Se for usar dispositivo fisico, ajuste `EXPO_PUBLIC_API_URL` para o IP da sua maquina.
 
+## Docs
+
+- `docs/api.md`
+- `docs/architecture.md`
 
 ## Qualidade (backend)
 
@@ -80,6 +84,12 @@ Migrar banco:
 
 ```bash
 docker compose exec api python manage.py migrate
+```
+
+Seed de categorias:
+
+```bash
+docker compose exec api python manage.py seed_categories
 ```
 
 Abrir Swagger:

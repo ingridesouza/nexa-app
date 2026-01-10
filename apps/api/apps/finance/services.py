@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db.models import Q, Sum
@@ -18,7 +18,7 @@ def _current_month_bounds() -> tuple[date, date]:
         next_month = today.replace(year=today.year + 1, month=1, day=1)
     else:
         next_month = today.replace(month=today.month + 1, day=1)
-    end = next_month - timezone.timedelta(days=1)
+    end = next_month - timedelta(days=1)
     return start, end
 
 
@@ -53,7 +53,9 @@ def list_transactions(
     kind: str | None = None,
 ):
     if start is None or end is None:
-        start, end = _current_month_bounds()
+        default_start, default_end = _current_month_bounds()
+        start = start or default_start
+        end = end or default_end
 
     queryset = Transaction.objects.filter(
         user=user,
@@ -67,7 +69,9 @@ def list_transactions(
 
 def get_month_summary(user, start: date | None = None, end: date | None = None):
     if start is None or end is None:
-        start, end = _current_month_bounds()
+        default_start, default_end = _current_month_bounds()
+        start = start or default_start
+        end = end or default_end
 
     base_queryset = Transaction.objects.filter(
         user=user,
