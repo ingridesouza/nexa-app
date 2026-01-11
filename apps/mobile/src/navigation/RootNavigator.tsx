@@ -3,8 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { AppStack } from './AppStack';
 import { AuthStack } from './AuthStack';
+import { OnboardingStack } from './OnboardingStack';
 import { LoadingScreen } from '../screens/LoadingScreen';
-import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { getOnboardingSeen, setOnboardingSeen } from '../storage/onboarding';
 
 export function RootNavigator() {
@@ -41,7 +41,7 @@ export function RootNavigator() {
       setHasSeenOnboardingState(true);
     };
 
-    return <OnboardingScreen onFinish={handleFinish} onLogin={handleFinish} />;
+    return <OnboardingStack onFinish={handleFinish} />;
   }
 
   return user ? <AppStack /> : <AuthStack />;

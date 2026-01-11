@@ -10,11 +10,30 @@ type ScreenProps = {
   children: React.ReactNode;
   scroll?: boolean;
   contentStyle?: ViewStyle;
+  gradientColors?: string[];
+  gradientLocations?: number[];
+  gradientStart?: { x: number; y: number };
+  gradientEnd?: { x: number; y: number };
 };
 
-export function Screen({ children, scroll = false, contentStyle }: ScreenProps) {
+export function Screen({
+  children,
+  scroll = false,
+  contentStyle,
+  gradientColors,
+  gradientLocations,
+  gradientStart,
+  gradientEnd,
+}: ScreenProps) {
+  const colorsToRender = gradientColors ?? [colors.backgroundTop, colors.backgroundBottom];
   return (
-    <LinearGradient colors={[colors.backgroundTop, colors.backgroundBottom]} style={styles.gradient}>
+    <LinearGradient
+      colors={colorsToRender}
+      locations={gradientLocations}
+      start={gradientStart}
+      end={gradientEnd}
+      style={styles.gradient}
+    >
       <SafeAreaView style={styles.safeArea}>
         {scroll ? (
           <ScrollView

@@ -1,6 +1,7 @@
 export const colors = {
   backgroundTop: '#f1ecff',
   backgroundBottom: '#eef5ff',
+  backgroundMesh: '#f6f6f8',
   surface: '#ffffff',
   primary: '#4338ca',
   primaryDark: '#312e81',
