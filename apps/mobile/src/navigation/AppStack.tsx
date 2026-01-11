@@ -1,16 +1,21 @@
+import { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 
-import { AppTabs } from './AppTabs';
+import { AppTabs, type AppTabsParamList } from './AppTabs';
 import { CreateTransactionFlow } from './CreateTransactionFlow';
+import { EducationArticleScreen } from '../screens/education/EducationArticleScreen';
+import { EducationTopicsScreen } from '../screens/education/EducationTopicsScreen';
 import { DecisionScreen } from '../screens/DecisionScreen';
 import { SetBudgetScreen } from '../screens/SetBudgetScreen';
 
 export type AppStackParamList = {
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<AppTabsParamList> | undefined;
   CreateTransaction: { kind?: 'INCOME' | 'EXPENSE' } | undefined;
   SetBudget: undefined;
   Decision: undefined;
+  EducationTopics: { trackId: 'apertado' | 'organizar' | 'futuro' };
+  EducationArticle: { topicId: string };
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -32,6 +37,16 @@ export function AppStack() {
       <Stack.Screen
         name="Decision"
         component={DecisionScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="EducationTopics"
+        component={EducationTopicsScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="EducationArticle"
+        component={EducationArticleScreen}
         options={{ headerShown: false }}
       />
     </Stack.Navigator>
