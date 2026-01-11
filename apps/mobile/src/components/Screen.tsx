@@ -23,6 +23,7 @@ type ScreenProps = {
   gradientEnd?: { x: number; y: number };
   keyboardAvoiding?: boolean;
   keyboardVerticalOffset?: number;
+  refreshControl?: React.ReactElement;
 };
 
 export function Screen({
@@ -35,6 +36,7 @@ export function Screen({
   gradientEnd,
   keyboardAvoiding = false,
   keyboardVerticalOffset = 0,
+  refreshControl,
 }: ScreenProps) {
   const colorsToRender = gradientColors ?? [colors.backgroundTop, colors.backgroundBottom];
   const keyboardBehavior = Platform.OS === 'ios' ? 'padding' : 'height';
@@ -44,6 +46,7 @@ export function Screen({
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
+      refreshControl={refreshControl}
     >
       {children}
     </ScrollView>

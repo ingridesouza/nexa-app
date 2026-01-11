@@ -55,6 +55,9 @@ export type BudgetProgress = {
   };
 };
 
+export type BudgetCategoryProgress = BudgetProgressCategory;
+export type BudgetProgressResponse = BudgetProgress;
+
 export type DecisionResponse = {
   can_spend: boolean;
   title: string;
