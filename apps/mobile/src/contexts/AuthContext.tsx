@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, setAuthToken } from '../services/api';
+import { fetchMe } from '../services/user';
 import { clearTokens, getStoredTokens, storeTokens } from '../storage/token';
 import type { User } from '../types/user';
 
@@ -15,11 +16,6 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-async function fetchMe(): Promise<User> {
-  const response = await api.get<User>('/api/v1/me');
-  return response.data;
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
