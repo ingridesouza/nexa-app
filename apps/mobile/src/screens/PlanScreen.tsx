@@ -252,6 +252,8 @@ export function PlanScreen() {
           <Text style={styles.headlineSubtitle}>Tudo sob controle por aqui.</Text>
         </View>
 
+        <TipCard title="Dica do dia" body={dailyTip} />
+
         <BudgetGradientCard
           percentUsed={percentUsed}
           spentLabel={totalSpentLabel}
@@ -313,8 +315,6 @@ export function PlanScreen() {
             </View>
           )}
         </View>
-
-        <TipCard title="Dica do dia" body={dailyTip} />
 
         <Pressable
           style={styles.addCard}
