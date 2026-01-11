@@ -13,7 +13,7 @@ export function TipCard({ title, body }: TipCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.icon}>
-        <MaterialIcons name="lightbulb-outline" size={18} color={colors.primary} />
+        <MaterialIcons name="tips-and-updates" size={18} color={colors.primary} />
       </View>
       <View style={styles.texts}>
         <Text style={styles.title}>{title}</Text>
@@ -29,16 +29,16 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    backgroundColor: 'rgba(67, 56, 202, 0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
+    borderColor: 'rgba(67, 56, 202, 0.12)',
     ...shadow.card,
   },
   icon: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: 'rgba(99, 102, 241, 0.12)',
+    backgroundColor: 'rgba(67, 56, 202, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },

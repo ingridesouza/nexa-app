@@ -24,6 +24,7 @@ type ScreenProps = {
   keyboardAvoiding?: boolean;
   keyboardVerticalOffset?: number;
   refreshControl?: React.ReactElement;
+  stickyHeaderIndices?: number[];
 };
 
 export function Screen({
@@ -37,6 +38,7 @@ export function Screen({
   keyboardAvoiding = false,
   keyboardVerticalOffset = 0,
   refreshControl,
+  stickyHeaderIndices,
 }: ScreenProps) {
   const colorsToRender = gradientColors ?? [colors.backgroundTop, colors.backgroundBottom];
   const keyboardBehavior = Platform.OS === 'ios' ? 'padding' : 'height';
@@ -47,6 +49,7 @@ export function Screen({
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={refreshControl}
+      stickyHeaderIndices={stickyHeaderIndices}
     >
       {children}
     </ScrollView>
