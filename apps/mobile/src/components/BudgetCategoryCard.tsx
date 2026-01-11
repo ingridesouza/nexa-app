@@ -1,11 +1,11 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from './Card';
 import { colors, radius, spacing } from '../theme/tokens';
 
-type BudgetCategoryItemProps = {
+type BudgetCategoryCardProps = {
   name: string;
   percentUsed: number;
   spentLabel: string;
@@ -13,9 +13,17 @@ type BudgetCategoryItemProps = {
   accentColor: string;
   iconName?: keyof typeof MaterialIcons.glyphMap;
   isLoading?: boolean;
+  onPress?: () => void;
 };
 
-export function BudgetCategoryItem({
+const clampPercent = (value: number) => {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.max(0, Math.min(Math.round(value), 100));
+};
+
+export function BudgetCategoryCard({
   name,
   percentUsed,
   spentLabel,
@@ -23,7 +31,8 @@ export function BudgetCategoryItem({
   accentColor,
   iconName = 'insights',
   isLoading = false,
-}: BudgetCategoryItemProps) {
+  onPress,
+}: BudgetCategoryCardProps) {
   if (isLoading) {
     return (
       <Card style={styles.card}>
@@ -37,26 +46,42 @@ export function BudgetCategoryItem({
     );
   }
 
-  const progress = Math.max(0, Math.min(percentUsed / 100, 1));
-
-  return (
-    <Card style={styles.card}>
+  const clampedPercent = clampPercent(percentUsed);
+  const progressWidth = `${clampedPercent}%`;
+  const content = (
+    <>
       <View style={styles.header}>
-        <View style={[styles.iconWrapper, { backgroundColor: `${accentColor}22` }]}>
+        <View style={[styles.iconWrapper, { backgroundColor: `${accentColor}1f` }]}>
           <MaterialIcons name={iconName} size={18} color={accentColor} />
         </View>
         <View style={styles.headerText}>
           <Text style={styles.title}>{name}</Text>
-          <Text style={styles.percent}>{percentUsed}% usado</Text>
+          <Text style={[styles.percent, { color: accentColor }]}>{clampedPercent}% usado</Text>
         </View>
       </View>
       <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: accentColor }]} />
+        <View style={[styles.progressFill, { width: progressWidth, backgroundColor: accentColor }]} />
       </View>
       <Text style={styles.amount}>
         {spentLabel} / {limitLabel}
       </Text>
-    </Card>
+    </>
+  );
+
+  if (!onPress) {
+    return <Card style={styles.card}>{content}</Card>;
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Editar limite de ${name}`}
+    >
+      {({ pressed }) => (
+        <Card style={[styles.card, pressed && styles.cardPressed]}>{content}</Card>
+      )}
+    </Pressable>
   );
 }
 
@@ -68,14 +93,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.2)',
   },
+  cardPressed: {
+    transform: [{ scale: 0.98 }],
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
   iconWrapper: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -90,13 +118,13 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   percent: {
-    color: colors.muted,
     fontSize: 12,
+    fontWeight: '600',
   },
   progressTrack: {
     height: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: 'rgba(148, 163, 184, 0.18)',
     overflow: 'hidden',
   },
   progressFill: {
@@ -104,7 +132,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   amount: {
-    color: colors.text,
+    color: colors.muted,
+    fontSize: 12,
     fontWeight: '600',
   },
   skeletonHeader: {
@@ -113,8 +142,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   skeletonIcon: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 12,
     backgroundColor: colors.border,
   },

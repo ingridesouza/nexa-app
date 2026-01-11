@@ -17,18 +17,22 @@ import {
   View,
 } from 'react-native';
 
-import { BudgetCategoryItem } from '../components/BudgetCategoryItem';
-import { BudgetSummaryCard } from '../components/BudgetSummaryCard';
-import { TipCard } from '../components/TipCard';
+import { BudgetCategoryCard } from '../components/BudgetCategoryCard';
+import { BudgetGradientCard } from '../components/BudgetGradientCard';
+import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
+import { TipCard } from '../components/TipCard';
 import { useBudgetProgress } from '../hooks/useBudgetProgress';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchCategories, upsertBudget } from '../services/finance';
 import { upsertOfflineBudget } from '../storage/budgets';
 import type { BudgetCategoryProgress, Category } from '../types/finance';
 import { colors, radius, shadow, spacing } from '../theme/tokens';
-import { formatCurrencyBRL, formatCurrencyBRLFromCents, parseDigitsToCents } from '../utils/formatCurrencyBRL';
-
+import {
+  formatCurrencyBRL,
+  formatCurrencyBRLFromCents,
+  parseDigitsToCents,
+} from '../utils/formatCurrencyBRL';
 
 const fallbackCategories: Category[] = [
   { id: 'housing', name: 'Moradia', kind: 'EXPENSE', is_default: true },
@@ -42,9 +46,17 @@ const tips = [
   'Use o planejado como guia, não como pressão.',
 ];
 
-const toNumber = (value?: string) => {
-  const parsed = Number(value ?? 0);
+const toNumber = (value?: string | number) => {
+  const parsed = typeof value === 'string' ? Number(value) : Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const clampPercent = (value?: number) => {
+  const numeric = Number(value ?? 0);
+  if (!Number.isFinite(numeric)) {
+    return 0;
+  }
+  return Math.max(0, Math.min(Math.round(numeric), 100));
 };
 
 const getDailyTip = () => {
@@ -103,22 +115,23 @@ export function PlanScreen() {
   const data = progressQuery.data;
   const categories = data?.categories ?? [];
   const sortedCategories = useMemo(
-    () => [...categories].sort((a, b) => (b.percent_used ?? 0) - (a.percent_used ?? 0)),
+    () =>
+      [...categories].sort((a, b) => {
+        const percentDiff = toNumber(b.percent_used) - toNumber(a.percent_used);
+        if (percentDiff !== 0) {
+          return percentDiff;
+        }
+        return toNumber(b.spent) - toNumber(a.spent);
+      }),
     [categories],
   );
   const visibleCategories = showAll ? sortedCategories : sortedCategories.slice(0, 3);
 
   const totalLimit = toNumber(data?.totals.limit);
   const totalSpent = toNumber(data?.totals.spent);
-  const percentUsed = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
-  const summaryTitle =
-    totalLimit > 0
-      ? `Você já usou ${percentUsed}% do que planejou`
-      : 'Defina limites para acompanhar';
-  const summarySubtitle =
-    totalLimit > 0
-      ? `${formatCurrencyBRL(totalSpent)} de ${formatCurrencyBRL(totalLimit)}`
-      : 'Adicione limites para visualizar seu progresso.';
+  const percentUsed = clampPercent(totalLimit > 0 ? (totalSpent / totalLimit) * 100 : 0);
+  const totalSpentLabel = formatCurrencyBRL(totalSpent);
+  const totalLimitLabel = formatCurrencyBRL(totalLimit);
 
   const dailyTip = useMemo(() => getDailyTip(), []);
   const availableCategories = categoriesQuery.data ?? fallbackCategories;
@@ -130,9 +143,27 @@ export function PlanScreen() {
     }
   }, [availableCategories, selectedCategory, showLimitModal]);
 
-  const handleOpenModal = () => {
-    setShowLimitModal(true);
+  const handleOpenModal = (category?: BudgetCategoryProgress) => {
     setModalError('');
+    setShowCategoryPicker(false);
+
+    if (category) {
+      const matched = availableCategories.find((item) => item.id === category.category_id);
+      setSelectedCategory(
+        matched ?? {
+          id: category.category_id,
+          name: category.name,
+          kind: 'EXPENSE',
+          is_default: true,
+        },
+      );
+      setLimitCents(Math.round(toNumber(category.limit) * 100));
+    } else {
+      setSelectedCategory(null);
+      setLimitCents(0);
+    }
+
+    setShowLimitModal(true);
   };
 
   const handleCloseModal = () => {
@@ -140,6 +171,7 @@ export function PlanScreen() {
     setShowCategoryPicker(false);
     setModalError('');
     setLimitCents(0);
+    setSelectedCategory(null);
   };
 
   const handleSaveLimit = async () => {
@@ -187,6 +219,7 @@ export function PlanScreen() {
       <Screen
         scroll
         contentStyle={styles.container}
+        stickyHeaderIndices={[0]}
         refreshControl={(
           <RefreshControl
             refreshing={progressQuery.isFetching}
@@ -199,6 +232,7 @@ export function PlanScreen() {
           <View style={styles.topBarSurface}>
             <Pressable
               accessibilityLabel="Voltar"
+              accessibilityRole="button"
               style={styles.backButton}
               onPress={() => {
                 if (navigation.canGoBack()) {
@@ -218,10 +252,10 @@ export function PlanScreen() {
           <Text style={styles.headlineSubtitle}>Tudo sob controle por aqui.</Text>
         </View>
 
-        <BudgetSummaryCard
-          title={summaryTitle}
-          subtitle={summarySubtitle}
+        <BudgetGradientCard
           percentUsed={percentUsed}
+          spentLabel={totalSpentLabel}
+          limitLabel={totalLimitLabel}
           isLoading={progressQuery.isLoading}
         />
 
@@ -233,6 +267,7 @@ export function PlanScreen() {
           {sortedCategories.length > 3 ? (
             <Pressable
               onPress={() => setShowAll((prev) => !prev)}
+              accessibilityRole="button"
               accessibilityLabel="Ver todas as categorias"
             >
               <Text style={styles.sectionAction}>{showAll ? 'Ver menos' : 'Ver todas'}</Text>
@@ -243,7 +278,7 @@ export function PlanScreen() {
         <View style={styles.categories}>
           {progressQuery.isLoading ? (
             Array.from({ length: 3 }).map((_, index) => (
-              <BudgetCategoryItem
+              <BudgetCategoryCard
                 key={`skeleton-${index}`}
                 name=""
                 percentUsed={0}
@@ -257,19 +292,25 @@ export function PlanScreen() {
             visibleCategories.map((category, index) => {
               const style = getCategoryStyle(category, index);
               return (
-                <BudgetCategoryItem
+                <BudgetCategoryCard
                   key={category.category_id}
                   name={category.name}
-                  percentUsed={category.percent_used}
+                  percentUsed={clampPercent(category.percent_used)}
                   spentLabel={formatCurrencyBRL(toNumber(category.spent))}
                   limitLabel={formatCurrencyBRL(toNumber(category.limit))}
                   accentColor={style.accent}
                   iconName={style.icon}
+                  onPress={() => handleOpenModal(category)}
                 />
               );
             })
           ) : (
-            <Text style={styles.empty}>Nenhuma categoria cadastrada até agora.</Text>
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>
+                Ainda não tem planejamento definido. Comece com um limite simples.
+              </Text>
+              <PrimaryButton label="Definir um limite" onPress={() => handleOpenModal()} />
+            </View>
           )}
         </View>
 
@@ -277,13 +318,17 @@ export function PlanScreen() {
 
         <Pressable
           style={styles.addCard}
+          accessibilityRole="button"
           accessibilityLabel="Adicionar categoria"
-          onPress={handleOpenModal}
+          onPress={() => handleOpenModal()}
         >
           <View style={styles.addIcon}>
             <MaterialIcons name="add" size={20} color={colors.primary} />
           </View>
-          <Text style={styles.addText}>Adicionar categoria</Text>
+          <View style={styles.addTexts}>
+            <Text style={styles.addTitle}>Adicionar Categoria</Text>
+            <Text style={styles.addSubtitle}>Crie um novo objetivo de gastos</Text>
+          </View>
         </Pressable>
       </Screen>
 
@@ -297,7 +342,11 @@ export function PlanScreen() {
               <View style={styles.modalCard}>
                 <View style={styles.modalHeader}>
                   <Text style={styles.modalTitle}>Definir limite</Text>
-                  <Pressable onPress={handleCloseModal}>
+                  <Pressable
+                    onPress={handleCloseModal}
+                    accessibilityRole="button"
+                    accessibilityLabel="Fechar modal"
+                  >
                     <MaterialIcons name="close" size={20} color={colors.muted} />
                   </Pressable>
                 </View>
@@ -345,13 +394,18 @@ export function PlanScreen() {
                 {modalError ? <Text style={styles.error}>{modalError}</Text> : null}
 
                 <View style={styles.modalActions}>
-                  <Pressable style={styles.modalCancel} onPress={handleCloseModal}>
+                  <Pressable
+                    style={styles.modalCancel}
+                    onPress={handleCloseModal}
+                    accessibilityRole="button"
+                  >
                     <Text style={styles.modalCancelText}>Cancelar</Text>
                   </Pressable>
                   <Pressable
                     style={[styles.modalSave, saving && styles.modalSaveDisabled]}
                     onPress={handleSaveLimit}
                     disabled={saving}
+                    accessibilityRole="button"
                   >
                     <Text style={styles.modalSaveText}>{saving ? 'Salvando...' : 'Salvar'}</Text>
                   </Pressable>
@@ -368,11 +422,13 @@ export function PlanScreen() {
 const styles = StyleSheet.create({
   container: {
     gap: spacing.lg,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
   },
   topBar: {
-    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+    backgroundColor: 'rgba(241, 236, 255, 0.6)',
+    zIndex: 2,
   },
   topBarSurface: {
     flexDirection: 'row',
@@ -380,7 +436,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: spacing.sm,
     borderRadius: radius.xl,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    backgroundColor: 'rgba(255, 255, 255, 0.75)',
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.2)',
     ...shadow.card,
@@ -391,7 +447,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+    backgroundColor: 'rgba(67, 56, 202, 0.12)',
   },
   topBarTitle: {
     fontSize: 16,
@@ -402,23 +458,22 @@ const styles = StyleSheet.create({
     width: 36,
   },
   headline: {
-    paddingHorizontal: spacing.lg,
     gap: spacing.xs,
   },
   headlineTitle: {
-    fontSize: 22,
+    fontSize: 28,
     fontWeight: '700',
     color: colors.text,
+    letterSpacing: -0.6,
   },
   headlineSubtitle: {
     fontSize: 14,
-    color: colors.muted,
+    color: 'rgba(67, 56, 202, 0.6)',
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
   },
   sectionTitle: {
     fontSize: 18,
@@ -434,37 +489,52 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   categories: {
-    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
-  empty: {
+  emptyState: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.2)',
+    ...shadow.card,
+  },
+  emptyText: {
     color: colors.muted,
     fontSize: 14,
   },
   addCard: {
-    marginHorizontal: spacing.lg,
     padding: spacing.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: 'rgba(99, 102, 241, 0.5)',
+    borderColor: 'rgba(67, 56, 202, 0.4)',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
     backgroundColor: 'rgba(255, 255, 255, 0.6)',
   },
   addIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(99, 102, 241, 0.12)',
+    backgroundColor: 'rgba(67, 56, 202, 0.12)',
   },
-  addText: {
+  addTexts: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  addTitle: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.primary,
+  },
+  addSubtitle: {
+    fontSize: 13,
+    color: colors.muted,
   },
   modalOverlay: {
     flex: 1,
@@ -479,6 +549,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.md,
+    ...shadow.card,
   },
   modalHeader: {
     flexDirection: 'row',
