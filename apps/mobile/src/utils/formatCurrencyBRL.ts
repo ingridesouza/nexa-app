@@ -8,3 +8,17 @@ export function formatCurrencyBRL(value: number | string): string {
     minimumFractionDigits: 2,
   }).format(safeValue);
 }
+
+export function formatCurrencyBRLFromCents(cents: number): string {
+  const safeCents = Number.isFinite(cents) ? cents : 0;
+  return formatCurrencyBRL(safeCents / 100);
+}
+
+export function parseDigitsToCents(inputDigits: string): number {
+  const sanitized = inputDigits.replace(/\D/g, '');
+  if (!sanitized) {
+    return 0;
+  }
+  const parsed = Number.parseInt(sanitized, 10);
+  return Number.isFinite(parsed) ? parsed : 0;
+}

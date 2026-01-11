@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextStyle, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 
 import { colors, radius, spacing } from '../theme/tokens';
 
@@ -15,6 +15,7 @@ type PrimaryButtonProps = {
   textStyle?: TextStyle;
   gradientColors?: string[];
   pressScale?: number;
+  rightIcon?: React.ReactNode;
 };
 
 export function PrimaryButton({
@@ -27,6 +28,7 @@ export function PrimaryButton({
   textStyle,
   gradientColors,
   pressScale = 1,
+  rightIcon,
 }: PrimaryButtonProps) {
   return (
     <Pressable
@@ -41,7 +43,10 @@ export function PrimaryButton({
       ]}
     >
       <LinearGradient colors={gradientColors ?? [colors.primary, colors.accent]} style={[styles.button, buttonStyle]}>
-        <Text style={[styles.text, textStyle]}>{label}</Text>
+        <View style={styles.content}>
+          <Text style={[styles.text, textStyle]}>{label}</Text>
+          {rightIcon ? <View style={styles.icon}>{rightIcon}</View> : null}
+        </View>
       </LinearGradient>
     </Pressable>
   );
@@ -52,6 +57,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     paddingVertical: spacing.md,
     alignItems: 'center',
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  icon: {
+    marginLeft: spacing.xs,
   },
   text: {
     color: '#fff',

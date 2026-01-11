@@ -2,7 +2,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 
 import { AppTabs } from './AppTabs';
-import { CreateTransactionScreen } from '../screens/CreateTransactionScreen';
+import { CreateTransactionFlow } from './CreateTransactionFlow';
 import { DecisionScreen } from '../screens/DecisionScreen';
 import { SetBudgetScreen } from '../screens/SetBudgetScreen';
 
@@ -21,7 +21,7 @@ export function AppStack() {
       <Stack.Screen name="Tabs" component={AppTabs} options={{ headerShown: false }} />
       <Stack.Screen
         name="CreateTransaction"
-        component={CreateTransactionScreen}
+        component={CreateTransactionFlow}
         options={{ title: 'Registrar movimentacao', headerTitle: '', presentation: 'modal' }}
       />
       <Stack.Screen
