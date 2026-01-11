@@ -13,9 +13,17 @@ export async function fetchMonthSummary(): Promise<MonthSummary> {
   return response.data;
 }
 
-export async function fetchTransactions(kind?: 'INCOME' | 'EXPENSE'): Promise<Transaction[]> {
+export type FetchTransactionsParams = {
+  kind?: 'INCOME' | 'EXPENSE';
+  month?: string;
+};
+
+export async function fetchTransactions(params: FetchTransactionsParams = {}): Promise<Transaction[]> {
   const response = await api.get<Transaction[]>('/api/v1/transactions', {
-    params: kind ? { kind } : undefined,
+    params: {
+      ...(params.kind ? { kind: params.kind } : {}),
+      ...(params.month ? { month: params.month } : {}),
+    },
   });
   return response.data;
 }
@@ -38,6 +46,10 @@ export type CreateTransactionPayload = {
 export async function createTransaction(payload: CreateTransactionPayload): Promise<Transaction> {
   const response = await api.post<Transaction>('/api/v1/transactions', payload);
   return response.data;
+}
+
+export async function deleteTransaction(transactionId: string): Promise<void> {
+  await api.delete(`/api/v1/transactions/${transactionId}`);
 }
 
 export async function fetchBudgetProgress(month?: string): Promise<BudgetProgress> {
