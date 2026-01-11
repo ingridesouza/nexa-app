@@ -21,3 +21,8 @@
 
 - Resposta baseada em orcamento de categoria e/ou orcamento geral.
 - Se nao existe orcamento, resposta padrao permite gastar.
+
+## Perfil do usuario
+
+- Dados pessoais ficam no modelo User para manter simplicidade e evitar joins desnecessarios.
+- Campos de perfil sao opcionais e atualizados via `/api/v1/me`.
