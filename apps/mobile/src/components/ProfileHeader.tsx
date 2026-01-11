@@ -35,8 +35,12 @@ export function ProfileHeader({ name, subtitle = 'Seu perfil', avatarUrl, fallba
         )}
       </View>
       <View style={styles.titleBlock}>
-        <Text style={styles.subtitle}>{subtitle}</Text>
-        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.subtitle} numberOfLines={1} ellipsizeMode="tail">
+          {subtitle}
+        </Text>
+        <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
+          {name}
+        </Text>
       </View>
     </View>
   );
@@ -70,6 +74,7 @@ const styles = StyleSheet.create({
   },
   titleBlock: {
     flex: 1,
+    minWidth: 0,
     gap: spacing.xs,
   },
   subtitle: {
