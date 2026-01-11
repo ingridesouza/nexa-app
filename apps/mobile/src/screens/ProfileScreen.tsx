@@ -1,16 +1,23 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
-import { GlassSectionCard } from '../components/GlassSectionCard';
-import { LabeledInput } from '../components/LabeledInput';
+import { LabeledField } from '../components/LabeledField';
 import { MeshBackground } from '../components/MeshBackground';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { Screen } from '../components/Screen';
+import { SectionCard } from '../components/SectionCard';
 import { useAuth } from '../contexts/AuthContext';
 import { useMeQuery, useUpdateMeMutation } from '../hooks/useMe';
-import { colors, radius, spacing } from '../theme/tokens';
+import { colors, radius, shadow, spacing } from '../theme/tokens';
 import type { User } from '../types/user';
 import { formatPhoneNumber, normalizePhoneNumber } from '../utils/formatPhoneNumber';
 
@@ -20,12 +27,13 @@ type ProfileForm = {
   bio: string;
   country: string;
   phone_number: string;
-  avatar_url: string;
-  birth_date: string;
-  timezone: string;
 };
 
-const countryOptions = ['Brasil', 'Portugal', 'Estados Unidos', 'Argentina', 'Chile'];
+type StatusMessage = { type: 'success' | 'error'; text: string };
+
+const MAX_NAME = 80;
+const MAX_NICKNAME = 30;
+const MAX_BIO = 240;
 
 const buildForm = (profile?: User | null): ProfileForm => ({
   full_name: profile?.full_name ?? '',
@@ -33,9 +41,6 @@ const buildForm = (profile?: User | null): ProfileForm => ({
   bio: profile?.bio ?? '',
   country: profile?.country ?? 'Brasil',
   phone_number: profile?.phone_number ?? '',
-  avatar_url: profile?.avatar_url ?? '',
-  birth_date: profile?.birth_date ?? '',
-  timezone: profile?.timezone ?? 'America/Bahia',
 });
 
 const getDisplayName = (profile?: User | null) => {
@@ -59,11 +64,11 @@ const validatePhoneNumber = (value: string) => {
   }
   const cleaned = normalizePhoneNumber(value);
   if (!/^\+?\d+$/.test(cleaned)) {
-    return 'Telefone deve conter apenas numeros, com opcional + no inicio.';
+    return 'Telefone deve conter apenas números, com opcional + no início.';
   }
   const digits = cleaned.startsWith('+') ? cleaned.slice(1) : cleaned;
   if (digits.length < 8 || digits.length > 15) {
-    return 'Telefone deve ter entre 8 e 15 digitos.';
+    return 'Telefone deve ter entre 8 e 15 dígitos.';
   }
   return '';
 };
@@ -76,55 +81,69 @@ export function ProfileScreen() {
 
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<ProfileForm>(() => buildForm(profile));
-  const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(
-    null,
-  );
+  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProfileForm, string>>>({});
 
   useEffect(() => {
     if (profile && !isEditing) {
       setForm(buildForm(profile));
+      setFieldErrors({});
     }
   }, [profile, isEditing]);
 
   const displayName = useMemo(() => getDisplayName(profile), [profile]);
-  const formattedPhone = useMemo(() => formatPhoneNumber(profile?.phone_number), [profile?.phone_number]);
+  const formattedPhone = useMemo(
+    () => formatPhoneNumber(profile?.phone_number),
+    [profile?.phone_number],
+  );
 
   const handleChange = (key: keyof ProfileForm) => (value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => ({ ...prev, [key]: '' }));
+    }
   };
 
   const handleCancel = () => {
     setIsEditing(false);
     setForm(buildForm(profile));
     setStatusMessage(null);
+    setFieldErrors({});
   };
 
   const handleSave = () => {
     setStatusMessage(null);
+    const errors: Partial<Record<keyof ProfileForm, string>> = {};
+    const fullNameValue = form.full_name.trim();
     const nicknameValue = form.nickname.trim();
     const bioValue = form.bio.trim();
-    if (nicknameValue.length > 30) {
-      setStatusMessage({ type: 'error', text: 'Apelido deve ter no maximo 30 caracteres.' });
-      return;
+
+    if (fullNameValue.length > MAX_NAME) {
+      errors.full_name = `Nome deve ter no máximo ${MAX_NAME} caracteres.`;
     }
-    if (bioValue.length > 240) {
-      setStatusMessage({ type: 'error', text: 'Bio deve ter no maximo 240 caracteres.' });
-      return;
+    if (nicknameValue.length > MAX_NICKNAME) {
+      errors.nickname = `Apelido deve ter no máximo ${MAX_NICKNAME} caracteres.`;
     }
+    if (bioValue.length > MAX_BIO) {
+      errors.bio = `Bio deve ter no máximo ${MAX_BIO} caracteres.`;
+    }
+
     const phoneError = validatePhoneNumber(form.phone_number.trim());
     if (phoneError) {
-      setStatusMessage({ type: 'error', text: phoneError });
+      errors.phone_number = phoneError;
+    }
+
+    if (Object.values(errors).some((value) => value)) {
+      setFieldErrors(errors);
       return;
     }
+
     const payload = {
-      full_name: form.full_name.trim(),
+      full_name: fullNameValue,
       nickname: nicknameValue,
       bio: bioValue,
       country: form.country.trim() || 'Brasil',
       phone_number: normalizePhoneNumber(form.phone_number),
-      avatar_url: form.avatar_url.trim(),
-      birth_date: form.birth_date.trim() || null,
-      timezone: form.timezone.trim() || 'America/Bahia',
     };
 
     updateMutation.mutate(payload, {
@@ -133,7 +152,7 @@ export function ProfileScreen() {
         setStatusMessage({ type: 'success', text: 'Perfil atualizado.' });
       },
       onError: () => {
-        setStatusMessage({ type: 'error', text: 'Nao foi possivel atualizar o perfil.' });
+        setStatusMessage({ type: 'error', text: 'Não consegui salvar agora. Tente de novo.' });
       },
     });
   };
@@ -146,16 +165,21 @@ export function ProfileScreen() {
     />
   );
 
+  const bioCount = `${form.bio.trim().length}/${MAX_BIO}`;
+  const showActions = isEditing;
+
   return (
     <Screen
       scroll
+      keyboardAvoiding
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       contentStyle={styles.container}
       gradientColors={[colors.backgroundMesh, colors.backgroundBottom]}
       refreshControl={refreshControl}
     >
       <MeshBackground />
 
-      <View style={styles.headerRow}>
+      <View style={styles.header}>
         <ProfileHeader
           name={displayName}
           avatarUrl={profile?.avatar_url}
@@ -168,33 +192,33 @@ export function ProfileScreen() {
           accessibilityLabel="Editar perfil"
           style={({ pressed }) => [
             styles.editButton,
-            pressed && !isEditing ? { transform: [{ scale: 0.98 }] } : null,
+            pressed && !isEditing ? styles.editButtonPressed : null,
             isEditing ? styles.editButtonDisabled : null,
           ]}
         >
-          <Text style={styles.editButtonText}>Editar</Text>
-          <MaterialIcons name="edit" size={16} color={colors.primaryDark} />
+          <MaterialIcons name="edit" size={16} color={colors.primary} />
+          <Text style={styles.editButtonText}>{isEditing ? 'Editando' : 'Editar'}</Text>
         </Pressable>
       </View>
 
       {meQuery.isLoading && !profile ? (
-        <GlassSectionCard title="Carregando perfil">
-          <Text style={styles.helperText}>Buscando seus dados...</Text>
-        </GlassSectionCard>
+        <SectionCard title="Carregando perfil" subtitle="Isso leva só alguns segundos.">
+          <Text style={styles.helperText}>Carregando seu perfil...</Text>
+        </SectionCard>
       ) : null}
 
       {meQuery.isError ? (
-        <GlassSectionCard title="Nao foi possivel carregar">
-          <Text style={styles.errorText}>Toque para tentar novamente.</Text>
+        <SectionCard title="Não foi possível carregar" subtitle="Tente novamente.">
+          <Text style={styles.errorText}>Não consegui carregar seus dados agora.</Text>
           <Pressable
             onPress={() => meQuery.refetch()}
-            style={({ pressed }) => [styles.retryButton, pressed ? { opacity: 0.7 } : null]}
+            style={({ pressed }) => [styles.retryButton, pressed ? styles.retryPressed : null]}
             accessibilityRole="button"
             accessibilityLabel="Tentar carregar perfil novamente"
           >
-            <Text style={styles.retryButtonText}>Tentar novamente</Text>
+            <Text style={styles.retryButtonText}>Tentar de novo</Text>
           </Pressable>
-        </GlassSectionCard>
+        </SectionCard>
       ) : null}
 
       {statusMessage ? (
@@ -208,160 +232,128 @@ export function ProfileScreen() {
         </View>
       ) : null}
 
-      <GlassSectionCard title="Informacoes pessoais" subtitle="O jeito que voce se apresenta">
-        <LabeledInput
+      <SectionCard
+        title="Informações pessoais"
+        subtitle="O jeito que você se apresenta."
+      >
+        <LabeledField
           label="Nome completo"
           value={isEditing ? form.full_name : profile?.full_name ?? ''}
           placeholder="Seu nome"
           editable={isEditing}
           onChangeText={handleChange('full_name')}
+          maxLength={MAX_NAME}
+          helperText={fieldErrors.full_name}
+          helperTone={fieldErrors.full_name ? 'error' : 'muted'}
           accessibilityLabel="Nome completo"
         />
-        <LabeledInput
+        <LabeledField
           label="Apelido"
           value={isEditing ? form.nickname : profile?.nickname ?? ''}
-          placeholder="Como voce quer ser chamado"
+          placeholder="Como você quer ser chamado"
           editable={isEditing}
           onChangeText={handleChange('nickname')}
-          maxLength={30}
+          maxLength={MAX_NICKNAME}
+          helperText={fieldErrors.nickname}
+          helperTone={fieldErrors.nickname ? 'error' : 'muted'}
           accessibilityLabel="Apelido"
         />
-        <LabeledInput
+        <LabeledField
+          label="País"
+          value={isEditing ? form.country : profile?.country ?? ''}
+          placeholder="Brasil"
+          editable={isEditing}
+          onChangeText={handleChange('country')}
+          accessibilityLabel="País"
+        />
+        <LabeledField
           label="Bio"
           value={isEditing ? form.bio : profile?.bio ?? ''}
-          placeholder="Conte um pouco sobre voce"
+          placeholder="Conte um pouco sobre você"
           editable={isEditing}
           multiline
-          maxLength={240}
+          maxLength={MAX_BIO}
           onChangeText={handleChange('bio')}
+          rightLabel={isEditing ? bioCount : undefined}
+          helperText={fieldErrors.bio}
+          helperTone={fieldErrors.bio ? 'error' : 'muted'}
           accessibilityLabel="Bio"
         />
-        <View style={styles.countryField}>
-          <LabeledInput
-            label="Pais"
-            value={isEditing ? form.country : profile?.country ?? ''}
-            placeholder="Brasil"
-            editable={isEditing}
-            onChangeText={handleChange('country')}
-            accessibilityLabel="Pais"
-          />
-          {isEditing ? (
-            <View style={styles.countryOptions}>
-              {countryOptions.map((option) => {
-                const isActive = form.country === option;
-                return (
-                  <Pressable
-                    key={option}
-                    onPress={() => handleChange('country')(option)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Selecionar ${option}`}
-                    style={[styles.countryChip, isActive ? styles.countryChipActive : null]}
-                  >
-                    <Text style={[styles.countryChipText, isActive ? styles.countryChipTextActive : null]}>
-                      {option}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
-        </View>
-        <LabeledInput
-          label="Avatar (URL)"
-          value={isEditing ? form.avatar_url : profile?.avatar_url ?? ''}
-          placeholder="https://"
-          editable={isEditing}
-          onChangeText={handleChange('avatar_url')}
-          accessibilityLabel="Avatar (URL)"
-        />
-        <LabeledInput
-          label="Data de nascimento"
-          value={isEditing ? form.birth_date : profile?.birth_date ?? ''}
-          placeholder="AAAA-MM-DD"
-          editable={isEditing}
-          onChangeText={handleChange('birth_date')}
-          keyboardType="numbers-and-punctuation"
-          accessibilityLabel="Data de nascimento"
-        />
-        {isEditing ? (
-          <View style={styles.actionRow}>
-            <PrimaryButton
-              label={updateMutation.isPending ? 'Salvando...' : 'Salvar'}
-              onPress={handleSave}
-              disabled={updateMutation.isPending}
-              accessibilityLabel="Salvar perfil"
-              pressScale={0.98}
-            />
-            <Pressable
-              onPress={handleCancel}
-              style={({ pressed }) => [styles.cancelButton, pressed ? { opacity: 0.7 } : null]}
-              accessibilityRole="button"
-              accessibilityLabel="Cancelar edicao do perfil"
-            >
-              <Text style={styles.cancelButtonText}>Cancelar</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </GlassSectionCard>
+      </SectionCard>
 
-      <GlassSectionCard title="Contato" subtitle="Como falamos com voce">
-        <LabeledInput
+      <SectionCard
+        title="Contato"
+        subtitle="Como falamos com você."
+      >
+        <LabeledField
           label="Email"
           value={profile?.email ?? ''}
-          editable={isEditing}
           readOnly
+          editable={false}
           accessibilityLabel="Email"
         />
-        <LabeledInput
+        <LabeledField
           label="Telefone"
           value={isEditing ? form.phone_number : formattedPhone}
           placeholder="(00) 00000-0000"
           editable={isEditing}
           onChangeText={handleChange('phone_number')}
           keyboardType="phone-pad"
+          helperText={fieldErrors.phone_number}
+          helperTone={fieldErrors.phone_number ? 'error' : 'muted'}
           accessibilityLabel="Telefone"
         />
-      </GlassSectionCard>
-
-      <GlassSectionCard title="Preferencias" subtitle="Ajustes que voce controla">
-        <View style={styles.preferenceRow}>
-          <View>
-            <Text style={styles.preferenceLabel}>Tema</Text>
-            <Text style={styles.preferenceValue}>Em breve</Text>
-          </View>
-          <MaterialIcons name="palette" size={18} color={colors.primary} />
-        </View>
-        <View style={styles.preferenceRow}>
-          <View>
-            <Text style={styles.preferenceLabel}>Notificacoes</Text>
-            <Text style={styles.preferenceValue}>Em breve</Text>
-          </View>
-          <MaterialIcons name="notifications-none" size={18} color={colors.primary} />
-        </View>
-        <LabeledInput
-          label="Fuso horario"
-          value={isEditing ? form.timezone : profile?.timezone ?? ''}
-          placeholder="America/Bahia"
-          editable={isEditing}
-          onChangeText={handleChange('timezone')}
-          accessibilityLabel="Fuso horario"
-        />
-      </GlassSectionCard>
-
-      <GlassSectionCard title="Privacidade" subtitle="Seus dados, suas escolhas">
         <Text style={styles.privacyText}>
-          Seus dados ficam protegidos. Voce controla o que compartilha e pode ajustar tudo quando quiser.
+          Seus dados ficam protegidos. Você controla o que preenche aqui.
         </Text>
+      </SectionCard>
+
+      <SectionCard
+        title="Ações"
+        subtitle="Controle da sua conta."
+      >
         <Pressable
           onPress={signOut}
           accessibilityRole="button"
           accessibilityLabel="Sair da conta"
-          style={({ pressed }) => [styles.logoutButton, pressed ? { opacity: 0.7 } : null]}
+          style={({ pressed }) => [styles.actionRow, pressed ? styles.actionPressed : null]}
         >
-          <MaterialIcons name="logout" size={18} color={colors.danger} />
-          <Text style={styles.logoutButtonText}>Sair</Text>
+          <View style={styles.actionLeft}>
+            <MaterialIcons name="logout" size={18} color={colors.danger} />
+            <Text style={styles.actionText}>Sair</Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
         </Pressable>
-      </GlassSectionCard>
+        <View style={styles.actionRowDisabled}>
+          <View style={styles.actionLeft}>
+            <MaterialIcons name="delete-outline" size={18} color={colors.muted} />
+            <Text style={styles.actionTextDisabled}>Excluir conta</Text>
+          </View>
+          <Text style={styles.actionHint}>Em breve</Text>
+        </View>
+      </SectionCard>
+
+      {showActions ? (
+        <View style={styles.footerActions}>
+          <PrimaryButton
+            label={updateMutation.isPending ? 'Salvando...' : 'Salvar'}
+            onPress={handleSave}
+            disabled={updateMutation.isPending}
+            accessibilityLabel="Salvar perfil"
+            pressScale={0.98}
+          />
+          <Pressable
+            onPress={handleCancel}
+            style={({ pressed }) => [styles.cancelButton, pressed ? styles.cancelPressed : null]}
+            accessibilityRole="button"
+            accessibilityLabel="Cancelar edição do perfil"
+          >
+            <Text style={styles.cancelButtonText}>Cancelar</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <View style={styles.footerSpacer} />
     </Screen>
   );
 }
@@ -370,12 +362,12 @@ const styles = StyleSheet.create({
   container: {
     gap: spacing.lg,
     paddingBottom: spacing.xl,
-    backgroundColor: colors.backgroundMesh,
   },
-  headerRow: {
+  header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: spacing.md,
   },
   editButton: {
     flexDirection: 'row',
@@ -388,11 +380,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(99, 102, 241, 0.25)',
   },
+  editButtonPressed: {
+    transform: [{ scale: 0.98 }],
+  },
   editButtonDisabled: {
     opacity: 0.6,
   },
   editButtonText: {
-    color: colors.primaryDark,
+    color: colors.primary,
     fontWeight: '600',
   },
   helperText: {
@@ -409,10 +404,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(99, 102, 241, 0.3)',
+  },
+  retryPressed: {
+    opacity: 0.7,
   },
   retryButtonText: {
-    color: colors.text,
+    color: colors.primary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -433,36 +431,52 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.text,
   },
-  countryField: {
-    gap: spacing.sm,
-  },
-  countryOptions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  countryChip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.3)',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-  },
-  countryChipActive: {
-    backgroundColor: 'rgba(99, 102, 241, 0.18)',
-    borderColor: 'rgba(99, 102, 241, 0.5)',
-  },
-  countryChipText: {
-    fontSize: 12,
-    color: colors.primaryDark,
-  },
-  countryChipTextActive: {
-    fontWeight: '700',
+  privacyText: {
+    fontSize: 13,
+    color: colors.muted,
   },
   actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.sm,
+  },
+  actionRowDisabled: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.sm,
+    opacity: 0.6,
+  },
+  actionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.sm,
+    minWidth: 0,
+  },
+  actionText: {
+    color: colors.text,
+    fontWeight: '600',
+  },
+  actionTextDisabled: {
+    color: colors.muted,
+    fontWeight: '600',
+  },
+  actionHint: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  actionPressed: {
+    opacity: 0.7,
+  },
+  footerActions: {
+    gap: spacing.sm,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.12)',
+    ...shadow.card,
   },
   cancelButton: {
     paddingVertical: spacing.sm,
@@ -471,43 +485,14 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.5)',
     alignItems: 'center',
   },
+  cancelPressed: {
+    opacity: 0.7,
+  },
   cancelButtonText: {
     color: colors.text,
     fontWeight: '600',
   },
-  preferenceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  preferenceLabel: {
-    fontSize: 13,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  preferenceValue: {
-    fontSize: 15,
-    color: colors.text,
-    fontWeight: '600',
-  },
-  privacyText: {
-    fontSize: 14,
-    color: colors.text,
-  },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: 'rgba(185, 28, 28, 0.3)',
-    alignSelf: 'flex-start',
-  },
-  logoutButtonText: {
-    color: colors.danger,
-    fontWeight: '600',
+  footerSpacer: {
+    height: 88,
   },
 });
