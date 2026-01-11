@@ -3,7 +3,15 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableWithoutFeedback,
+  View,
+} from 'react-native';
 
 import { Card } from '../../components/Card';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -86,61 +94,65 @@ export function CreateTransactionDetailsScreen() {
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
     >
-      <View style={styles.topBar}>
-        <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
-          <MaterialIcons name="chevron-left" size={24} color={colors.text} />
-        </Pressable>
-        <Text style={styles.title}>Detalhes</Text>
-        <View style={styles.backPlaceholder} />
-      </View>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <View style={styles.content}>
+          <View style={styles.topBar}>
+            <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
+              <MaterialIcons name="chevron-left" size={24} color={colors.text} />
+            </Pressable>
+            <Text style={styles.title}>Detalhes</Text>
+            <View style={styles.backPlaceholder} />
+          </View>
 
-      <ProgressDots total={3} activeIndex={2} style={styles.progress} />
+          <ProgressDots total={3} activeIndex={2} style={styles.progress} />
 
-      <Card style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>Resumo</Text>
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Valor</Text>
-          <Text style={styles.summaryValue}>{formatCurrencyBRLFromCents(state.amountCents)}</Text>
+          <Card style={styles.summaryCard}>
+            <Text style={styles.summaryTitle}>Resumo</Text>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Valor</Text>
+              <Text style={styles.summaryValue}>{formatCurrencyBRLFromCents(state.amountCents)}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Categoria</Text>
+              <Text style={styles.summaryValue}>{state.category?.name ?? 'Sem categoria'}</Text>
+            </View>
+          </Card>
+
+          <Card style={styles.formCard}>
+            <Text style={styles.inputLabel}>Data (opcional)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="AAAA-MM-DD"
+              placeholderTextColor={colors.muted}
+              value={state.dateText}
+              onChangeText={setDateText}
+              keyboardType="numbers-and-punctuation"
+            />
+
+            <Text style={styles.inputLabel}>Observação (opcional)</Text>
+            <TextInput
+              style={[styles.input, styles.inputNote]}
+              placeholder="Ex: almoço, mercado, uber"
+              placeholderTextColor={colors.muted}
+              value={state.note}
+              onChangeText={setNote}
+              multiline
+            />
+          </Card>
+
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          <PrimaryButton
+            label="Salvar movimentação"
+            onPress={handleSave}
+            accessibilityLabel="Salvar movimentação"
+            disabled={mutation.isPending}
+            gradientColors={[colors.primary, colors.primary]}
+            pressScale={0.98}
+            rightIcon={<MaterialIcons name="check" size={18} color="#fff" />}
+          />
         </View>
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Categoria</Text>
-          <Text style={styles.summaryValue}>{state.category?.name ?? 'Sem categoria'}</Text>
-        </View>
-      </Card>
-
-      <Card style={styles.formCard}>
-        <Text style={styles.inputLabel}>Data (opcional)</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="AAAA-MM-DD"
-          placeholderTextColor={colors.muted}
-          value={state.dateText}
-          onChangeText={setDateText}
-          keyboardType="numbers-and-punctuation"
-        />
-
-        <Text style={styles.inputLabel}>Observação (opcional)</Text>
-        <TextInput
-          style={[styles.input, styles.inputNote]}
-          placeholder="Ex: almoço, mercado, uber"
-          placeholderTextColor={colors.muted}
-          value={state.note}
-          onChangeText={setNote}
-          multiline
-        />
-      </Card>
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      <PrimaryButton
-        label="Salvar movimentação"
-        onPress={handleSave}
-        accessibilityLabel="Salvar movimentação"
-        disabled={mutation.isPending}
-        gradientColors={[colors.primary, colors.primary]}
-        pressScale={0.98}
-        rightIcon={<MaterialIcons name="check" size={18} color="#fff" />}
-      />
+      </TouchableWithoutFeedback>
     </Screen>
   );
 }
@@ -149,6 +161,8 @@ const styles = StyleSheet.create({
   screen: {
     paddingTop: spacing.lg,
     paddingBottom: spacing.xl,
+  },
+  content: {
     gap: spacing.lg,
   },
   topBar: {
