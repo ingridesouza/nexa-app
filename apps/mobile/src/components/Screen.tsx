@@ -1,6 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '../theme/tokens';
@@ -14,6 +21,8 @@ type ScreenProps = {
   gradientLocations?: number[];
   gradientStart?: { x: number; y: number };
   gradientEnd?: { x: number; y: number };
+  keyboardAvoiding?: boolean;
+  keyboardVerticalOffset?: number;
 };
 
 export function Screen({
@@ -24,8 +33,23 @@ export function Screen({
   gradientLocations,
   gradientStart,
   gradientEnd,
+  keyboardAvoiding = false,
+  keyboardVerticalOffset = 0,
 }: ScreenProps) {
   const colorsToRender = gradientColors ?? [colors.backgroundTop, colors.backgroundBottom];
+  const keyboardBehavior = Platform.OS === 'ios' ? 'padding' : 'height';
+  const content = scroll ? (
+    <ScrollView
+      contentContainerStyle={[styles.contentScroll, contentStyle]}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[styles.contentView, contentStyle]}>{children}</View>
+  );
   return (
     <LinearGradient
       colors={colorsToRender}
@@ -35,15 +59,16 @@ export function Screen({
       style={styles.gradient}
     >
       <SafeAreaView style={styles.safeArea}>
-        {scroll ? (
-          <ScrollView
-            contentContainerStyle={[styles.contentScroll, contentStyle]}
-            showsVerticalScrollIndicator={false}
+        {keyboardAvoiding ? (
+          <KeyboardAvoidingView
+            style={styles.keyboardAvoiding}
+            behavior={keyboardBehavior}
+            keyboardVerticalOffset={keyboardVerticalOffset}
           >
-            {children}
-          </ScrollView>
+            {content}
+          </KeyboardAvoidingView>
         ) : (
-          <View style={[styles.contentView, contentStyle]}>{children}</View>
+          content
         )}
       </SafeAreaView>
     </LinearGradient>
@@ -68,5 +93,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
     gap: spacing.md,
+  },
+  keyboardAvoiding: {
+    flex: 1,
   },
 });

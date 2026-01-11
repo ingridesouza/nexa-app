@@ -1,107 +1,284 @@
-# Nexa Monorepo
+# Nexa
 
-Base do monorepo do produto Nexa com backend Django/DRF e mobile Expo.
+Nexa é um aplicativo financeiro mobile criado para ajudar pessoas comuns a **entender, organizar e decidir melhor sobre o próprio dinheiro**, sem linguagem técnica, sem julgamento e sem complexidade desnecessária.
 
-## Estrutura
+Este repositório contém a **base completa do sistema**, incluindo:
+- aplicativo mobile (React Native)
+- backend (Django + API REST)
+- infraestrutura local com Docker
+- arquitetura preparada para crescimento
 
-- `apps/api`: backend Django + DRF
-- `apps/mobile`: app Expo (React Native + TS)
-- `infra`: espaco reservado para infra futura
-- `docs`: documentacao minima
-- `scripts`: atalhos para Docker Compose
+Nexa é um **produto proprietário** em desenvolvimento ativo.
 
-## Requisitos
+---
 
-- Docker Desktop
-- Node.js 18+ (para o app mobile)
+## Visão do Produto
 
-## Configuracao
+A maioria dos aplicativos financeiros falha por um motivo simples:  
+eles tratam dinheiro como um problema técnico, quando na verdade é um problema **humano**.
 
-1) Crie os arquivos de ambiente:
+O Nexa nasce com uma proposta diferente:
 
-```bash
-copy .env.example .env
-copy apps\mobile\.env.example apps\mobile\.env
-```
+> **Ajudar o usuário a fazer sentido do dinheiro, não a se sentir controlado por ele.**
 
-2) Suba a infraestrutura local:
+O foco não é excesso de gráficos, números ou relatórios.  
+O foco é **clareza**, **decisão** e **confiança**.
 
-```bash
-docker compose up --build
-```
+---
 
-3) Rode as migracoes:
+## Público-alvo
 
-```bash
-docker compose exec api python manage.py migrate
-```
+O Nexa é feito para pessoas que:
 
-4) Acesse o Swagger:
+- não gostam de números
+- sentem ansiedade ao lidar com dinheiro
+- já tentaram outros apps financeiros e desistiram
+- querem organização, não pressão
+- querem decidir melhor no dia a dia
 
-- `http://localhost:8000/api/schema/swagger-ui/`
+O sistema é projetado para **reduzir fricção e culpa**, não para aumentar cobrança.
 
-## Mobile (Expo)
+---
 
-```bash
-cd apps/mobile
-npm install
-npm run start
-```
+## Tom e Estilo do Produto
 
-Se for usar dispositivo fisico, ajuste `EXPO_PUBLIC_API_URL` para o IP da sua maquina.
+### Linguagem
+- Sempre em **português do Brasil**
+- Frases curtas
+- Linguagem humana
+- Sem termos técnicos
+- Sem jargões financeiros
+- Sem inglês na interface
 
-## Docs
+### Experiência
+- Uma ação principal por tela
+- Orientação clara do que fazer
+- Microtextos de apoio
+- Feedback constante
+- Progressão gradual
 
-- `docs/api.md`
-- `docs/architecture.md`
+O usuário nunca deve pensar:
+> “O que eu faço agora?”
 
-## Qualidade (backend)
+---
 
-```bash
-cd apps/api
-ruff check .
-black --check .
-USE_SQLITE=1 pytest
-```
+## Funcionalidades Principais (MVP)
 
-## Endpoints principais
+### Onboarding
+- Explica o que o Nexa faz em poucas telas
+- Uma ideia por tela
+- Sem cadastro obrigatório imediato
 
-- `GET /api/v1/health`
-- `POST /api/v1/auth/register`
-- `POST /api/v1/auth/login`
-- `POST /api/v1/auth/refresh`
-- `GET /api/v1/me`
+---
 
-## Comandos solicitados
+### Cadastro e Autenticação
+- Cadastro simples
+- Login com e-mail e senha
+- Recuperação de senha
+- Autenticação via JWT
+- Dados sempre protegidos
 
-Subir Docker:
+---
 
-```bash
-docker compose up --build
-```
+### Primeira Configuração Guiada
+- Processo em etapas
+- Definição de meta simples
+- Renda aproximada
+- Preferências iniciais
+- Nunca tudo de uma vez
 
-Migrar banco:
+---
 
-```bash
-docker compose exec api python manage.py migrate
-```
+### Tela Inicial (Início)
+A tela mais importante do app.
 
-Seed de categorias:
+Mostra de forma simples:
+- como está o mês
+- quanto entrou
+- quanto saiu
+- quanto ainda pode gastar
 
-```bash
-docker compose exec api python manage.py seed_categories
-```
+Ações principais:
+- Registrar gasto
+- Registrar entrada
 
-Abrir Swagger:
+Sem gráficos complexos.
 
-```
-http://localhost:8000/api/schema/swagger-ui/
-```
+---
 
-Iniciar app mobile:
+### Registro de Movimentações
+- Registro rápido e direto
+- Valor
+- Tipo (entrada ou saída)
+- Categoria
+- Data
+- Observação opcional
 
-```bash
-cd apps/mobile
-npm install
-npm run start
-```
+Sempre com mensagens tranquilizadoras:
+> “Não precisa ser perfeito. Dá pra editar depois.”
+
+---
+
+### Planejamento
+- Orçamento por categoria
+- Feedback visual simples
+- Linguagem clara
+
+Exemplo:
+> “Você já usou 65% do que planejou.”
+
+Sem planilhas, sem termos técnicos.
+
+---
+
+### Modo Decisão
+Funcionalidade central do Nexa.
+
+Pergunta direta:
+> “Posso gastar isso agora?”
+
+Resposta clara:
+- Sim / Melhor esperar
+- Explicação curta
+- Linguagem humana
+- Sem números complexos
+
+---
+
+### Entender Melhor
+Conteúdos curtos organizados por situação:
+- Estou apertado
+- Quero me organizar
+- Quero pensar no futuro
+
+Educação financeira leve, prática e contextual.
+
+---
+
+### Perfil e Configurações
+- Dados do usuário
+- Preferências
+- Privacidade em destaque
+- Exportação de dados (planejada)
+- Exclusão de conta clara e acessível
+
+Nada escondido.
+
+---
+
+## Arquitetura do Sistema
+
+### Visão Geral
+
+O Nexa é organizado como um **monorepo**, preparado para escalar.
+
+- /apps
+- /api -> Backend (Django + DRF)
+- /mobile -> App mobile (React Native)
+- /infra -> Docker, serviços e scripts
+- /docs -> Documentação e decisões
+- /scripts -> Scripts auxiliares
+
+---
+
+### Backend (API)
+
+- Python 3.12
+- Django + Django REST Framework
+- PostgreSQL
+- API REST versionada (`/api/v1`)
+- Autenticação JWT
+- Swagger/OpenAPI
+- Arquitetura modular por domínio
+
+Principais domínios:
+- users
+- finance (transações, categorias, orçamento)
+- decision (modo decisão)
+- education (conteúdos)
+- core (componentes compartilhados)
+
+Regras de negócio ficam fora das views, em services/use cases.
+
+---
+
+### Mobile
+
+- React Native com TypeScript
+- Expo
+- Navegação por abas
+- React Query para estado remoto
+- Secure Storage para tokens
+- Componentes reutilizáveis
+- Design system simples
+
+---
+
+### Infraestrutura
+
+- Docker Compose para ambiente local
+- Serviços:
+  - API
+  - PostgreSQL
+  - Redis
+- Preparado para:
+  - tarefas assíncronas (Celery)
+  - escalabilidade futura
+
+---
+
+## Segurança e Privacidade
+
+- Dados financeiros tratados como sensíveis
+- Nenhum segredo versionado
+- Variáveis de ambiente obrigatórias
+- Logs sem dados pessoais
+- JWT para rotas protegidas
+- Validações rigorosas no backend
+
+Privacidade é tratada como **requisito básico**, não como diferencial.
+
+---
+
+## Expansão Futura
+
+A arquitetura do Nexa já considera:
+
+- múltiplas contas por usuário
+- relatórios mais avançados (sem perder simplicidade)
+- notificações inteligentes
+- sincronização automática
+- novas fontes de renda/gastos
+- planos pagos
+- features premium
+- integrações externas
+
+Nada disso é antecipado no código sem necessidade, mas o caminho está preparado.
+
+---
+
+## Filosofia de Desenvolvimento
+
+- Código simples > código esperto
+- Clareza > abstração
+- Manutenção > performance prematura
+- Produto real > demo bonita
+
+Se algo parecer complexo demais para o usuário, deve ser simplificado.
+Se algo parecer complexo demais no código, deve ser reavaliado.
+
+---
+
+## Status do Projeto
+
+O Nexa está em desenvolvimento ativo.
+
+Este repositório representa a **base técnica inicial** do produto e será expandido continuamente conforme o produto evolui.
+
+---
+
+## Aviso Legal
+
+Este é um software proprietário.
+Todo o código, marca e conceito pertencem ao projeto Nexa.
+Uso, cópia ou distribuição sem autorização não são permitidos.

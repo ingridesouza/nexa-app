@@ -3,8 +3,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -66,6 +64,7 @@ export function CreateTransactionAmountScreen() {
       gradientColors={['#ffffff', '#f1ecff']}
       gradientStart={{ x: 0.5, y: 0 }}
       gradientEnd={{ x: 0.5, y: 1 }}
+      keyboardAvoiding
     >
       <View pointerEvents="none" style={styles.blobLayer}>
         <View style={[styles.blob, styles.blobTopLeft]} />
@@ -74,10 +73,7 @@ export function CreateTransactionAmountScreen() {
         <View style={[styles.blob, styles.blobBottomRight]} />
       </View>
 
-      <KeyboardAvoidingView
-        style={styles.content}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View style={styles.content}>
         <View style={styles.topBar}>
           <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
             <MaterialIcons name="chevron-left" size={24} color={colors.text} />
@@ -119,7 +115,7 @@ export function CreateTransactionAmountScreen() {
             rightIcon={<MaterialIcons name="arrow-forward" size={18} color="#fff" />}
           />
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

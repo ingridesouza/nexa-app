@@ -84,6 +84,7 @@ export function CreateTransactionDetailsScreen() {
       gradientColors={['#ffffff', '#f1ecff']}
       gradientStart={{ x: 0.5, y: 0 }}
       gradientEnd={{ x: 0.5, y: 1 }}
+      keyboardAvoiding
     >
       <View style={styles.topBar}>
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
