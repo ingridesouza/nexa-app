@@ -1,6 +1,12 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
 
-const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
+const fallbackBaseUrl = Platform.select({
+  android: 'http://10.0.2.2:8000',
+  default: 'http://localhost:8000',
+});
+
+const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL ?? fallbackBaseUrl ?? 'http://localhost:8000';
 
 export const api = axios.create({
   baseURL: apiBaseUrl,
