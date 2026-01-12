@@ -180,11 +180,13 @@ export function ProfileScreen() {
       <MeshBackground />
 
       <View style={styles.header}>
-        <ProfileHeader
-          name={displayName}
-          avatarUrl={profile?.avatar_url}
-          fallbackText={profile?.email}
-        />
+        <View style={styles.headerInfo}>
+          <ProfileHeader
+            name={displayName}
+            avatarUrl={profile?.avatar_url}
+            fallbackText={profile?.email}
+          />
+        </View>
         <Pressable
           onPress={() => setIsEditing(true)}
           disabled={isEditing}
@@ -368,6 +370,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  headerInfo: {
+    flex: 1,
+    minWidth: 0,
   },
   editButton: {
     flexDirection: 'row',
