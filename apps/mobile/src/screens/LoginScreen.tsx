@@ -91,7 +91,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   return (
     <Screen
       contentStyle={styles.screen}
-      gradientColors={['#ffffff', '#f1ecff']}
+      gradientColors={[colors.surface, colors.backgroundTop]}
       gradientStart={{ x: 0.5, y: 0 }}
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
@@ -223,13 +223,8 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               <PrimaryButton
                 label="Entrar"
                 onPress={handleLogin}
-                disabled={!isFormValid}
                 accessibilityLabel="Entrar na conta"
-                gradientColors={
-                  isFormValid
-                    ? [colors.primary, '#6366f1']
-                    : ['#a5b4fc', '#a5b4fc']
-                }
+                gradientColors={['#0F766E', '#14B8A6']}
                 pressScale={0.98}
                 buttonStyle={styles.button}
                 rightIcon={
@@ -276,7 +271,7 @@ const styles = StyleSheet.create({
     width: 220,
     height: 220,
     borderRadius: 110,
-    backgroundColor: 'rgba(124, 58, 237, 0.16)',
+    backgroundColor: 'rgba(15, 118, 110, 0.12)',
     top: -80,
     left: -60,
   },
@@ -284,7 +279,7 @@ const styles = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 130,
-    backgroundColor: 'rgba(99, 102, 241, 0.18)',
+    backgroundColor: 'rgba(30, 58, 138, 0.14)',
     top: -100,
     right: -120,
   },
@@ -292,7 +287,7 @@ const styles = StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 120,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: 'rgba(5, 150, 105, 0.10)',
     bottom: -120,
     left: -80,
   },
@@ -300,7 +295,7 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: 'rgba(124, 58, 237, 0.12)',
+    backgroundColor: 'rgba(15, 118, 110, 0.10)',
     bottom: -80,
     right: -60,
   },
@@ -326,7 +321,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+    backgroundColor: 'rgba(15, 118, 110, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
