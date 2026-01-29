@@ -1,8 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   Keyboard,
   Pressable,
   StyleSheet,
@@ -26,6 +27,27 @@ export function RegisterNameScreen() {
   const { state, setFullName } = useRegisterFlow();
   const [name, setName] = useState(state.fullName);
   const [error, setError] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [fadeAnim, slideAnim]);
+
+  const isValid = name.trim().length >= 2;
 
   const handleChangeText = (text: string) => {
     setName(text);
@@ -48,6 +70,13 @@ export function RegisterNameScreen() {
 
   const handleBack = () => {
     navigation.getParent()?.goBack();
+  };
+
+  const getInputBorderColor = () => {
+    if (error) return colors.danger;
+    if (isValid && !isFocused) return colors.success;
+    if (isFocused) return colors.primary;
+    return colors.border;
   };
 
   return (
@@ -82,31 +111,68 @@ export function RegisterNameScreen() {
 
             <ProgressDots total={4} activeIndex={0} style={styles.progress} />
 
-            <View style={styles.center}>
-              <Text style={styles.headline}>Como podemos te chamar?</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Seu nome completo"
-                placeholderTextColor={colors.muted}
-                autoCapitalize="words"
-                autoCorrect={false}
-                autoFocus
-                maxLength={MAX_NAME}
-                value={name}
-                onChangeText={handleChangeText}
-                accessibilityLabel="Nome completo"
-                accessibilityHint="Digite seu nome para continuar"
-              />
-              {error ? <Text style={styles.error}>{error}</Text> : null}
-              <Text style={styles.helper}>Use o nome que preferir. Pode mudar depois.</Text>
-            </View>
+            <Animated.View
+              style={[
+                styles.center,
+                {
+                  opacity: fadeAnim,
+                  transform: [{ translateY: slideAnim }],
+                },
+              ]}
+            >
+              <View style={styles.iconContainer}>
+                <Text style={styles.iconEmoji}>👋</Text>
+              </View>
+
+              <Text style={styles.headline}>Prazer em conhecer!</Text>
+              <Text style={styles.subheadline}>Como podemos te chamar?</Text>
+
+              <View style={styles.inputContainer}>
+                <TextInput
+                  style={[
+                    styles.input,
+                    { borderColor: getInputBorderColor() },
+                    isFocused && styles.inputFocused,
+                  ]}
+                  placeholder="Seu nome completo"
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  autoFocus
+                  maxLength={MAX_NAME}
+                  value={name}
+                  onChangeText={handleChangeText}
+                  onFocus={() => setIsFocused(true)}
+                  onBlur={() => setIsFocused(false)}
+                  accessibilityLabel="Nome completo"
+                  accessibilityHint="Digite seu nome para continuar"
+                />
+                {isValid && !isFocused && (
+                  <View style={styles.validIcon}>
+                    <MaterialIcons name="check-circle" size={22} color={colors.success} />
+                  </View>
+                )}
+              </View>
+
+              {error ? (
+                <View style={styles.errorContainer}>
+                  <MaterialIcons name="error-outline" size={14} color={colors.danger} />
+                  <Text style={styles.error}>{error}</Text>
+                </View>
+              ) : (
+                <Text style={styles.helper}>
+                  Use o nome que preferir. Pode mudar depois.
+                </Text>
+              )}
+            </Animated.View>
 
             <View style={styles.footer}>
               <PrimaryButton
                 label="Continuar"
                 onPress={handleContinue}
+                disabled={!isValid}
                 accessibilityLabel="Continuar para email"
-                gradientColors={[colors.primary, colors.primary]}
+                gradientColors={isValid ? [colors.primary, '#6366f1'] : ['#a5b4fc', '#a5b4fc']}
                 pressScale={0.98}
                 buttonStyle={styles.button}
                 rightIcon={<MaterialIcons name="arrow-forward" size={18} color="#fff" />}
@@ -204,25 +270,67 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs,
     paddingHorizontal: spacing.lg,
   },
-  headline: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: colors.text,
+  iconContainer: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: spacing.md,
+  },
+  iconEmoji: {
+    fontSize: 36,
+  },
+  headline: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  subheadline: {
+    fontSize: 16,
+    color: colors.muted,
+    marginBottom: spacing.lg,
+  },
+  inputContainer: {
+    width: '100%',
+    position: 'relative',
   },
   input: {
     width: '100%',
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
     borderRadius: radius.md,
     padding: spacing.md,
+    paddingRight: 48,
     fontSize: 18,
     color: colors.text,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#ffffff',
     textAlign: 'center',
+  },
+  inputFocused: {
+    backgroundColor: '#fefefe',
+    shadowColor: colors.primary,
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  validIcon: {
+    position: 'absolute',
+    right: spacing.md,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+  },
+  errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: spacing.xs,
   },
   error: {
     color: colors.danger,
@@ -233,6 +341,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,
+    marginTop: spacing.xs,
   },
   footer: {
     paddingHorizontal: spacing.lg,

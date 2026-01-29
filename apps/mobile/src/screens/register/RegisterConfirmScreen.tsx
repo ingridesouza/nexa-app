@@ -1,10 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Card } from '../../components/Card';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressDots } from '../../components/ProgressDots';
 import { Screen } from '../../components/Screen';
@@ -19,6 +18,31 @@ export function RegisterConfirmScreen() {
   const { state, reset } = useRegisterFlow();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
+  const scaleAnim = useRef(new Animated.Value(0.9)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 6,
+        tension: 80,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [fadeAnim, slideAnim, scaleAnim]);
 
   const maskedPassword = '••••••••';
 
@@ -50,6 +74,39 @@ export function RegisterConfirmScreen() {
     }
   };
 
+  const FieldRow = ({
+    icon,
+    label,
+    value,
+    onEdit,
+    accessibilityLabel,
+  }: {
+    icon: keyof typeof MaterialIcons.glyphMap;
+    label: string;
+    value: string;
+    onEdit: () => void;
+    accessibilityLabel: string;
+  }) => (
+    <View style={styles.fieldRow}>
+      <View style={styles.fieldIcon}>
+        <MaterialIcons name={icon} size={20} color={colors.primary} />
+      </View>
+      <View style={styles.fieldContent}>
+        <Text style={styles.fieldLabel}>{label}</Text>
+        <Text style={styles.fieldValue} numberOfLines={1}>
+          {value}
+        </Text>
+      </View>
+      <Pressable
+        onPress={onEdit}
+        style={styles.editButton}
+        accessibilityLabel={accessibilityLabel}
+      >
+        <MaterialIcons name="edit" size={18} color={colors.primary} />
+      </Pressable>
+    </View>
+  );
+
   return (
     <Screen
       contentStyle={styles.screen}
@@ -80,68 +137,85 @@ export function RegisterConfirmScreen() {
 
           <ProgressDots total={4} activeIndex={3} style={styles.progress} />
 
-          <View style={styles.center}>
-            <Text style={styles.headline}>Tudo certo?</Text>
-            <Text style={styles.subtitle}>Confira seus dados antes de criar a conta.</Text>
+          <Animated.View
+            style={[
+              styles.center,
+              {
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+              },
+            ]}
+          >
+            <Animated.View
+              style={[
+                styles.iconContainer,
+                { transform: [{ scale: scaleAnim }] },
+              ]}
+            >
+              <Text style={styles.iconEmoji}>🎉</Text>
+            </Animated.View>
 
-            <Card style={styles.card}>
-              <View style={styles.fieldRow}>
-                <View style={styles.fieldContent}>
-                  <Text style={styles.fieldLabel}>NOME</Text>
-                  <Text style={styles.fieldValue}>{state.fullName}</Text>
-                </View>
-                <Pressable
-                  onPress={() => navigation.navigate('RegisterName')}
-                  accessibilityLabel="Editar nome"
-                >
-                  <Text style={styles.editLink}>Editar</Text>
-                </Pressable>
-              </View>
+            <Text style={styles.headline}>Quase la!</Text>
+            <Text style={styles.subtitle}>Confira seus dados antes de finalizar</Text>
 
-              <View style={styles.divider} />
-
-              <View style={styles.fieldRow}>
-                <View style={styles.fieldContent}>
-                  <Text style={styles.fieldLabel}>E-MAIL</Text>
-                  <Text style={styles.fieldValue}>{state.email}</Text>
-                </View>
-                <Pressable
-                  onPress={() => navigation.navigate('RegisterEmail')}
-                  accessibilityLabel="Editar email"
-                >
-                  <Text style={styles.editLink}>Editar</Text>
-                </Pressable>
-              </View>
+            <View style={styles.card}>
+              <FieldRow
+                icon="person"
+                label="NOME"
+                value={state.fullName}
+                onEdit={() => navigation.navigate('RegisterName')}
+                accessibilityLabel="Editar nome"
+              />
 
               <View style={styles.divider} />
 
-              <View style={styles.fieldRow}>
-                <View style={styles.fieldContent}>
-                  <Text style={styles.fieldLabel}>SENHA</Text>
-                  <Text style={styles.fieldValue}>{maskedPassword}</Text>
-                </View>
-                <Pressable
-                  onPress={() => navigation.navigate('RegisterPassword')}
-                  accessibilityLabel="Editar senha"
-                >
-                  <Text style={styles.editLink}>Editar</Text>
-                </Pressable>
-              </View>
-            </Card>
+              <FieldRow
+                icon="email"
+                label="E-MAIL"
+                value={state.email}
+                onEdit={() => navigation.navigate('RegisterEmail')}
+                accessibilityLabel="Editar email"
+              />
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-          </View>
+              <View style={styles.divider} />
+
+              <FieldRow
+                icon="lock"
+                label="SENHA"
+                value={maskedPassword}
+                onEdit={() => navigation.navigate('RegisterPassword')}
+                accessibilityLabel="Editar senha"
+              />
+            </View>
+
+            {error ? (
+              <View style={styles.errorContainer}>
+                <MaterialIcons name="error-outline" size={16} color={colors.danger} />
+                <Text style={styles.error}>{error}</Text>
+              </View>
+            ) : null}
+          </Animated.View>
 
           <View style={styles.footer}>
             <PrimaryButton
-              label={isSubmitting ? 'Criando...' : 'Criar conta'}
+              label={isSubmitting ? 'Criando conta...' : 'Criar minha conta'}
               onPress={handleSubmit}
               disabled={isSubmitting}
               accessibilityLabel="Criar conta"
-              gradientColors={[colors.primary, colors.primary]}
+              gradientColors={[colors.primary, '#6366f1']}
               pressScale={0.98}
               buttonStyle={styles.button}
+              rightIcon={
+                !isSubmitting ? (
+                  <MaterialIcons name="check" size={20} color="#fff" />
+                ) : undefined
+              }
             />
+            <Text style={styles.termsText}>
+              Ao criar sua conta, voce concorda com nossos{' '}
+              <Text style={styles.termsLink}>Termos de Uso</Text> e{' '}
+              <Text style={styles.termsLink}>Politica de Privacidade</Text>
+            </Text>
           </View>
         </View>
       </View>
@@ -234,29 +308,57 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
+    gap: spacing.xs,
     paddingHorizontal: spacing.lg,
   },
+  iconContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  iconEmoji: {
+    fontSize: 40,
+  },
   headline: {
-    fontSize: 22,
-    fontWeight: '600',
+    fontSize: 26,
+    fontWeight: '700',
     color: colors.text,
+    textAlign: 'center',
   },
   subtitle: {
     color: colors.muted,
-    fontSize: 14,
+    fontSize: 16,
     textAlign: 'center',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.lg,
   },
   card: {
     width: '100%',
+    backgroundColor: '#ffffff',
+    borderRadius: radius.lg,
     padding: spacing.md,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   fieldRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: spacing.sm,
+    gap: spacing.sm,
+  },
+  fieldIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   fieldContent: {
     flex: 1,
@@ -265,32 +367,58 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 11,
     letterSpacing: 0.6,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   fieldValue: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 15,
+    fontWeight: '500',
   },
-  editLink: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: '600',
+  editButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(99, 102, 241, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   divider: {
     height: 1,
     backgroundColor: colors.border,
+    marginLeft: 52,
+  },
+  errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    backgroundColor: 'rgba(185, 28, 28, 0.08)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
   },
   error: {
     color: colors.danger,
     fontSize: 13,
-    textAlign: 'center',
+    flex: 1,
   },
   footer: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
+    gap: spacing.sm,
   },
   button: {
     borderRadius: radius.lg,
     height: 56,
+  },
+  termsText: {
+    fontSize: 12,
+    color: colors.muted,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  termsLink: {
+    color: colors.primary,
+    fontWeight: '500',
   },
 });
