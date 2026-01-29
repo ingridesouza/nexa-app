@@ -1,0 +1,12 @@
+# Environment files
+.env
+apps/mobile/.env
+
+# Claude Code
+.claude/
+
+# Windows artifacts
+nul
+
+# Dependencies
+package-lock.json

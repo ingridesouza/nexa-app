@@ -26,7 +26,7 @@ class UserAdmin(DjangoUserAdmin):
                 )
             },
         ),
-        ("Permiss?es", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
+        ("Permissões", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Datas", {"fields": ("last_login", "created_at", "updated_at")}),
     )
     add_fieldsets = (
