@@ -130,10 +130,11 @@ class MeUpdateSerializer(serializers.ModelSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
+    full_name = serializers.CharField(required=False, allow_blank=True, max_length=80)
 
     class Meta:
         model = User
-        fields = ("id", "email", "password")
+        fields = ("id", "email", "password", "full_name")
 
     def create(self, validated_data):
         password = validated_data.pop("password")
