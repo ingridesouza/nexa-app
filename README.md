@@ -1,6 +1,6 @@
 # Nexa
 
-Nexa é um aplicativo financeiro mobile criado para ajudar pessoas comuns a **entender, organizar e decidir melhor sobre o próprio dinheiro**, sem linguagem técnica, sem julgamento e sem complexidade desnecessária.
+Nexa é um aplicativo financeiro mobile criado para ajudar pessoas comuns a **entender, organizar e decidir melhor sobre o próprio dinheiro**, sem linguagem técnica, sem julgamento e sem complexidade desnecessária..
 
 Este repositório contém a **base completa do sistema**, incluindo:
 - aplicativo mobile (React Native)
