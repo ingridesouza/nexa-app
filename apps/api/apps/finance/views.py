@@ -2,6 +2,7 @@ from datetime import datetime
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext_lazy as _
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -31,7 +32,6 @@ from .services import (
     upsert_budget,
 )
 
-
 KIND_VALUES = set(CategoryKind.values)
 
 
@@ -41,14 +41,14 @@ def parse_date_param(value: str | None, field: str):
     try:
         return datetime.strptime(value, "%Y-%m-%d").date()
     except ValueError as exc:
-        raise ValidationError({field: "Data invalida. Use AAAA-MM-DD."}) from exc
+        raise ValidationError({field: _("Data invalida. Use AAAA-MM-DD.")}) from exc
 
 
 def parse_kind_param(value: str | None):
     if not value:
         return None
     if value not in KIND_VALUES:
-        raise ValidationError({"kind": "Tipo invalido. Use INCOME ou EXPENSE."})
+        raise ValidationError({"kind": _("Tipo invalido. Use INCOME ou EXPENSE.")})
     return value
 
 
@@ -56,7 +56,7 @@ def parse_month_param(value: str | None):
     try:
         return normalize_month(value)
     except InvalidMonth as exc:
-        raise ValidationError({"month": "Mes invalido. Use AAAA-MM."}) from exc
+        raise ValidationError({"month": _("Mes invalido. Use AAAA-MM.")}) from exc
 
 
 class CategoryListCreateView(APIView):
@@ -69,7 +69,9 @@ class CategoryListCreateView(APIView):
         serializer = CategoryCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         category = create_category(request.user, serializer.validated_data)
-        return Response(CategorySerializer(category).data, status=status.HTTP_201_CREATED)
+        return Response(
+            CategorySerializer(category).data, status=status.HTTP_201_CREATED
+        )
 
 
 class CategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -89,12 +91,16 @@ class CategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
     def perform_update(self, serializer):
         category = serializer.instance
         if category and (category.is_default or category.user_id is None):
-            raise ValidationError({"detail": "Essa categoria nao pode ser alterada."})
+            raise ValidationError(
+                {"detail": _("Essa categoria nao pode ser alterada.")}
+            )
         serializer.save()
 
     def perform_destroy(self, instance):
         if instance.is_default or instance.user_id is None:
-            raise ValidationError({"detail": "Essa categoria nao pode ser removida."})
+            raise ValidationError(
+                {"detail": _("Essa categoria nao pode ser removida.")}
+            )
         instance.delete()
 
     def update(self, request, *args, **kwargs):
@@ -115,13 +121,19 @@ class TransactionListCreateView(APIView):
         return Response(TransactionSerializer(transactions, many=True).data)
 
     def post(self, request):
-        serializer = TransactionCreateUpdateSerializer(data=request.data, context={"request": request})
+        serializer = TransactionCreateUpdateSerializer(
+            data=request.data, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         try:
             transaction = create_transaction(request.user, serializer.validated_data)
         except InvalidCategory as exc:
-            raise ValidationError({"category": "Categoria invalida para este usuario."}) from exc
-        return Response(TransactionSerializer(transaction).data, status=status.HTTP_201_CREATED)
+            raise ValidationError(
+                {"category": _("Categoria invalida para este usuario.")}
+            ) from exc
+        return Response(
+            TransactionSerializer(transaction).data, status=status.HTTP_201_CREATED
+        )
 
 
 class TransactionDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -138,7 +150,9 @@ class TransactionDetailView(generics.RetrieveUpdateDestroyAPIView):
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop("partial", False)
         instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial, context={"request": request})
+        serializer = self.get_serializer(
+            instance, data=request.data, partial=partial, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(TransactionSerializer(instance).data)
@@ -170,7 +184,7 @@ class BudgetListCreateView(APIView):
                 id=category_id,
             ).first()
             if not category:
-                raise ValidationError({"category_id": "Categoria nao encontrada."})
+                raise ValidationError({"category_id": _("Categoria nao encontrada.")})
         budget = upsert_budget(
             request.user, category, month, serializer.validated_data["limit_amount"]
         )

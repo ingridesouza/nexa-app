@@ -1,0 +1,24 @@
+{
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "back": "Voltar",
+    "loading": "Carregando...",
+    "tryAgain": "Tentar de novo",
+    "retry": "Tentar de novo"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Bom dia",
+      "afternoon": "Boa tarde",
+      "evening": "Boa noite"
+    },
+    "tips": [
+      "Separe um pequeno valor para imprevistos e evite apertos inesperados.",
+      "Registrar seus gastos logo após acontecer ajuda a manter o controle.",
+      "Defina um limite semanal e ajuste se perceber excessos.",
+      "Pequenas escolhas diárias somam muito ao fim do mês.",
+      "Revise assinaturas que você quase não usa e recupere folga no orçamento."
+    ]
+  }
+}

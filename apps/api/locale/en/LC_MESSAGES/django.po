@@ -1,0 +1,86 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: nexa-api\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Tipo invalido. Use INCOME ou EXPENSE."
+msgstr "Invalid type. Use INCOME or EXPENSE."
+
+msgid "Sem categoria"
+msgstr "No category"
+
+msgid "Informe um valor maior que zero."
+msgstr "Enter a value greater than zero."
+
+msgid "Categoria invalida para este usuario."
+msgstr "Invalid category for this user."
+
+msgid "Geral"
+msgstr "General"
+
+msgid "Mes invalido. Use AAAA-MM."
+msgstr "Invalid month. Use YYYY-MM."
+
+msgid "Informe um limite maior que zero."
+msgstr "Enter a limit greater than zero."
+
+msgid "Data invalida. Use AAAA-MM-DD."
+msgstr "Invalid date. Use YYYY-MM-DD."
+
+msgid "Essa categoria nao pode ser alterada."
+msgstr "This category cannot be changed."
+
+msgid "Essa categoria nao pode ser removida."
+msgstr "This category cannot be removed."
+
+msgid "Categoria nao encontrada."
+msgstr "Category not found."
+
+msgid "Nome completo deve ter no maximo 80 caracteres."
+msgstr "Full name must be at most 80 characters."
+
+msgid "Apelido deve ter no maximo 30 caracteres."
+msgstr "Nickname must be at most 30 characters."
+
+msgid "Telefone deve ter no maximo 20 caracteres."
+msgstr "Phone number must be at most 20 characters."
+
+msgid "Telefone nao pode ser vazio."
+msgstr "Phone number cannot be empty."
+
+msgid "Pais deve ter no maximo 60 caracteres."
+msgstr "Country must be at most 60 characters."
+
+msgid "Bio deve ter no maximo 240 caracteres."
+msgstr "Bio must be at most 240 characters."
+
+msgid "Informe uma URL valida para o avatar."
+msgstr "Enter a valid URL for the avatar."
+
+msgid "Data de nascimento invalida."
+msgstr "Invalid birth date."
+
+msgid "Timezone deve ter no maximo 64 caracteres."
+msgstr "Timezone must be at most 64 characters."
+
+msgid "Informe um telefone valido com numeros e opcional +."
+msgstr "Enter a valid phone number with digits and optional +."
+
+msgid "Telefone deve ter entre 8 e 15 digitos."
+msgstr "Phone number must have between 8 and 15 digits."
+
+msgid "Pode gastar."
+msgstr "You can spend it."
+
+msgid "Isso nao deve atrapalhar seu mes."
+msgstr "This should not affect your month."
+
+msgid "Melhor esperar um pouco."
+msgstr "Better to wait a little."
+
+msgid "Se gastar agora, pode faltar depois."
+msgstr "If you spend it now, you may fall short later."

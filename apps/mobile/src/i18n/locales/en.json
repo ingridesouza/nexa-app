@@ -1,0 +1,24 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Back",
+    "loading": "Loading...",
+    "tryAgain": "Try again",
+    "retry": "Try again"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "tips": [
+      "Set aside a small amount for emergencies to avoid unexpected squeezes.",
+      "Logging expenses right after they happen helps you stay in control.",
+      "Set a weekly limit and adjust it if you notice overspending.",
+      "Small daily choices add up a lot by the end of the month.",
+      "Review subscriptions you barely use and free up room in your budget."
+    ]
+  }
+}

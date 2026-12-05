@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 
 import { GlassCard } from '../components/GlassCard';
 import { MeshBackground } from '../components/MeshBackground';
@@ -23,28 +24,20 @@ type ActionTileProps = {
   onPress: () => void;
 };
 
-const tips = [
-  'Separe um pequeno valor para imprevistos e evite apertos inesperados.',
-  'Registrar seus gastos logo após acontecer ajuda a manter o controle.',
-  'Defina um limite semanal e ajuste se perceber excessos.',
-  'Pequenas escolhas diárias somam muito ao fim do mês.',
-  'Revise assinaturas que você quase não usa e recupere folga no orçamento.',
-];
-
 const toNumber = (value?: string) => {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const getGreeting = () => {
+const getGreeting = (t: (key: string) => string) => {
   const hour = new Date().getHours();
   if (hour < 12) {
-    return 'Bom dia';
+    return t('home.greeting.morning');
   }
   if (hour < 18) {
-    return 'Boa tarde';
+    return t('home.greeting.afternoon');
   }
-  return 'Boa noite';
+  return t('home.greeting.evening');
 };
 
 const getFirstName = (email?: string) => {
@@ -59,7 +52,7 @@ const getFirstName = (email?: string) => {
   return rawName.charAt(0).toUpperCase() + rawName.slice(1);
 };
 
-const getDailyTip = () => {
+const getDailyTip = (tips: string[]) => {
   const now = new Date();
   const start = new Date(now.getFullYear(), 0, 0);
   const diff = now.getTime() - start.getTime();
@@ -90,6 +83,7 @@ export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { user } = useAuth();
   const colors = useColors();
+  const { t } = useTranslation();
   const summaryQuery = useQuery({
     queryKey: ['summary'],
     queryFn: fetchMonthSummary,
@@ -102,8 +96,9 @@ export function HomeScreen() {
   };
 
   const firstName = getFirstName(user?.email);
-  const greeting = getGreeting();
-  const dailyTip = useMemo(() => getDailyTip(), []);
+  const greeting = getGreeting(t);
+  const tips = t('home.tips', { returnObjects: true }) as string[];
+  const dailyTip = useMemo(() => getDailyTip(tips), [tips]);
 
   const incomeValue = toNumber(summary.income_total);
   const expenseValue = toNumber(summary.expense_total);

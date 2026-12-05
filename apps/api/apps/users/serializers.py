@@ -1,5 +1,6 @@
 import re
 
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from .models import User
@@ -40,50 +41,52 @@ class MeUpdateSerializer(serializers.ModelSerializer):
         required=False,
         allow_blank=True,
         max_length=80,
-        error_messages={"max_length": "Nome completo deve ter no maximo 80 caracteres."},
+        error_messages={
+            "max_length": _("Nome completo deve ter no maximo 80 caracteres.")
+        },
     )
     nickname = serializers.CharField(
         required=False,
         allow_blank=True,
         max_length=30,
-        error_messages={"max_length": "Apelido deve ter no maximo 30 caracteres."},
+        error_messages={"max_length": _("Apelido deve ter no maximo 30 caracteres.")},
     )
     phone_number = serializers.CharField(
         required=False,
         allow_blank=True,
         max_length=20,
         error_messages={
-            "max_length": "Telefone deve ter no maximo 20 caracteres.",
-            "blank": "Telefone nao pode ser vazio.",
+            "max_length": _("Telefone deve ter no maximo 20 caracteres."),
+            "blank": _("Telefone nao pode ser vazio."),
         },
     )
     country = serializers.CharField(
         required=False,
         allow_blank=True,
         max_length=60,
-        error_messages={"max_length": "Pais deve ter no maximo 60 caracteres."},
+        error_messages={"max_length": _("Pais deve ter no maximo 60 caracteres.")},
     )
     bio = serializers.CharField(
         required=False,
         allow_blank=True,
         max_length=240,
-        error_messages={"max_length": "Bio deve ter no maximo 240 caracteres."},
+        error_messages={"max_length": _("Bio deve ter no maximo 240 caracteres.")},
     )
     avatar_url = serializers.URLField(
         required=False,
         allow_blank=True,
-        error_messages={"invalid": "Informe uma URL valida para o avatar."},
+        error_messages={"invalid": _("Informe uma URL valida para o avatar.")},
     )
     birth_date = serializers.DateField(
         required=False,
         allow_null=True,
-        error_messages={"invalid": "Data de nascimento invalida."},
+        error_messages={"invalid": _("Data de nascimento invalida.")},
     )
     timezone = serializers.CharField(
         required=False,
         allow_blank=True,
         max_length=64,
-        error_messages={"max_length": "Timezone deve ter no maximo 64 caracteres."},
+        error_messages={"max_length": _("Timezone deve ter no maximo 64 caracteres.")},
     )
 
     class Meta:
@@ -117,14 +120,20 @@ class MeUpdateSerializer(serializers.ModelSerializer):
         cleaned = normalize_phone_number(value)
         if cleaned.startswith("+"):
             if "+" in cleaned[1:]:
-                raise serializers.ValidationError("Informe um telefone valido com numeros e opcional +.")
+                raise serializers.ValidationError(
+                    _("Informe um telefone valido com numeros e opcional +.")
+                )
             digits = cleaned[1:]
         else:
             digits = cleaned
         if not digits.isdigit():
-            raise serializers.ValidationError("Informe um telefone valido com numeros e opcional +.")
+            raise serializers.ValidationError(
+                _("Informe um telefone valido com numeros e opcional +.")
+            )
         if len(digits) < 8 or len(digits) > 15:
-            raise serializers.ValidationError("Telefone deve ter entre 8 e 15 digitos.")
+            raise serializers.ValidationError(
+                _("Telefone deve ter entre 8 e 15 digitos.")
+            )
         return cleaned
 
 

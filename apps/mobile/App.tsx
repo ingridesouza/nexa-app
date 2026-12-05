@@ -7,6 +7,7 @@ import { enableScreens } from 'react-native-screens';
 
 import { AuthProvider } from './src/contexts/AuthContext';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
+import './src/i18n';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 enableScreens();

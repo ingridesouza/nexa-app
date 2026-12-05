@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.db.models import Q, Sum
+from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,7 +20,7 @@ class DecisionCheckView(APIView):
         try:
             month = normalize_month(serializer.validated_data.get("month") or None)
         except InvalidMonth as exc:
-            raise ValidationError({"month": "Mes invalido. Use AAAA-MM."}) from exc
+            raise ValidationError({"month": _("Mes invalido. Use AAAA-MM.")}) from exc
 
         category = None
         category_id = serializer.validated_data.get("category_id")
@@ -29,7 +30,7 @@ class DecisionCheckView(APIView):
                 id=category_id,
             ).first()
             if not category:
-                raise ValidationError({"category_id": "Categoria nao encontrada."})
+                raise ValidationError({"category_id": _("Categoria nao encontrada.")})
 
         start, end = month_bounds(month)
         amount = serializer.validated_data["amount"]
@@ -41,15 +42,16 @@ class DecisionCheckView(APIView):
             occurred_at__date__lte=end,
         )
 
-        spent_month = base_expenses.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        spent_month = base_expenses.aggregate(total=Sum("amount"))["total"] or Decimal(
+            "0.00"
+        )
 
         budget_category = None
         spent_category = None
         if category:
-            spent_category = (
-                base_expenses.filter(category=category).aggregate(total=Sum("amount"))["total"]
-                or Decimal("0.00")
-            )
+            spent_category = base_expenses.filter(category=category).aggregate(
+                total=Sum("amount")
+            )["total"] or Decimal("0.00")
             budget_category = Budget.objects.filter(
                 user=request.user, category=category, month=month
             ).first()
@@ -74,11 +76,11 @@ class DecisionCheckView(APIView):
                 can_spend = False
 
         if can_spend:
-            title = "Pode gastar."
-            message = "Isso nao deve atrapalhar seu mes."
+            title = _("Pode gastar.")
+            message = _("Isso nao deve atrapalhar seu mes.")
         else:
-            title = "Melhor esperar um pouco."
-            message = "Se gastar agora, pode faltar depois."
+            title = _("Melhor esperar um pouco.")
+            message = _("Se gastar agora, pode faltar depois.")
 
         payload = {
             "can_spend": can_spend,

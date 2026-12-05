@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 
@@ -8,5 +9,5 @@ class DecisionCheckSerializer(serializers.Serializer):
 
     def validate_amount(self, value):
         if value <= 0:
-            raise serializers.ValidationError("Informe um valor maior que zero.")
+            raise serializers.ValidationError(_("Informe um valor maior que zero."))
         return value

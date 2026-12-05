@@ -1,4 +1,5 @@
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from .models import Budget, Category, CategoryKind, Transaction
@@ -7,7 +8,15 @@ from .models import Budget, Category, CategoryKind, Transaction
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ("id", "name", "kind", "icon", "is_default", "created_at", "updated_at")
+        fields = (
+            "id",
+            "name",
+            "kind",
+            "icon",
+            "is_default",
+            "created_at",
+            "updated_at",
+        )
 
 
 class CategoryCreateSerializer(serializers.ModelSerializer):
@@ -17,7 +26,9 @@ class CategoryCreateSerializer(serializers.ModelSerializer):
 
     def validate_kind(self, value):
         if value not in CategoryKind.values:
-            raise serializers.ValidationError("Tipo invalido. Use INCOME ou EXPENSE.")
+            raise serializers.ValidationError(
+                _("Tipo invalido. Use INCOME ou EXPENSE.")
+            )
         return value
 
 
@@ -28,7 +39,9 @@ class CategoryUpdateSerializer(serializers.ModelSerializer):
 
     def validate_kind(self, value):
         if value not in CategoryKind.values:
-            raise serializers.ValidationError("Tipo invalido. Use INCOME ou EXPENSE.")
+            raise serializers.ValidationError(
+                _("Tipo invalido. Use INCOME ou EXPENSE.")
+            )
         return value
 
 
@@ -51,7 +64,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 
     def get_category_name(self, obj):
         if not obj.category:
-            return "Sem categoria"
+            return _("Sem categoria")
         return obj.category.name
 
 
@@ -70,12 +83,14 @@ class TransactionCreateUpdateSerializer(serializers.ModelSerializer):
 
     def validate_amount(self, value):
         if value <= 0:
-            raise serializers.ValidationError("Informe um valor maior que zero.")
+            raise serializers.ValidationError(_("Informe um valor maior que zero."))
         return value
 
     def validate_kind(self, value):
         if value not in CategoryKind.values:
-            raise serializers.ValidationError("Tipo invalido. Use INCOME ou EXPENSE.")
+            raise serializers.ValidationError(
+                _("Tipo invalido. Use INCOME ou EXPENSE.")
+            )
         return value
 
     def validate_category(self, value):
@@ -87,7 +102,9 @@ class TransactionCreateUpdateSerializer(serializers.ModelSerializer):
                 Q(user=request.user) | Q(user__isnull=True, is_default=True)
             ).filter(id=value.id)
             if not allowed.exists():
-                raise serializers.ValidationError("Categoria invalida para este usuario.")
+                raise serializers.ValidationError(
+                    _("Categoria invalida para este usuario.")
+                )
         return value
 
 
@@ -106,7 +123,7 @@ class BudgetSerializer(serializers.ModelSerializer):
     def get_category_name(self, obj):
         if obj.category:
             return obj.category.name
-        return "Geral"
+        return _("Geral")
 
     def get_month(self, obj):
         return obj.month.strftime("%Y-%m")
@@ -115,11 +132,11 @@ class BudgetSerializer(serializers.ModelSerializer):
 class BudgetUpsertSerializer(serializers.Serializer):
     category_id = serializers.UUIDField(required=False, allow_null=True)
     month = serializers.CharField(
-        error_messages={"required": "Mes invalido. Use AAAA-MM."}
+        error_messages={"required": _("Mes invalido. Use AAAA-MM.")}
     )
     limit_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
 
     def validate_limit_amount(self, value):
         if value <= 0:
-            raise serializers.ValidationError("Informe um limite maior que zero.")
+            raise serializers.ValidationError(_("Informe um limite maior que zero."))
         return value

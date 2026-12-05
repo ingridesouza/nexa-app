@@ -1,0 +1,9 @@
+# Python
+__pycache__/
+*.pyc
+
+# Local SQLite database (USE_SQLITE=1)
+db.sqlite3
+
+# Compiled translations (generated at build time, see Dockerfile)
+*.mo
