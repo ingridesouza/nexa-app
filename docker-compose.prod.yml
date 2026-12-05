@@ -1,0 +1,28 @@
+# Producao: usar junto com docker-compose.yml.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Diferencas do ambiente local (docker-compose.yml):
+# - Postgres e Redis nao publicam porta no host: ficam so na rede interna
+#   do Compose, acessiveis apenas pelo servico "api".
+# - "api" roda a imagem construida (sem bind-mount do codigo-fonte) e sobe
+#   com DJANGO_SETTINGS_MODULE=nexa.settings.prod.
+# - Falta ainda: um proxy reverso (ex.: Caddy ou Traefik) na frente do "api",
+#   unico servico a publicar as portas 80/443, com TLS e servindo a web.
+#   Isso depende da escolha de provedor/dominio da VPS (secao 15 do spec:
+#   "Provedor da VPS" ainda em aberto) e sera adicionado quando essa decisao
+#   for tomada.
+
+services:
+  api:
+    volumes: !reset []
+    environment:
+      DJANGO_SETTINGS_MODULE: nexa.settings.prod
+    restart: unless-stopped
+
+  db:
+    ports: !reset []
+    restart: unless-stopped
+
+  redis:
+    ports: !reset []
+    restart: unless-stopped
