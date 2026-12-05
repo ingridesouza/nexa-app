@@ -32,5 +32,9 @@ jobs:
         run: |
           ruff check .
           black --check .
+      - name: Security scan (dependencies)
+        run: pip-audit -r requirements.txt -r requirements-dev.txt
+      - name: Security scan (static analysis)
+        run: bandit -r . -c pyproject.toml
       - name: Test
         run: pytest

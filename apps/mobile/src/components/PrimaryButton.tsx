@@ -13,7 +13,7 @@ type PrimaryButtonProps = {
   containerStyle?: StyleProp<ViewStyle>;
   buttonStyle?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
-  gradientColors?: string[];
+  gradientColors?: readonly [string, string, ...string[]];
   pressScale?: number;
   rightIcon?: React.ReactNode;
 };
@@ -45,7 +45,7 @@ export function PrimaryButton({
       ]}
     >
       <LinearGradient
-        colors={gradientColors ?? [colors.primary, colors.primaryLight]}
+        colors={gradientColors ?? ([colors.primary, colors.primaryLight] as const)}
         style={[styles.button, buttonStyle]}
       >
         <View style={styles.content}>

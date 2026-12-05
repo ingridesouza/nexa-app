@@ -29,7 +29,7 @@ export function BudgetGradientCard({
   const colors = useColors();
   const clampedPercent = clampPercent(percentUsed);
   const progress = clampedPercent / 100;
-  const progressWidth = `${(isLoading ? 0.35 : progress) * 100}%`;
+  const progressWidth: `${number}%` = `${(isLoading ? 0.35 : progress) * 100}%`;
 
   return (
     <LinearGradient

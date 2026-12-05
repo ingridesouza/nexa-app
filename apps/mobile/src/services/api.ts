@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosRequestHeaders } from 'axios';
 import { Platform } from 'react-native';
 
 const fallbackBaseUrl = Platform.select({
@@ -29,7 +29,7 @@ api.interceptors.request.use((config) => {
     config.headers = {
       ...config.headers,
       Authorization: `Bearer ${authToken}`,
-    };
+    } as AxiosRequestHeaders;
   }
   return config;
 });

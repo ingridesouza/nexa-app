@@ -3,6 +3,7 @@ import React from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  RefreshControlProps,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -18,13 +19,13 @@ type ScreenProps = {
   children: React.ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
-  gradientColors?: string[];
-  gradientLocations?: number[];
+  gradientColors?: readonly [string, string, ...string[]];
+  gradientLocations?: readonly [number, number, ...number[]];
   gradientStart?: { x: number; y: number };
   gradientEnd?: { x: number; y: number };
   keyboardAvoiding?: boolean;
   keyboardVerticalOffset?: number;
-  refreshControl?: React.ReactElement;
+  refreshControl?: React.ReactElement<RefreshControlProps>;
   stickyHeaderIndices?: number[];
 };
 
@@ -42,7 +43,7 @@ export function Screen({
   stickyHeaderIndices,
 }: ScreenProps) {
   const colors = useColors();
-  const colorsToRender = gradientColors ?? [colors.backgroundTop, colors.backgroundBottom];
+  const colorsToRender = gradientColors ?? ([colors.backgroundTop, colors.backgroundBottom] as const);
   const keyboardBehavior = Platform.OS === 'ios' ? 'padding' : 'height';
   const content = scroll ? (
     <ScrollView

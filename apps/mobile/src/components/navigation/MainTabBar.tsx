@@ -94,7 +94,7 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
     setIsActionOpen(false);
     const rootNavigation = navigation.getParent();
     if (rootNavigation) {
-      rootNavigation.navigate('CreateTransaction' as never, { kind } as never);
+      rootNavigation.navigate({ name: 'CreateTransaction', params: { kind } } as never);
     }
   };
 

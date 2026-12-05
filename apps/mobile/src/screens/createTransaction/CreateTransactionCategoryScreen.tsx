@@ -133,7 +133,7 @@ export function CreateTransactionCategoryScreen() {
       setCategory(null);
       await recentCategories.addRecent('none');
     } else {
-      setCategory(option);
+      setCategory(option as Category);
       await recentCategories.addRecent(option.id);
     }
     navigation.navigate('CreateTransactionDetails');

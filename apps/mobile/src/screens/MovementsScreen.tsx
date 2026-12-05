@@ -136,7 +136,7 @@ const buildSections = (transactions: Transaction[]): SectionData[] => {
 
   const sections = Array.from(map.values()).sort((a, b) => b.timestamp - a.timestamp);
   sections.forEach((section) => {
-    section.data.sort((left, right) => {
+    (section.data as Transaction[]).sort((left, right) => {
       const leftDate = new Date(left.occurred_at).getTime();
       const rightDate = new Date(right.occurred_at).getTime();
       return rightDate - leftDate;

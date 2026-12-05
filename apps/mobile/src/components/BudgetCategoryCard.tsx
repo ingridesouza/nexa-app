@@ -50,7 +50,7 @@ export function BudgetCategoryCard({
   }
 
   const clampedPercent = clampPercent(percentUsed);
-  const progressWidth = `${clampedPercent}%`;
+  const progressWidth: `${number}%` = `${clampedPercent}%`;
   const content = (
     <>
       <View style={styles.header}>

@@ -14,7 +14,7 @@ type OnboardingWelcomeScreenProps = {
 
 export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps) {
   const colors = useColors();
-  const backgroundGradient = ['#3713ec10', '#3713ec30', colors.backgroundBottom];
+  const backgroundGradient = ['#3713ec10', '#3713ec30', colors.backgroundBottom] as const;
   const { width } = useWindowDimensions();
   const pulse = useRef(new Animated.Value(0)).current;
 

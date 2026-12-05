@@ -101,7 +101,7 @@ export function EducationTopicsScreen() {
               </Text>
               <Pressable
                 style={[styles.retryButton, { borderColor: withAlpha(colors.primary, 0.3) }]}
-                onPress={topicsQuery.refetch}
+                onPress={() => topicsQuery.refetch()}
               >
                 <Text style={[styles.retryText, { color: colors.primary }]}>Tentar de novo</Text>
               </Pressable>
