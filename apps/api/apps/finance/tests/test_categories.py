@@ -6,7 +6,6 @@ from apps.users.models import User
 
 
 @pytest.mark.django_db
-
 def test_list_categories_returns_defaults_and_user():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
     other = User.objects.create_user(email="other@nexa.com", password="12345678")
@@ -39,7 +38,6 @@ def test_list_categories_returns_defaults_and_user():
 
 
 @pytest.mark.django_db
-
 def test_default_category_cannot_be_updated_or_deleted():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
     category = Category.objects.create(

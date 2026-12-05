@@ -9,7 +9,6 @@ from apps.users.models import User
 
 
 @pytest.mark.django_db
-
 def test_create_transaction_and_list_by_period():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
     category = Category.objects.create(
@@ -44,7 +43,6 @@ def test_create_transaction_and_list_by_period():
 
 
 @pytest.mark.django_db
-
 def test_amount_must_be_positive():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
     client = APIClient()

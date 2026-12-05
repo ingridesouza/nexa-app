@@ -2,7 +2,6 @@ from django.core.management.base import BaseCommand
 
 from apps.finance.models import Category, CategoryKind
 
-
 DEFAULT_CATEGORIES = {
     CategoryKind.EXPENSE: [
         "Alimentacao",

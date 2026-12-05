@@ -5,7 +5,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .serializers import MeSerializer, MeUpdateSerializer, RegisterSerializer, UserSerializer
+from .serializers import (
+    MeSerializer,
+    MeUpdateSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -57,7 +62,9 @@ class MeView(APIView):
         ],
     )
     def patch(self, request):
-        serializer = MeUpdateSerializer(instance=request.user, data=request.data, partial=True)
+        serializer = MeUpdateSerializer(
+            instance=request.user, data=request.data, partial=True
+        )
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response(MeSerializer(user).data)

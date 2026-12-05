@@ -9,7 +9,6 @@ from apps.users.models import User
 
 
 @pytest.mark.django_db
-
 def test_decision_exceeds_category_budget():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
     category = Category.objects.create(
@@ -45,7 +44,6 @@ def test_decision_exceeds_category_budget():
 
 
 @pytest.mark.django_db
-
 def test_decision_exceeds_general_budget():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
     Budget.objects.create(

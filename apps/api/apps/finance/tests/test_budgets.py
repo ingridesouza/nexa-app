@@ -9,7 +9,6 @@ from apps.users.models import User
 
 
 @pytest.mark.django_db
-
 def test_upsert_budget_creates_and_updates():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
     category = Category.objects.create(
@@ -49,7 +48,6 @@ def test_upsert_budget_creates_and_updates():
 
 
 @pytest.mark.django_db
-
 def test_budget_progress_percent_used():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
     category = Category.objects.create(

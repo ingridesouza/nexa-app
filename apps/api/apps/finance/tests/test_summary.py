@@ -9,7 +9,6 @@ from apps.users.models import User
 
 
 @pytest.mark.django_db
-
 def test_month_summary_totals():
     user = User.objects.create_user(email="user@nexa.com", password="12345678")
 

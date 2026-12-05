@@ -74,7 +74,10 @@ def _category_queryset_for_user(user):
 
 def create_transaction(user, payload: dict):
     category = payload.get("category")
-    if category and not _category_queryset_for_user(user).filter(id=category.id).exists():
+    if (
+        category
+        and not _category_queryset_for_user(user).filter(id=category.id).exists()
+    ):
         raise InvalidCategory
     return Transaction.objects.create(user=user, **payload)
 
@@ -112,18 +115,12 @@ def get_month_summary(user, start: date | None = None, end: date | None = None):
         occurred_at__date__lte=end,
     )
 
-    income_total = (
-        base_queryset.filter(kind=CategoryKind.INCOME).aggregate(total=Sum("amount"))[
-            "total"
-        ]
-        or Decimal("0.00")
-    )
-    expense_total = (
-        base_queryset.filter(kind=CategoryKind.EXPENSE).aggregate(total=Sum("amount"))[
-            "total"
-        ]
-        or Decimal("0.00")
-    )
+    income_total = base_queryset.filter(kind=CategoryKind.INCOME).aggregate(
+        total=Sum("amount")
+    )["total"] or Decimal("0.00")
+    expense_total = base_queryset.filter(kind=CategoryKind.EXPENSE).aggregate(
+        total=Sum("amount")
+    )["total"] or Decimal("0.00")
     net_total = income_total - expense_total
 
     return {
@@ -164,14 +161,18 @@ def get_budget_progress(user, month: date):
         .annotate(total=Sum("amount"))
     )
 
-    spent_map = {row["category_id"]: row["total"] or Decimal("0.00") for row in expenses}
+    spent_map = {
+        row["category_id"]: row["total"] or Decimal("0.00") for row in expenses
+    }
 
     categories_payload = []
     for budget in budgets:
         if budget.category_id is None:
             continue
         spent = spent_map.get(budget.category_id, Decimal("0.00"))
-        percent_used = int((spent / budget.limit_amount) * 100) if budget.limit_amount else 0
+        percent_used = (
+            int((spent / budget.limit_amount) * 100) if budget.limit_amount else 0
+        )
         remaining = budget.limit_amount - spent
         categories_payload.append(
             {
