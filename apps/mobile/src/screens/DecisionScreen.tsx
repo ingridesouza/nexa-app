@@ -6,12 +6,14 @@ import { Card } from '../components/Card';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { SectionHeader } from '../components/SectionHeader';
+import { useColors } from '../contexts/ThemeContext';
 import { checkDecision, fetchCategories } from '../services/finance';
 import type { Category, DecisionResponse } from '../types/finance';
-import { colors, radius, spacing } from '../theme/tokens';
+import { radius, spacing } from '../theme/tokens';
 
 
 export function DecisionScreen() {
+  const colors = useColors();
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<Category | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -50,10 +52,10 @@ export function DecisionScreen() {
 
   const modalContent = useMemo(() => {
     if (categoriesQuery.isLoading) {
-      return <Text style={styles.modalText}>Carregando categorias...</Text>;
+      return <Text style={[styles.modalText, { color: colors.text }]}>Carregando categorias...</Text>;
     }
     if (categories.length === 0) {
-      return <Text style={styles.modalText}>Nenhuma categoria encontrada.</Text>;
+      return <Text style={[styles.modalText, { color: colors.text }]}>Nenhuma categoria encontrada.</Text>;
     }
     return categories.map((item) => (
       <Pressable
@@ -64,10 +66,10 @@ export function DecisionScreen() {
           setShowModal(false);
         }}
       >
-        <Text style={styles.modalText}>{item.name}</Text>
+        <Text style={[styles.modalText, { color: colors.text }]}>{item.name}</Text>
       </Pressable>
     ));
-  }, [categories, categoriesQuery.isLoading]);
+  }, [categories, categoriesQuery.isLoading, colors.text]);
 
   return (
     <Screen scroll contentStyle={styles.container}>
@@ -77,41 +79,44 @@ export function DecisionScreen() {
       />
 
       <Card style={styles.amountCard}>
-        <Text style={styles.amountLabel}>Valor</Text>
+        <Text style={[styles.amountLabel, { color: colors.muted }]}>Valor</Text>
         <TextInput
-          style={styles.amountInput}
+          style={[styles.amountInput, { color: colors.text, borderBottomColor: colors.border }]}
           placeholder="0,00"
           placeholderTextColor={colors.muted}
           keyboardType="numeric"
           value={amount}
           onChangeText={setAmount}
         />
-        <Text style={styles.amountHelp}>Use ponto ou virgula.</Text>
+        <Text style={[styles.amountHelp, { color: colors.muted }]}>Use ponto ou virgula.</Text>
       </Card>
 
       <Card style={styles.selectCard}>
-        <Pressable style={styles.select} onPress={() => setShowModal(true)}>
-          <Text style={styles.selectLabel}>Categoria (opcional)</Text>
-          <Text style={styles.selectValue}>{category?.name ?? 'Sem categoria'}</Text>
+        <Pressable
+          style={[styles.select, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
+          onPress={() => setShowModal(true)}
+        >
+          <Text style={[styles.selectLabel, { color: colors.muted }]}>Categoria (opcional)</Text>
+          <Text style={[styles.selectValue, { color: colors.text }]}>{category?.name ?? 'Sem categoria'}</Text>
         </Pressable>
       </Card>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
 
       <PrimaryButton label="Verificar" onPress={handleCheck} disabled={mutation.isPending} />
 
       {result ? (
         <Card style={styles.resultCard}>
-          <Text style={styles.resultTitle}>{result.title}</Text>
-          <Text style={styles.resultMessage}>{result.message}</Text>
-          <Text style={styles.resultContext}>Valor analisado: R$ {amount || '0,00'}</Text>
+          <Text style={[styles.resultTitle, { color: colors.text }]}>{result.title}</Text>
+          <Text style={[styles.resultMessage, { color: colors.muted }]}>{result.message}</Text>
+          <Text style={[styles.resultContext, { color: colors.muted }]}>Valor analisado: R$ {amount || '0,00'}</Text>
         </Card>
       ) : null}
 
       <Modal visible={showModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Selecione a categoria</Text>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Selecione a categoria</Text>
             <Pressable
               style={styles.modalItem}
               onPress={() => {
@@ -119,11 +124,11 @@ export function DecisionScreen() {
                 setShowModal(false);
               }}
             >
-              <Text style={styles.modalText}>Sem categoria</Text>
+              <Text style={[styles.modalText, { color: colors.text }]}>Sem categoria</Text>
             </Pressable>
             {modalContent}
             <Pressable style={styles.modalClose} onPress={() => setShowModal(false)}>
-              <Text style={styles.modalCloseText}>Fechar</Text>
+              <Text style={[styles.modalCloseText, { color: colors.primary }]}>Fechar</Text>
             </Pressable>
           </View>
         </View>
@@ -140,7 +145,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   amountLabel: {
-    color: colors.muted,
     fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
@@ -148,14 +152,11 @@ const styles = StyleSheet.create({
   amountInput: {
     fontSize: 36,
     fontWeight: '600',
-    color: colors.text,
     textAlign: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     paddingVertical: spacing.sm,
   },
   amountHelp: {
-    color: colors.muted,
     fontSize: 12,
   },
   selectCard: {
@@ -163,49 +164,38 @@ const styles = StyleSheet.create({
   },
   select: {
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.md,
     gap: spacing.xs,
-    backgroundColor: '#f8fafc',
   },
   selectLabel: {
     fontSize: 12,
-    color: colors.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   selectValue: {
     fontSize: 16,
-    color: colors.text,
   },
-  error: {
-    color: colors.danger,
-  },
+  error: {},
   resultCard: {
     gap: spacing.sm,
   },
   resultTitle: {
     fontSize: 26,
     fontWeight: '700',
-    color: colors.text,
   },
   resultMessage: {
-    color: colors.muted,
     fontSize: 16,
   },
   resultContext: {
-    color: colors.muted,
     fontSize: 13,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     padding: spacing.lg,
   },
   modalCard: {
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
     gap: spacing.sm,
@@ -213,20 +203,17 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
   },
   modalItem: {
     paddingVertical: spacing.sm,
   },
   modalText: {
     fontSize: 15,
-    color: colors.text,
   },
   modalClose: {
     alignSelf: 'flex-end',
   },
   modalCloseText: {
-    color: colors.primary,
     fontWeight: '600',
   },
 });

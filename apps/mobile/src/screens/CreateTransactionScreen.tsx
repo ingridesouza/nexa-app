@@ -6,15 +6,17 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { Card } from '../components/Card';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
+import { useColors } from '../contexts/ThemeContext';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { createTransaction, fetchCategories } from '../services/finance';
 import type { Category } from '../types/finance';
-import { colors, radius, spacing } from '../theme/tokens';
+import { radius, spacing } from '../theme/tokens';
 
 
 type RouteParams = AppStackParamList['CreateTransaction'];
 
 export function CreateTransactionScreen() {
+  const colors = useColors();
   const navigation = useNavigation();
   const route = useRoute();
   const params = route.params as RouteParams | undefined;
@@ -92,10 +94,10 @@ export function CreateTransactionScreen() {
 
   const modalContent = useMemo(() => {
     if (categoriesQuery.isLoading) {
-      return <Text style={styles.modalText}>Carregando categorias...</Text>;
+      return <Text style={[styles.modalText, { color: colors.text }]}>Carregando categorias...</Text>;
     }
     if (categories.length === 0) {
-      return <Text style={styles.modalText}>Nenhuma categoria encontrada.</Text>;
+      return <Text style={[styles.modalText, { color: colors.text }]}>Nenhuma categoria encontrada.</Text>;
     }
     return categories.map((item) => (
       <Pressable
@@ -106,53 +108,67 @@ export function CreateTransactionScreen() {
           setShowModal(false);
         }}
       >
-        <Text style={styles.modalText}>{item.name}</Text>
+        <Text style={[styles.modalText, { color: colors.text }]}>{item.name}</Text>
       </Pressable>
     ));
-  }, [categories, categoriesQuery.isLoading]);
+  }, [categories, categoriesQuery.isLoading, colors.text]);
 
   return (
     <Screen scroll contentStyle={styles.container}>
       <Card style={styles.amountCard}>
-        <Text style={styles.amountLabel}>Valor</Text>
+        <Text style={[styles.amountLabel, { color: colors.muted }]}>Valor</Text>
         <TextInput
-          style={styles.amountInput}
+          style={[styles.amountInput, { color: colors.text, borderBottomColor: colors.border }]}
           placeholder="0,00"
           placeholderTextColor={colors.muted}
           keyboardType="numeric"
           value={amount}
           onChangeText={setAmount}
         />
-        <Text style={styles.amountHelp}>Use ponto ou virgula.</Text>
+        <Text style={[styles.amountHelp, { color: colors.muted }]}>Use ponto ou virgula.</Text>
       </Card>
 
       <View style={styles.segmented}>
         <Pressable
-          style={[styles.segmentButton, kind === 'EXPENSE' && styles.segmentActive]}
+          style={[
+            styles.segmentButton,
+            { borderColor: colors.border, backgroundColor: colors.surface },
+            kind === 'EXPENSE' && { backgroundColor: colors.primary, borderColor: colors.primary },
+          ]}
           onPress={() => toggleKind('EXPENSE')}
         >
-          <Text style={[styles.segmentText, kind === 'EXPENSE' && styles.segmentTextActive]}>
+          <Text style={[styles.segmentText, { color: colors.primary }, kind === 'EXPENSE' && styles.segmentTextActive]}>
             Saida
           </Text>
         </Pressable>
         <Pressable
-          style={[styles.segmentButton, kind === 'INCOME' && styles.segmentActive]}
+          style={[
+            styles.segmentButton,
+            { borderColor: colors.border, backgroundColor: colors.surface },
+            kind === 'INCOME' && { backgroundColor: colors.primary, borderColor: colors.primary },
+          ]}
           onPress={() => toggleKind('INCOME')}
         >
-          <Text style={[styles.segmentText, kind === 'INCOME' && styles.segmentTextActive]}>
+          <Text style={[styles.segmentText, { color: colors.primary }, kind === 'INCOME' && styles.segmentTextActive]}>
             Entrada
           </Text>
         </Pressable>
       </View>
 
       <Card style={styles.detailsCard}>
-        <Pressable style={styles.select} onPress={() => setShowModal(true)}>
-          <Text style={styles.selectLabel}>Categoria</Text>
-          <Text style={styles.selectValue}>{selectedCategoryLabel}</Text>
+        <Pressable
+          style={[styles.select, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
+          onPress={() => setShowModal(true)}
+        >
+          <Text style={[styles.selectLabel, { color: colors.muted }]}>Categoria</Text>
+          <Text style={[styles.selectValue, { color: colors.text }]}>{selectedCategoryLabel}</Text>
         </Pressable>
 
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground },
+          ]}
           placeholder="Data (AAAA-MM-DD)"
           placeholderTextColor={colors.muted}
           value={dateText}
@@ -160,7 +176,10 @@ export function CreateTransactionScreen() {
         />
 
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground },
+          ]}
           placeholder="Observacao (opcional)"
           placeholderTextColor={colors.muted}
           value={note}
@@ -168,14 +187,14 @@ export function CreateTransactionScreen() {
         />
       </Card>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
 
       <PrimaryButton label="Salvar movimentacao" onPress={handleSubmit} disabled={mutation.isPending} />
 
       <Modal visible={showModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Selecione a categoria</Text>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Selecione a categoria</Text>
             <Pressable
               style={styles.modalItem}
               onPress={() => {
@@ -183,11 +202,11 @@ export function CreateTransactionScreen() {
                 setShowModal(false);
               }}
             >
-              <Text style={styles.modalText}>Sem categoria</Text>
+              <Text style={[styles.modalText, { color: colors.text }]}>Sem categoria</Text>
             </Pressable>
             {modalContent}
             <Pressable style={styles.modalClose} onPress={() => setShowModal(false)}>
-              <Text style={styles.modalCloseText}>Fechar</Text>
+              <Text style={[styles.modalCloseText, { color: colors.primary }]}>Fechar</Text>
             </Pressable>
           </View>
         </View>
@@ -204,7 +223,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   amountLabel: {
-    color: colors.muted,
     fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
@@ -212,14 +230,11 @@ const styles = StyleSheet.create({
   amountInput: {
     fontSize: 36,
     fontWeight: '600',
-    color: colors.text,
     textAlign: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     paddingVertical: spacing.sm,
   },
   amountHelp: {
-    color: colors.muted,
     fontSize: 12,
   },
   segmented: {
@@ -231,16 +246,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
-    backgroundColor: colors.surface,
   },
-  segmentActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
+  segmentActive: {},
   segmentText: {
-    color: colors.primary,
     fontWeight: '600',
   },
   segmentTextActive: {
@@ -251,42 +260,31 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.md,
     fontSize: 16,
-    color: colors.text,
-    backgroundColor: '#f8fafc',
   },
   select: {
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.md,
     gap: spacing.xs,
-    backgroundColor: '#f8fafc',
   },
   selectLabel: {
     fontSize: 12,
-    color: colors.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   selectValue: {
     fontSize: 16,
-    color: colors.text,
   },
-  error: {
-    color: colors.danger,
-  },
+  error: {},
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     padding: spacing.lg,
   },
   modalCard: {
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
     gap: spacing.sm,
@@ -294,20 +292,17 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
   },
   modalItem: {
     paddingVertical: spacing.sm,
   },
   modalText: {
     fontSize: 15,
-    color: colors.text,
   },
   modalClose: {
     alignSelf: 'flex-end',
   },
   modalCloseText: {
-    color: colors.primary,
     fontWeight: '600',
   },
 });

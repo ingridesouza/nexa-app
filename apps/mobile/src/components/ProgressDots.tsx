@@ -2,7 +2,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View, ViewStyle } from 'react-native';
 
-import { colors, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { spacing } from '../theme/tokens';
 
 type ProgressDotsProps = {
   total: number;
@@ -11,6 +12,7 @@ type ProgressDotsProps = {
 };
 
 export function ProgressDots({ total, activeIndex, style }: ProgressDotsProps) {
+  const colors = useColors();
   const scaleAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -35,9 +37,9 @@ export function ProgressDots({ total, activeIndex, style }: ProgressDotsProps) {
             key={`dot-${index}`}
             style={[
               styles.dot,
-              isCompleted && styles.dotCompleted,
-              isActive && styles.dotActive,
-              isPending && styles.dotPending,
+              isCompleted && [styles.dotCompleted, { backgroundColor: colors.success }],
+              isActive && [styles.dotActive, { backgroundColor: colors.primary }],
+              isPending && [styles.dotPending, { backgroundColor: colors.border }],
               isActive && { transform: [{ scale: scaleAnim }] },
             ]}
           >
@@ -65,19 +67,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotPending: {
-    backgroundColor: colors.border,
-  },
+  dotPending: {},
   dotCompleted: {
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: colors.success,
   },
   dotActive: {
     width: 32,
     height: 12,
     borderRadius: 6,
-    backgroundColor: colors.primary,
   },
 });

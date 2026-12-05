@@ -5,15 +5,16 @@ import { MaterialIcons } from '@expo/vector-icons';
 
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Screen } from '../../components/Screen';
-import { colors, spacing } from '../../theme/tokens';
+import { useColors } from '../../contexts/ThemeContext';
+import { spacing } from '../../theme/tokens';
 
 type OnboardingWelcomeScreenProps = {
   onNext?: () => void;
 };
 
-const backgroundGradient = ['#3713ec10', '#3713ec30', colors.backgroundBottom];
-
 export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps) {
+  const colors = useColors();
+  const backgroundGradient = ['#3713ec10', '#3713ec30', colors.backgroundBottom];
   const { width } = useWindowDimensions();
   const pulse = useRef(new Animated.Value(0)).current;
 
@@ -93,10 +94,10 @@ export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps
         </LinearGradient>
 
         <View style={styles.textGroup}>
-          <Text style={[styles.title, { fontSize: titleSize }]}>
+          <Text style={[styles.title, { fontSize: titleSize, color: colors.primary }]}>
             Aqui você entende para onde seu dinheiro vai.
           </Text>
-          <Text style={[styles.subtitle, { fontSize: subtitleSize }]}>
+          <Text style={[styles.subtitle, { fontSize: subtitleSize, color: colors.muted }]}>
             Sem julgamentos.{"\n"}No seu tempo.
           </Text>
         </View>
@@ -104,9 +105,9 @@ export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps
 
       <View style={styles.footer}>
         <View style={styles.indicators}>
-          <View style={styles.indicatorActive} />
-          <View style={styles.indicatorInactive} />
-          <View style={styles.indicatorInactive} />
+          <View style={[styles.indicatorActive, { backgroundColor: colors.primary }]} />
+          <View style={[styles.indicatorInactive, { backgroundColor: colors.border }]} />
+          <View style={[styles.indicatorInactive, { backgroundColor: colors.border }]} />
         </View>
         <PrimaryButton
           label="Próximo"
@@ -114,7 +115,7 @@ export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps
           accessibilityLabel="Próximo"
           gradientColors={[colors.primary, colors.primary]}
           pressScale={0.98}
-          containerStyle={styles.buttonShadow}
+          containerStyle={[styles.buttonShadow, { shadowColor: colors.primaryDark }]}
           buttonStyle={styles.button}
           textStyle={styles.buttonText}
         />
@@ -179,12 +180,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontWeight: '700',
-    color: colors.primary,
     textAlign: 'center',
     letterSpacing: -0.4,
   },
   subtitle: {
-    color: '#6b66a6',
     textAlign: 'center',
     lineHeight: 24,
   },
@@ -200,18 +199,15 @@ const styles = StyleSheet.create({
     width: 24,
     height: 8,
     borderRadius: 999,
-    backgroundColor: colors.primary,
   },
   indicatorInactive: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#d6d3f0',
   },
   buttonShadow: {
     width: '100%',
     borderRadius: 16,
-    shadowColor: colors.primaryDark,
     shadowOpacity: 0.18,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 10 },

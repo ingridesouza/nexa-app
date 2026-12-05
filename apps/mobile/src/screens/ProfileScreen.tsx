@@ -5,6 +5,7 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -16,8 +17,9 @@ import { ProfileHeader } from '../components/ProfileHeader';
 import { Screen } from '../components/Screen';
 import { SectionCard } from '../components/SectionCard';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { useMeQuery, useUpdateMeMutation } from '../hooks/useMe';
-import { colors, radius, shadow, spacing } from '../theme/tokens';
+import { radius, shadow, spacing, withAlpha } from '../theme/tokens';
 import type { User } from '../types/user';
 import { formatPhoneNumber, normalizePhoneNumber } from '../utils/formatPhoneNumber';
 
@@ -75,6 +77,7 @@ const validatePhoneNumber = (value: string) => {
 
 export function ProfileScreen() {
   const { user, signOut, isLoading } = useAuth();
+  const { isDark, mode, setMode, colors } = useTheme();
   const meQuery = useMeQuery({ enabled: !isLoading, initialData: user ?? undefined });
   const updateMutation = useUpdateMeMutation();
   const profile = meQuery.data ?? user;
@@ -157,6 +160,10 @@ export function ProfileScreen() {
     });
   };
 
+  const handleDarkModeToggle = (value: boolean) => {
+    setMode(value ? 'dark' : 'light');
+  };
+
   const refreshControl = (
     <RefreshControl
       refreshing={meQuery.isRefetching}
@@ -194,31 +201,40 @@ export function ProfileScreen() {
           accessibilityLabel="Editar perfil"
           style={({ pressed }) => [
             styles.editButton,
+            { borderColor: `${colors.primary}40`, backgroundColor: colors.surface },
             pressed && !isEditing ? styles.editButtonPressed : null,
             isEditing ? styles.editButtonDisabled : null,
           ]}
         >
           <MaterialIcons name="edit" size={16} color={colors.primary} />
-          <Text style={styles.editButtonText}>{isEditing ? 'Editando' : 'Editar'}</Text>
+          <Text style={[styles.editButtonText, { color: colors.primary }]}>
+            {isEditing ? 'Editando' : 'Editar'}
+          </Text>
         </Pressable>
       </View>
 
       {meQuery.isLoading && !profile ? (
         <SectionCard title="Carregando perfil" subtitle="Isso leva só alguns segundos.">
-          <Text style={styles.helperText}>Carregando seu perfil...</Text>
+          <Text style={[styles.helperText, { color: colors.muted }]}>Carregando seu perfil...</Text>
         </SectionCard>
       ) : null}
 
       {meQuery.isError ? (
         <SectionCard title="Não foi possível carregar" subtitle="Tente novamente.">
-          <Text style={styles.errorText}>Não consegui carregar seus dados agora.</Text>
+          <Text style={[styles.errorText, { color: colors.danger }]}>
+            Não consegui carregar seus dados agora.
+          </Text>
           <Pressable
             onPress={() => meQuery.refetch()}
-            style={({ pressed }) => [styles.retryButton, pressed ? styles.retryPressed : null]}
+            style={({ pressed }) => [
+              styles.retryButton,
+              { borderColor: `${colors.primary}50` },
+              pressed ? styles.retryPressed : null,
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Tentar carregar perfil novamente"
           >
-            <Text style={styles.retryButtonText}>Tentar de novo</Text>
+            <Text style={[styles.retryButtonText, { color: colors.primary }]}>Tentar de novo</Text>
           </Pressable>
         </SectionCard>
       ) : null}
@@ -227,10 +243,18 @@ export function ProfileScreen() {
         <View
           style={[
             styles.statusBanner,
-            statusMessage.type === 'success' ? styles.statusSuccess : styles.statusError,
+            statusMessage.type === 'success'
+              ? {
+                  backgroundColor: withAlpha(colors.success, 0.1),
+                  borderColor: `${colors.success}50`,
+                }
+              : {
+                  backgroundColor: withAlpha(colors.danger, 0.1),
+                  borderColor: `${colors.danger}50`,
+                },
           ]}
         >
-          <Text style={styles.statusText}>{statusMessage.text}</Text>
+          <Text style={[styles.statusText, { color: colors.text }]}>{statusMessage.text}</Text>
         </View>
       ) : null}
 
@@ -305,9 +329,37 @@ export function ProfileScreen() {
           helperTone={fieldErrors.phone_number ? 'error' : 'muted'}
           accessibilityLabel="Telefone"
         />
-        <Text style={styles.privacyText}>
+        <Text style={[styles.privacyText, { color: colors.muted }]}>
           Seus dados ficam protegidos. Você controla o que preenche aqui.
         </Text>
+      </SectionCard>
+
+      <SectionCard
+        title="Aparência"
+        subtitle="Personalize sua experiência."
+      >
+        <View style={styles.themeRow}>
+          <View style={styles.themeInfo}>
+            <MaterialIcons
+              name={isDark ? 'dark-mode' : 'light-mode'}
+              size={20}
+              color={colors.primary}
+            />
+            <View>
+              <Text style={[styles.themeLabel, { color: colors.text }]}>Modo escuro</Text>
+              <Text style={[styles.themeHint, { color: colors.muted }]}>
+                {mode === 'dark' ? 'Ativado' : 'Desativado'}
+              </Text>
+            </View>
+          </View>
+          <Switch
+            value={isDark}
+            onValueChange={handleDarkModeToggle}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor={isDark ? '#fff' : '#f4f3f4'}
+            ios_backgroundColor={colors.border}
+          />
+        </View>
       </SectionCard>
 
       <SectionCard
@@ -322,21 +374,29 @@ export function ProfileScreen() {
         >
           <View style={styles.actionLeft}>
             <MaterialIcons name="logout" size={18} color={colors.danger} />
-            <Text style={styles.actionText}>Sair</Text>
+            <Text style={[styles.actionText, { color: colors.text }]}>Sair</Text>
           </View>
           <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
         </Pressable>
         <View style={styles.actionRowDisabled}>
           <View style={styles.actionLeft}>
             <MaterialIcons name="delete-outline" size={18} color={colors.muted} />
-            <Text style={styles.actionTextDisabled}>Excluir conta</Text>
+            <Text style={[styles.actionTextDisabled, { color: colors.muted }]}>Excluir conta</Text>
           </View>
-          <Text style={styles.actionHint}>Em breve</Text>
+          <Text style={[styles.actionHint, { color: colors.muted }]}>Em breve</Text>
         </View>
       </SectionCard>
 
       {showActions ? (
-        <View style={styles.footerActions}>
+        <View
+          style={[
+            styles.footerActions,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
           <PrimaryButton
             label={updateMutation.isPending ? 'Salvando...' : 'Salvar'}
             onPress={handleSave}
@@ -346,11 +406,15 @@ export function ProfileScreen() {
           />
           <Pressable
             onPress={handleCancel}
-            style={({ pressed }) => [styles.cancelButton, pressed ? styles.cancelPressed : null]}
+            style={({ pressed }) => [
+              styles.cancelButton,
+              { borderColor: colors.border },
+              pressed ? styles.cancelPressed : null,
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Cancelar edição do perfil"
           >
-            <Text style={styles.cancelButtonText}>Cancelar</Text>
+            <Text style={[styles.cancelButtonText, { color: colors.text }]}>Cancelar</Text>
           </Pressable>
         </View>
       ) : null}
@@ -382,9 +446,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.25)',
   },
   editButtonPressed: {
     transform: [{ scale: 0.98 }],
@@ -393,15 +455,12 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   editButtonText: {
-    color: colors.primary,
     fontWeight: '600',
   },
   helperText: {
-    color: colors.muted,
     fontSize: 13,
   },
   errorText: {
-    color: colors.danger,
     fontSize: 13,
   },
   retryButton: {
@@ -410,13 +469,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.3)',
   },
   retryPressed: {
     opacity: 0.7,
   },
   retryButtonText: {
-    color: colors.primary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -425,21 +482,29 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderWidth: 1,
   },
-  statusSuccess: {
-    backgroundColor: 'rgba(22, 163, 74, 0.1)',
-    borderColor: 'rgba(22, 163, 74, 0.3)',
-  },
-  statusError: {
-    backgroundColor: 'rgba(185, 28, 28, 0.1)',
-    borderColor: 'rgba(185, 28, 28, 0.3)',
-  },
   statusText: {
     fontSize: 13,
-    color: colors.text,
   },
   privacyText: {
     fontSize: 13,
-    color: colors.muted,
+  },
+  themeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.sm,
+  },
+  themeInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  themeLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  themeHint: {
+    fontSize: 12,
   },
   actionRow: {
     flexDirection: 'row',
@@ -461,15 +526,12 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   actionText: {
-    color: colors.text,
     fontWeight: '600',
   },
   actionTextDisabled: {
-    color: colors.muted,
     fontWeight: '600',
   },
   actionHint: {
-    color: colors.muted,
     fontSize: 12,
   },
   actionPressed: {
@@ -479,23 +541,19 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderRadius: radius.lg,
     padding: spacing.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
     ...shadow.card,
   },
   cancelButton: {
     paddingVertical: spacing.sm,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.5)',
     alignItems: 'center',
   },
   cancelPressed: {
     opacity: 0.7,
   },
   cancelButtonText: {
-    color: colors.text,
     fontWeight: '600',
   },
   footerSpacer: {

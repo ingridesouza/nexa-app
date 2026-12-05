@@ -9,11 +9,13 @@ import { ProgressDots } from '../../components/ProgressDots';
 import { Screen } from '../../components/Screen';
 import { useAuth } from '../../contexts/AuthContext';
 import { useRegisterFlow } from '../../contexts/RegisterFlowContext';
+import { useColors } from '../../contexts/ThemeContext';
 import type { RegisterFlowParamList } from '../../navigation/RegisterFlow';
-import { colors, radius, spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 
 export function RegisterConfirmScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RegisterFlowParamList>>();
+  const colors = useColors();
   const { signUp } = useAuth();
   const { state, reset } = useRegisterFlow();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -88,18 +90,18 @@ export function RegisterConfirmScreen() {
     accessibilityLabel: string;
   }) => (
     <View style={styles.fieldRow}>
-      <View style={styles.fieldIcon}>
+      <View style={[styles.fieldIcon, { backgroundColor: `${colors.primary}15` }]}>
         <MaterialIcons name={icon} size={20} color={colors.primary} />
       </View>
       <View style={styles.fieldContent}>
-        <Text style={styles.fieldLabel}>{label}</Text>
-        <Text style={styles.fieldValue} numberOfLines={1}>
+        <Text style={[styles.fieldLabel, { color: colors.muted }]}>{label}</Text>
+        <Text style={[styles.fieldValue, { color: colors.text }]} numberOfLines={1}>
           {value}
         </Text>
       </View>
       <Pressable
         onPress={onEdit}
-        style={styles.editButton}
+        style={[styles.editButton, { backgroundColor: `${colors.primary}10` }]}
         accessibilityLabel={accessibilityLabel}
       >
         <MaterialIcons name="edit" size={18} color={colors.primary} />
@@ -110,28 +112,28 @@ export function RegisterConfirmScreen() {
   return (
     <Screen
       contentStyle={styles.screen}
-      gradientColors={['#ffffff', '#f1ecff']}
+      gradientColors={[colors.surface, colors.backgroundTop]}
       gradientStart={{ x: 0.5, y: 0 }}
       gradientEnd={{ x: 0.5, y: 1 }}
     >
       <View style={styles.wrapper}>
         <View pointerEvents="none" style={styles.blobLayer}>
-          <View style={[styles.blob, styles.blobTopLeft]} />
-          <View style={[styles.blob, styles.blobTopRight]} />
-          <View style={[styles.blob, styles.blobBottomLeft]} />
-          <View style={[styles.blob, styles.blobBottomRight]} />
+          <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primary}15`, top: -80, left: -60, width: 220, height: 220, borderRadius: 110 }]} />
+          <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primaryDark}18`, top: -100, right: -120, width: 260, height: 260, borderRadius: 130 }]} />
+          <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.success}12`, bottom: -120, left: -80, width: 240, height: 240, borderRadius: 120 }]} />
+          <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primary}12`, bottom: -80, right: -60, width: 200, height: 200, borderRadius: 100 }]} />
         </View>
 
         <View style={styles.content}>
           <View style={styles.topBar}>
             <Pressable
-              style={styles.backButton}
+              style={[styles.backButton, { backgroundColor: colors.surface, borderColor: `${colors.muted}30` }]}
               onPress={() => navigation.goBack()}
               accessibilityLabel="Voltar"
             >
               <MaterialIcons name="chevron-left" size={24} color={colors.text} />
             </Pressable>
-            <Text style={styles.title}>Revisar</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Revisar</Text>
             <View style={styles.backPlaceholder} />
           </View>
 
@@ -149,16 +151,16 @@ export function RegisterConfirmScreen() {
             <Animated.View
               style={[
                 styles.iconContainer,
-                { transform: [{ scale: scaleAnim }] },
+                { backgroundColor: `${colors.primary}15`, transform: [{ scale: scaleAnim }] },
               ]}
             >
               <Text style={styles.iconEmoji}>🎉</Text>
             </Animated.View>
 
-            <Text style={styles.headline}>Quase la!</Text>
-            <Text style={styles.subtitle}>Confira seus dados antes de finalizar</Text>
+            <Text style={[styles.headline, { color: colors.text }]}>Quase la!</Text>
+            <Text style={[styles.subtitle, { color: colors.muted }]}>Confira seus dados antes de finalizar</Text>
 
-            <View style={styles.card}>
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
               <FieldRow
                 icon="person"
                 label="NOME"
@@ -167,7 +169,7 @@ export function RegisterConfirmScreen() {
                 accessibilityLabel="Editar nome"
               />
 
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
               <FieldRow
                 icon="email"
@@ -177,7 +179,7 @@ export function RegisterConfirmScreen() {
                 accessibilityLabel="Editar email"
               />
 
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
               <FieldRow
                 icon="lock"
@@ -189,9 +191,9 @@ export function RegisterConfirmScreen() {
             </View>
 
             {error ? (
-              <View style={styles.errorContainer}>
+              <View style={[styles.errorContainer, { backgroundColor: `${colors.danger}10` }]}>
                 <MaterialIcons name="error-outline" size={16} color={colors.danger} />
-                <Text style={styles.error}>{error}</Text>
+                <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
               </View>
             ) : null}
           </Animated.View>
@@ -202,7 +204,7 @@ export function RegisterConfirmScreen() {
               onPress={handleSubmit}
               disabled={isSubmitting}
               accessibilityLabel="Criar conta"
-              gradientColors={[colors.primary, '#6366f1']}
+              gradientColors={[colors.primary, colors.primaryLight]}
               pressScale={0.98}
               buttonStyle={styles.button}
               rightIcon={
@@ -211,10 +213,10 @@ export function RegisterConfirmScreen() {
                 ) : undefined
               }
             />
-            <Text style={styles.termsText}>
+            <Text style={[styles.termsText, { color: colors.muted }]}>
               Ao criar sua conta, voce concorda com nossos{' '}
-              <Text style={styles.termsLink}>Termos de Uso</Text> e{' '}
-              <Text style={styles.termsLink}>Politica de Privacidade</Text>
+              <Text style={[styles.termsLink, { color: colors.primary }]}>Termos de Uso</Text> e{' '}
+              <Text style={[styles.termsLink, { color: colors.primary }]}>Politica de Privacidade</Text>
             </Text>
           </View>
         </View>
@@ -244,37 +246,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     opacity: 0.35,
   },
-  blobTopLeft: {
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(124, 58, 237, 0.16)',
-    top: -80,
-    left: -60,
-  },
-  blobTopRight: {
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: 'rgba(99, 102, 241, 0.18)',
-    top: -100,
-    right: -120,
-  },
-  blobBottomLeft: {
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-    bottom: -120,
-    left: -80,
-  },
-  blobBottomRight: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: 'rgba(124, 58, 237, 0.12)',
-    bottom: -80,
-    right: -60,
+  blobBase: {
+    position: 'absolute',
   },
   topBar: {
     flexDirection: 'row',
@@ -288,9 +261,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.3)',
   },
   backPlaceholder: {
     width: 40,
@@ -299,7 +270,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
   },
   progress: {
     marginTop: spacing.sm,
@@ -315,7 +285,6 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
@@ -326,18 +295,15 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 26,
     fontWeight: '700',
-    color: colors.text,
     textAlign: 'center',
   },
   subtitle: {
-    color: colors.muted,
     fontSize: 16,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   card: {
     width: '100%',
-    backgroundColor: '#ffffff',
     borderRadius: radius.lg,
     padding: spacing.md,
     shadowColor: '#0f172a',
@@ -356,7 +322,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -364,13 +329,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   fieldLabel: {
-    color: colors.muted,
     fontSize: 11,
     letterSpacing: 0.6,
     marginBottom: 2,
   },
   fieldValue: {
-    color: colors.text,
     fontSize: 15,
     fontWeight: '500',
   },
@@ -378,13 +341,11 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(99, 102, 241, 0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   divider: {
     height: 1,
-    backgroundColor: colors.border,
     marginLeft: 52,
   },
   errorContainer: {
@@ -392,13 +353,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     marginTop: spacing.sm,
-    backgroundColor: 'rgba(185, 28, 28, 0.08)',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.sm,
   },
   error: {
-    color: colors.danger,
     fontSize: 13,
     flex: 1,
   },
@@ -413,12 +372,10 @@ const styles = StyleSheet.create({
   },
   termsText: {
     fontSize: 12,
-    color: colors.muted,
     textAlign: 'center',
     lineHeight: 18,
   },
   termsLink: {
-    color: colors.primary,
     fontWeight: '500',
   },
 });

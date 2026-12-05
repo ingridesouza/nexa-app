@@ -7,8 +7,9 @@ import { Card } from '../components/Card';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { SectionHeader } from '../components/SectionHeader';
+import { useColors } from '../contexts/ThemeContext';
 import { fetchBudgets, fetchCategories, upsertBudget } from '../services/finance';
-import { colors, radius, spacing } from '../theme/tokens';
+import { radius, spacing } from '../theme/tokens';
 
 
 function getCurrentMonth(): string {
@@ -20,6 +21,7 @@ function getCurrentMonth(): string {
 export function SetBudgetScreen() {
   const navigation = useNavigation();
   const queryClient = useQueryClient();
+  const colors = useColors();
   const month = getCurrentMonth();
 
   const categoriesQuery = useQuery({
@@ -107,9 +109,9 @@ export function SetBudgetScreen() {
 
       {categories.map((category) => (
         <Card key={category.id} style={styles.row}>
-          <Text style={styles.rowLabel}>{category.name}</Text>
+          <Text style={[styles.rowLabel, { color: colors.text }]}>{category.name}</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
             placeholder="0,00"
             placeholderTextColor={colors.muted}
             keyboardType="numeric"
@@ -119,7 +121,7 @@ export function SetBudgetScreen() {
         </Card>
       ))}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
 
       <PrimaryButton
         label={saving ? 'Salvando...' : 'Salvar limites'}
@@ -139,18 +141,12 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     fontWeight: '600',
-    color: colors.text,
   },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.sm,
     fontSize: 16,
-    color: colors.text,
-    backgroundColor: '#f8fafc',
   },
-  error: {
-    color: colors.danger,
-  },
+  error: {},
 });

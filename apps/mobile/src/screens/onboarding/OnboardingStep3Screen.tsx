@@ -3,18 +3,21 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Screen } from '../../components/Screen';
-import { colors, spacing } from '../../theme/tokens';
+import { useColors } from '../../contexts/ThemeContext';
+import { spacing } from '../../theme/tokens';
 
 type OnboardingStep3ScreenProps = {
   onFinish: () => void;
 };
 
 export function OnboardingStep3Screen({ onFinish }: OnboardingStep3ScreenProps) {
+  const colors = useColors();
+
   return (
     <Screen contentStyle={styles.screen}>
       <View style={styles.content}>
-        <Text style={styles.title}>Tudo pronto para começar?</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: colors.text }]}>Tudo pronto para começar?</Text>
+        <Text style={[styles.subtitle, { color: colors.muted }]}>
           Ajuste suas metas e acompanhe o que importa, com clareza e tranquilidade.
         </Text>
       </View>
@@ -35,10 +38,8 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '700',
-    color: colors.text,
   },
   subtitle: {
     fontSize: 16,
-    color: colors.muted,
   },
 });

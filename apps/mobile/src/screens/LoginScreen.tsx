@@ -14,9 +14,11 @@ import {
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { useAuth } from '../contexts/AuthContext';
-import { colors, radius, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 
 export function LoginScreen({ navigation }: { navigation: any }) {
+  const colors = useColors();
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,7 +64,6 @@ export function LoginScreen({ navigation }: { navigation: any }) {
 
   const isEmailValid = email.trim().length > 0 && email.includes('@');
   const isPasswordValid = password.length >= 6;
-  const isFormValid = isEmailValid && isPasswordValid;
 
   const handleLogin = async () => {
     setError('');
@@ -99,15 +100,15 @@ export function LoginScreen({ navigation }: { navigation: any }) {
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View style={styles.wrapper}>
           <View pointerEvents="none" style={styles.blobLayer}>
-            <View style={[styles.blob, styles.blobTopLeft]} />
-            <View style={[styles.blob, styles.blobTopRight]} />
-            <View style={[styles.blob, styles.blobBottomLeft]} />
-            <View style={[styles.blob, styles.blobBottomRight]} />
+            <View style={[styles.blob, styles.blobTopLeft, { backgroundColor: `${colors.primary}15` }]} />
+            <View style={[styles.blob, styles.blobTopRight, { backgroundColor: `${colors.accent}12` }]} />
+            <View style={[styles.blob, styles.blobBottomLeft, { backgroundColor: `${colors.success}10` }]} />
+            <View style={[styles.blob, styles.blobBottomRight, { backgroundColor: `${colors.primary}10` }]} />
           </View>
 
           <View style={styles.content}>
             <View style={styles.topBar}>
-              <Text style={styles.title}>Nexa</Text>
+              <Text style={[styles.title, { color: colors.primary }]}>Nexa</Text>
             </View>
 
             <Animated.View
@@ -122,29 +123,36 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               <Animated.View
                 style={[
                   styles.iconContainer,
-                  { transform: [{ scale: pulseAnim }] },
+                  {
+                    backgroundColor: `${colors.primary}15`,
+                    transform: [{ scale: pulseAnim }],
+                  },
                 ]}
               >
                 <MaterialIcons name="lock-open" size={32} color={colors.primary} />
               </Animated.View>
 
-              <Text style={styles.headline}>Bem-vindo de volta!</Text>
-              <Text style={styles.subheadline}>
+              <Text style={[styles.headline, { color: colors.text }]}>Bem-vindo de volta!</Text>
+              <Text style={[styles.subheadline, { color: colors.muted }]}>
                 Uma visao clara para suas escolhas.
               </Text>
 
               <View style={styles.formContainer}>
                 <View style={styles.inputWrapper}>
-                  <Text style={styles.label}>E-mail</Text>
+                  <Text style={[styles.label, { color: colors.muted }]}>E-mail</Text>
                   <View style={styles.inputContainer}>
                     <TextInput
                       style={[
                         styles.input,
-                        { borderColor: getEmailBorderColor() },
-                        emailFocused && styles.inputFocused,
+                        {
+                          borderColor: getEmailBorderColor(),
+                          color: colors.text,
+                          backgroundColor: colors.inputBackground,
+                        },
+                        emailFocused && [styles.inputFocused, { shadowColor: colors.primary }],
                       ]}
                       placeholder="voce@email.com"
-                      placeholderTextColor={colors.muted}
+                      placeholderTextColor={colors.placeholder}
                       autoCapitalize="none"
                       keyboardType="email-address"
                       autoCorrect={false}
@@ -170,16 +178,20 @@ export function LoginScreen({ navigation }: { navigation: any }) {
                 </View>
 
                 <View style={styles.inputWrapper}>
-                  <Text style={styles.label}>Senha</Text>
+                  <Text style={[styles.label, { color: colors.muted }]}>Senha</Text>
                   <View style={styles.inputContainer}>
                     <TextInput
                       style={[
                         styles.input,
-                        { borderColor: getPasswordBorderColor() },
-                        passwordFocused && styles.inputFocused,
+                        {
+                          borderColor: getPasswordBorderColor(),
+                          color: colors.text,
+                          backgroundColor: colors.inputBackground,
+                        },
+                        passwordFocused && [styles.inputFocused, { shadowColor: colors.primary }],
                       ]}
                       placeholder="Digite sua senha"
-                      placeholderTextColor={colors.muted}
+                      placeholderTextColor={colors.placeholder}
                       secureTextEntry={!showPassword}
                       value={password}
                       onChangeText={(text) => {
@@ -213,7 +225,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
                       size={16}
                       color={colors.danger}
                     />
-                    <Text style={styles.error}>{error}</Text>
+                    <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
                   </View>
                 ) : null}
               </View>
@@ -224,7 +236,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
                 label="Entrar"
                 onPress={handleLogin}
                 accessibilityLabel="Entrar na conta"
-                gradientColors={['#0F766E', '#14B8A6']}
+                gradientColors={[colors.primary, colors.primaryLight]}
                 pressScale={0.98}
                 buttonStyle={styles.button}
                 rightIcon={
@@ -233,9 +245,9 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               />
 
               <View style={styles.registerContainer}>
-                <Text style={styles.registerText}>Ainda nao tem conta?</Text>
+                <Text style={[styles.registerText, { color: colors.muted }]}>Ainda nao tem conta?</Text>
                 <Pressable onPress={() => navigation.navigate('Register')}>
-                  <Text style={styles.registerLink}>Criar minha conta</Text>
+                  <Text style={[styles.registerLink, { color: colors.primary }]}>Criar minha conta</Text>
                 </Pressable>
               </View>
             </View>
@@ -271,7 +283,6 @@ const styles = StyleSheet.create({
     width: 220,
     height: 220,
     borderRadius: 110,
-    backgroundColor: 'rgba(15, 118, 110, 0.12)',
     top: -80,
     left: -60,
   },
@@ -279,7 +290,6 @@ const styles = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 130,
-    backgroundColor: 'rgba(30, 58, 138, 0.14)',
     top: -100,
     right: -120,
   },
@@ -287,7 +297,6 @@ const styles = StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 120,
-    backgroundColor: 'rgba(5, 150, 105, 0.10)',
     bottom: -120,
     left: -80,
   },
@@ -295,7 +304,6 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: 'rgba(15, 118, 110, 0.10)',
     bottom: -80,
     right: -60,
   },
@@ -307,7 +315,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: colors.primary,
     letterSpacing: 1,
   },
   center: {
@@ -321,7 +328,6 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: 'rgba(15, 118, 110, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
@@ -329,12 +335,10 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 26,
     fontWeight: '700',
-    color: colors.text,
     textAlign: 'center',
   },
   subheadline: {
     fontSize: 16,
-    color: colors.muted,
     marginBottom: spacing.lg,
     textAlign: 'center',
   },
@@ -346,7 +350,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   label: {
-    color: colors.muted,
     fontSize: 13,
     fontWeight: '500',
     marginLeft: spacing.xs,
@@ -362,12 +365,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     paddingRight: 48,
     fontSize: 16,
-    color: colors.text,
-    backgroundColor: '#ffffff',
   },
   inputFocused: {
-    backgroundColor: '#fefefe',
-    shadowColor: colors.primary,
     shadowOpacity: 0.15,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -395,7 +394,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   error: {
-    color: colors.danger,
     fontSize: 14,
   },
   footer: {
@@ -414,11 +412,9 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   registerText: {
-    color: colors.muted,
     fontSize: 14,
   },
   registerLink: {
-    color: colors.primary,
     fontWeight: '600',
     fontSize: 14,
   },

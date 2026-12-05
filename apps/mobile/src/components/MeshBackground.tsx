@@ -1,12 +1,16 @@
 import React from 'react';
-import { StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+
+import { useColors } from '../contexts/ThemeContext';
+import { withAlpha } from '../theme/tokens';
 
 type MeshBackgroundProps = {
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function MeshBackground({ style }: MeshBackgroundProps) {
   const { width } = useWindowDimensions();
+  const colors = useColors();
 
   const topLeftSize = Math.min(width * 0.85, 360);
   const topRightSize = Math.min(width * 0.95, 440);
@@ -18,29 +22,53 @@ export function MeshBackground({ style }: MeshBackgroundProps) {
       <View
         style={[
           styles.blob,
-          styles.blobTopLeft,
-          { width: topLeftSize, height: topLeftSize, borderRadius: topLeftSize / 2 },
+          {
+            top: -140,
+            left: -160,
+            backgroundColor: withAlpha(colors.accent, 0.16),
+            width: topLeftSize,
+            height: topLeftSize,
+            borderRadius: topLeftSize / 2,
+          },
         ]}
       />
       <View
         style={[
           styles.blob,
-          styles.blobTopRight,
-          { width: topRightSize, height: topRightSize, borderRadius: topRightSize / 2 },
+          {
+            top: -180,
+            right: -180,
+            backgroundColor: withAlpha(colors.primary, 0.18),
+            width: topRightSize,
+            height: topRightSize,
+            borderRadius: topRightSize / 2,
+          },
         ]}
       />
       <View
         style={[
           styles.blob,
-          styles.blobBottomLeft,
-          { width: bottomLeftSize, height: bottomLeftSize, borderRadius: bottomLeftSize / 2 },
+          {
+            bottom: -160,
+            left: -120,
+            backgroundColor: withAlpha(colors.success, 0.14),
+            width: bottomLeftSize,
+            height: bottomLeftSize,
+            borderRadius: bottomLeftSize / 2,
+          },
         ]}
       />
       <View
         style={[
           styles.blob,
-          styles.blobBottomRight,
-          { width: bottomRightSize, height: bottomRightSize, borderRadius: bottomRightSize / 2 },
+          {
+            bottom: -200,
+            right: -160,
+            backgroundColor: withAlpha(colors.accent, 0.12),
+            width: bottomRightSize,
+            height: bottomRightSize,
+            borderRadius: bottomRightSize / 2,
+          },
         ]}
       />
     </View>
@@ -54,25 +82,5 @@ const styles = StyleSheet.create({
   blob: {
     position: 'absolute',
     opacity: 0.6,
-  },
-  blobTopLeft: {
-    top: -140,
-    left: -160,
-    backgroundColor: 'rgba(124, 58, 237, 0.16)',
-  },
-  blobTopRight: {
-    top: -180,
-    right: -180,
-    backgroundColor: 'rgba(79, 70, 229, 0.18)',
-  },
-  blobBottomLeft: {
-    bottom: -160,
-    left: -120,
-    backgroundColor: 'rgba(16, 185, 129, 0.14)',
-  },
-  blobBottomRight: {
-    bottom: -200,
-    right: -160,
-    backgroundColor: 'rgba(124, 58, 237, 0.12)',
   },
 });

@@ -1,8 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing } from '../theme/tokens';
-
+import { useColors } from '../contexts/ThemeContext';
+import { spacing } from '../theme/tokens';
 
 type SectionHeaderProps = {
   title: string;
@@ -12,15 +12,17 @@ type SectionHeaderProps = {
 };
 
 export function SectionHeader({ title, subtitle, actionLabel, onPress }: SectionHeaderProps) {
+  const colors = useColors();
+
   return (
     <View style={styles.wrapper}>
       <View style={styles.textGroup}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+        {subtitle ? <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text> : null}
       </View>
       {actionLabel && onPress ? (
         <Pressable onPress={onPress}>
-          <Text style={styles.action}>{actionLabel}</Text>
+          <Text style={[styles.action, { color: colors.primary }]}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -40,13 +42,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '600',
-    color: colors.text,
   },
-  subtitle: {
-    color: colors.muted,
-  },
+  subtitle: {},
   action: {
-    color: colors.primary,
     fontWeight: '600',
   },
 });

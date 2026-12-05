@@ -15,7 +15,8 @@ import { useCategoriesQuery } from '../../hooks/useCategoriesQuery';
 import { useRecentCategories } from '../../hooks/useRecentCategories';
 import type { CreateTransactionFlowParamList } from '../../navigation/CreateTransactionFlow';
 import type { Category, Transaction } from '../../types/finance';
-import { colors, radius, shadow, spacing } from '../../theme/tokens';
+import { useColors } from '../../contexts/ThemeContext';
+import { radius, shadow, spacing, withAlpha } from '../../theme/tokens';
 import { formatCurrencyBRLFromCents } from '../../utils/formatCurrencyBRL';
 import { getCategoryColor } from '../../utils/categoryColorMap';
 import { getCategoryIcon } from '../../utils/categoryIconMap';
@@ -61,6 +62,7 @@ const buildMostUsed = (
 };
 
 export function CreateTransactionCategoryScreen() {
+  const colors = useColors();
   const navigation = useNavigation<NativeStackNavigationProp<CreateTransactionFlowParamList>>();
   const { state, setCategory } = useCreateTransactionFlow();
   const queryClient = useQueryClient();
@@ -145,13 +147,13 @@ export function CreateTransactionCategoryScreen() {
 
   const emptyState =
     !isLoading && !isError && filteredOptions.length === 0 ? (
-      <Text style={styles.helper}>Nenhuma categoria encontrada.</Text>
+      <Text style={[styles.helper, { color: colors.muted }]}>Nenhuma categoria encontrada.</Text>
     ) : null;
 
   return (
     <Screen
       contentStyle={styles.screen}
-      gradientColors={['#ffffff', '#f1ecff']}
+      gradientColors={[colors.surface, colors.backgroundTop]}
       gradientStart={{ x: 0.5, y: 0 }}
       gradientEnd={{ x: 0.5, y: 1 }}
     >
@@ -165,19 +167,27 @@ export function CreateTransactionCategoryScreen() {
         ListHeaderComponent={(
           <View style={styles.header}>
             <View style={styles.topBar}>
-              <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
+              <Pressable
+                style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                onPress={() => navigation.goBack()}
+              >
                 <MaterialIcons name="chevron-left" size={24} color={colors.text} />
               </Pressable>
-              <Text style={styles.title}>Escolha uma categoria</Text>
+              <Text style={[styles.title, { color: colors.text }]}>Escolha uma categoria</Text>
               <View style={styles.backPlaceholder} />
             </View>
-            <Text style={styles.subtitle}>Você pode mudar depois.</Text>
+            <Text style={[styles.subtitle, { color: colors.muted }]}>Você pode mudar depois.</Text>
 
             <ProgressDots total={3} activeIndex={1} style={styles.progress} />
 
-            <View style={styles.summary}>
-              <Text style={styles.summaryLabel}>Valor</Text>
-              <Text style={styles.summaryValue}>{formatCurrencyBRLFromCents(state.amountCents)}</Text>
+            <View
+              style={[
+                styles.summary,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.summaryLabel, { color: colors.muted }]}>Valor</Text>
+              <Text style={[styles.summaryValue, { color: colors.primary }]}>{formatCurrencyBRLFromCents(state.amountCents)}</Text>
             </View>
 
             <SearchInput
@@ -187,19 +197,27 @@ export function CreateTransactionCategoryScreen() {
             />
 
             {isError ? (
-              <View style={styles.errorCard}>
-                <Text style={styles.errorText}>
+              <View
+                style={[
+                  styles.errorCard,
+                  { backgroundColor: colors.surface, borderColor: withAlpha(colors.danger, 0.3) },
+                ]}
+              >
+                <Text style={[styles.errorText, { color: colors.text }]}>
                   Não consegui carregar as categorias. Tente de novo.
                 </Text>
-                <Pressable style={styles.retryButton} onPress={categoriesQuery.refetch}>
-                  <Text style={styles.retryText}>Tentar de novo</Text>
+                <Pressable
+                  style={[styles.retryButton, { borderColor: withAlpha(colors.primary, 0.3) }]}
+                  onPress={categoriesQuery.refetch}
+                >
+                  <Text style={[styles.retryText, { color: colors.primary }]}>Tentar de novo</Text>
                 </Pressable>
               </View>
             ) : null}
 
             {showShortcuts && recentOptions.length > 0 ? (
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Recentes</Text>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Recentes</Text>
                 <View style={styles.chips}>
                   {recentOptions.map((option, index) => (
                     <CategoryChip
@@ -217,7 +235,7 @@ export function CreateTransactionCategoryScreen() {
 
             {showShortcuts && mostUsedOptions.length > 0 ? (
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Mais usadas</Text>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Mais usadas</Text>
                 <View style={styles.chips}>
                   {mostUsedOptions.map((option, index) => (
                     <CategoryChip
@@ -233,7 +251,7 @@ export function CreateTransactionCategoryScreen() {
               </View>
             ) : null}
 
-            <Text style={styles.sectionTitle}>Todas</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Todas</Text>
           </View>
         )}
         ListEmptyComponent={emptyState}
@@ -290,9 +308,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   backPlaceholder: {
     width: 40,
@@ -301,11 +317,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.text,
   },
   subtitle: {
     fontSize: 13,
-    color: 'rgba(100, 116, 139, 0.7)',
   },
   progress: {
     marginTop: spacing.xs,
@@ -315,21 +329,17 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingVertical: spacing.sm,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
     ...shadow.card,
   },
   summaryLabel: {
     fontSize: 11,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-    color: colors.muted,
   },
   summaryValue: {
     fontSize: 20,
     fontWeight: '700',
-    color: colors.primary,
   },
   section: {
     gap: spacing.sm,
@@ -337,7 +347,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.text,
   },
   chips: {
     flexDirection: 'row',
@@ -346,20 +355,16 @@ const styles = StyleSheet.create({
   },
   helper: {
     marginTop: spacing.sm,
-    color: colors.muted,
     textAlign: 'center',
   },
   errorCard: {
     padding: spacing.md,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(248, 113, 113, 0.3)',
     gap: spacing.sm,
     ...shadow.card,
   },
   errorText: {
-    color: colors.text,
     fontSize: 13,
   },
   retryButton: {
@@ -368,10 +373,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(67, 56, 202, 0.3)',
   },
   retryText: {
-    color: colors.primary,
     fontWeight: '600',
   },
 });

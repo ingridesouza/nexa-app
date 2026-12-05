@@ -4,19 +4,20 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StyleProp,
   StyleSheet,
   View,
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '../theme/tokens';
-
+import { useColors } from '../contexts/ThemeContext';
+import { spacing } from '../theme/tokens';
 
 type ScreenProps = {
   children: React.ReactNode;
   scroll?: boolean;
-  contentStyle?: ViewStyle;
+  contentStyle?: StyleProp<ViewStyle>;
   gradientColors?: string[];
   gradientLocations?: number[];
   gradientStart?: { x: number; y: number };
@@ -40,6 +41,7 @@ export function Screen({
   refreshControl,
   stickyHeaderIndices,
 }: ScreenProps) {
+  const colors = useColors();
   const colorsToRender = gradientColors ?? [colors.backgroundTop, colors.backgroundBottom];
   const keyboardBehavior = Platform.OS === 'ios' ? 'padding' : 'height';
   const content = scroll ? (

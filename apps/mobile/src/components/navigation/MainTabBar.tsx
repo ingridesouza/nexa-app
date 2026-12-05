@@ -7,11 +7,11 @@ import {
   StyleSheet,
   Text,
   View,
-  useColorScheme,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, shadow, spacing } from '../../theme/tokens';
+import { useTheme } from '../../contexts/ThemeContext';
+import { radius, shadow, spacing } from '../../theme/tokens';
 import { FabButton } from './FabButton';
 import { TabItem } from './TabItem';
 
@@ -27,48 +27,50 @@ const TAB_CONFIG: Record<string, TabConfig> = {
   Profile: { label: 'Perfil', icon: 'person-outline' },
 };
 
-const ACTIONS = [
-  {
-    key: 'expense',
-    label: 'Registrar gasto',
-    icon: 'remove',
-    kind: 'EXPENSE' as const,
-    tint: 'rgba(99, 102, 241, 0.18)',
-    color: colors.primary,
-  },
-  {
-    key: 'income',
-    label: 'Registrar entrada',
-    icon: 'add',
-    kind: 'INCOME' as const,
-    tint: 'rgba(16, 185, 129, 0.16)',
-    color: '#0f766e',
-  },
-];
-
 const BAR_HEIGHT = 74;
 const FAB_SIZE = 62;
 const FAB_OVERFLOW = 18;
 
 export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
+  const { isDark, colors } = useTheme();
   const [isActionOpen, setIsActionOpen] = useState(false);
+
+  const actions = useMemo(
+    () => [
+      {
+        key: 'expense',
+        label: 'Registrar gasto',
+        icon: 'remove' as const,
+        kind: 'EXPENSE' as const,
+        tint: `${colors.danger}20`,
+        color: colors.danger,
+      },
+      {
+        key: 'income',
+        label: 'Registrar entrada',
+        icon: 'add' as const,
+        kind: 'INCOME' as const,
+        tint: `${colors.success}20`,
+        color: colors.success,
+      },
+    ],
+    [colors],
+  );
 
   const theme = useMemo(
     () => ({
-      barBackground: isDark ? '#0b0d12' : 'rgba(255, 255, 255, 0.96)',
-      barBorder: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)',
-      activePill: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(67, 56, 202, 0.12)',
+      barBackground: isDark ? colors.surface : 'rgba(255, 255, 255, 0.96)',
+      barBorder: isDark ? colors.border : 'rgba(148, 163, 184, 0.2)',
+      activePill: isDark ? 'rgba(255, 255, 255, 0.08)' : `${colors.primary}15`,
       activeColor: isDark ? '#ffffff' : colors.primary,
-      inactiveColor: isDark ? 'rgba(226, 232, 240, 0.7)' : 'rgba(100, 116, 139, 0.8)',
-      sheetBackground: isDark ? '#10131c' : '#ffffff',
-      sheetText: isDark ? '#f8fafc' : colors.text,
-      sheetSubtle: isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(148, 163, 184, 0.25)',
-      overlay: 'rgba(15, 23, 42, 0.45)',
+      inactiveColor: isDark ? 'rgba(226, 232, 240, 0.7)' : colors.muted,
+      sheetBackground: isDark ? colors.surface : '#ffffff',
+      sheetText: colors.text,
+      sheetSubtle: colors.border,
+      overlay: colors.overlay,
     }),
-    [isDark],
+    [isDark, colors],
   );
 
   const bottomPadding = Math.max(insets.bottom, spacing.md);
@@ -168,7 +170,7 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
         <Pressable style={[styles.modalOverlay, { backgroundColor: theme.overlay }]} onPress={() => setIsActionOpen(false)}>
           <Pressable style={[styles.sheet, { backgroundColor: theme.sheetBackground }]} onPress={() => null}>
             <Text style={[styles.sheetTitle, { color: theme.sheetText }]}>Registrar</Text>
-            {ACTIONS.map((action) => (
+            {actions.map((action) => (
               <Pressable
                 key={action.key}
                 style={({ pressed }) => [

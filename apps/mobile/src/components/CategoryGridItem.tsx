@@ -2,7 +2,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, shadow, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, shadow, spacing } from '../theme/tokens';
 
 type CategoryGridItemProps = {
   label: string;
@@ -21,11 +22,13 @@ export function CategoryGridItem({
   isLoading = false,
   onPress,
 }: CategoryGridItemProps) {
+  const colors = useColors();
+
   if (isLoading) {
     return (
-      <View style={styles.card}>
-        <View style={styles.skeletonIcon} />
-        <View style={styles.skeletonLine} />
+      <View style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+        <View style={[styles.skeletonIcon, { backgroundColor: colors.border }]} />
+        <View style={[styles.skeletonLine, { backgroundColor: colors.border }]} />
       </View>
     );
   }
@@ -33,15 +36,22 @@ export function CategoryGridItem({
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
       {({ pressed }) => (
-        <View style={[styles.card, isSelected && styles.cardSelected, pressed && styles.cardPressed]}>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.cardBackground, borderColor: colors.border },
+            isSelected && [styles.cardSelected, { borderColor: colors.primary }],
+            pressed && styles.cardPressed,
+          ]}
+        >
           <View style={[styles.iconWrapper, { backgroundColor: `${color}22` }]}>
             <MaterialIcons name={iconName} size={18} color={color} />
           </View>
-          <Text style={styles.label} numberOfLines={2}>
+          <Text style={[styles.label, { color: colors.text }]} numberOfLines={2}>
             {label}
           </Text>
           {isSelected ? (
-            <View style={styles.checkBadge}>
+            <View style={[styles.checkBadge, { backgroundColor: colors.primary }]}>
               <MaterialIcons name="check" size={12} color="#fff" />
             </View>
           ) : null}
@@ -56,8 +66,6 @@ const styles = StyleSheet.create({
     minHeight: 108,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
@@ -69,7 +77,6 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   cardSelected: {
-    borderColor: colors.primary,
     shadowOpacity: 0.12,
   },
   cardPressed: {
@@ -86,7 +93,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
   },
   checkBadge: {
     position: 'absolute',
@@ -95,7 +101,6 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -103,12 +108,10 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 16,
-    backgroundColor: colors.border,
   },
   skeletonLine: {
     width: '70%',
     height: 10,
     borderRadius: 6,
-    backgroundColor: colors.border,
   },
 });

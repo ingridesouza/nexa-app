@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 
-import { colors, radius, shadow, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, shadow, spacing } from '../theme/tokens';
 
 type SectionCardProps = {
   title: string;
@@ -12,12 +13,25 @@ type SectionCardProps = {
 };
 
 export function SectionCard({ title, subtitle, children, style, action }: SectionCardProps) {
+  const colors = useColors();
+
   return (
-    <View style={[styles.card, style]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.cardBackground,
+          borderColor: colors.border,
+        },
+        style,
+      ]}
+    >
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+          {subtitle ? (
+            <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>
+          ) : null}
         </View>
         {action ? <View>{action}</View> : null}
       </View>
@@ -30,9 +44,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.lg,
     padding: spacing.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.86)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
     ...shadow.card,
     gap: spacing.md,
   },
@@ -48,11 +60,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   subtitle: {
     fontSize: 12,
-    color: colors.muted,
   },
   content: {
     gap: spacing.md,

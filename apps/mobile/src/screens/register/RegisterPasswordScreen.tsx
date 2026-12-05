@@ -17,8 +17,9 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressDots } from '../../components/ProgressDots';
 import { Screen } from '../../components/Screen';
 import { useRegisterFlow } from '../../contexts/RegisterFlowContext';
+import { useColors } from '../../contexts/ThemeContext';
 import type { RegisterFlowParamList } from '../../navigation/RegisterFlow';
-import { colors, radius, spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 
 const MIN_PASSWORD = 8;
 
@@ -47,19 +48,9 @@ function getStrengthLabel(strength: PasswordStrength): string {
   }
 }
 
-function getStrengthColor(strength: PasswordStrength): string {
-  switch (strength) {
-    case 'weak':
-      return colors.danger;
-    case 'medium':
-      return '#f59e0b';
-    case 'strong':
-      return colors.success;
-  }
-}
-
 export function RegisterPasswordScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RegisterFlowParamList>>();
+  const colors = useColors();
   const { state, setPassword } = useRegisterFlow();
   const [password, setPasswordLocal] = useState(state.password);
   const [showPassword, setShowPassword] = useState(false);
@@ -88,6 +79,17 @@ export function RegisterPasswordScreen() {
   const strength = getPasswordStrength(password);
   const strengthPercent = strength === 'weak' ? 0.33 : strength === 'medium' ? 0.66 : 1;
   const isValid = password.length >= MIN_PASSWORD;
+
+  const getStrengthColor = (str: PasswordStrength): string => {
+    switch (str) {
+      case 'weak':
+        return colors.danger;
+      case 'medium':
+        return colors.warning;
+      case 'strong':
+        return colors.success;
+    }
+  };
 
   useEffect(() => {
     Animated.timing(strengthAnim, {
@@ -125,7 +127,7 @@ export function RegisterPasswordScreen() {
   return (
     <Screen
       contentStyle={styles.screen}
-      gradientColors={['#ffffff', '#f1ecff']}
+      gradientColors={[colors.surface, colors.backgroundTop]}
       gradientStart={{ x: 0.5, y: 0 }}
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
@@ -133,22 +135,22 @@ export function RegisterPasswordScreen() {
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View style={styles.wrapper}>
           <View pointerEvents="none" style={styles.blobLayer}>
-            <View style={[styles.blob, styles.blobTopLeft]} />
-            <View style={[styles.blob, styles.blobTopRight]} />
-            <View style={[styles.blob, styles.blobBottomLeft]} />
-            <View style={[styles.blob, styles.blobBottomRight]} />
+            <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primary}15`, top: -80, left: -60, width: 220, height: 220, borderRadius: 110 }]} />
+            <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primaryDark}18`, top: -100, right: -120, width: 260, height: 260, borderRadius: 130 }]} />
+            <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.success}12`, bottom: -120, left: -80, width: 240, height: 240, borderRadius: 120 }]} />
+            <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primary}12`, bottom: -80, right: -60, width: 200, height: 200, borderRadius: 100 }]} />
           </View>
 
           <View style={styles.content}>
             <View style={styles.topBar}>
               <Pressable
-                style={styles.backButton}
+                style={[styles.backButton, { backgroundColor: colors.surface, borderColor: `${colors.muted}30` }]}
                 onPress={() => navigation.goBack()}
                 accessibilityLabel="Voltar"
               >
                 <MaterialIcons name="chevron-left" size={24} color={colors.text} />
               </Pressable>
-              <Text style={styles.title}>Criar conta</Text>
+              <Text style={[styles.title, { color: colors.text }]}>Criar conta</Text>
               <View style={styles.backPlaceholder} />
             </View>
 
@@ -163,19 +165,19 @@ export function RegisterPasswordScreen() {
                 },
               ]}
             >
-              <View style={styles.iconContainer}>
+              <View style={[styles.iconContainer, { backgroundColor: `${colors.primary}15` }]}>
                 <MaterialIcons name="lock" size={36} color={colors.primary} />
               </View>
 
-              <Text style={styles.headline}>Crie uma senha</Text>
-              <Text style={styles.subheadline}>Proteja sua conta com uma senha forte</Text>
+              <Text style={[styles.headline, { color: colors.text }]}>Crie uma senha</Text>
+              <Text style={[styles.subheadline, { color: colors.muted }]}>Proteja sua conta com uma senha forte</Text>
 
               <View style={styles.inputContainer}>
                 <TextInput
                   style={[
                     styles.input,
-                    { borderColor: getInputBorderColor() },
-                    isFocused && styles.inputFocused,
+                    { borderColor: getInputBorderColor(), color: colors.text, backgroundColor: colors.surface },
+                    isFocused && [styles.inputFocused, { shadowColor: colors.primary }],
                   ]}
                   placeholder="Minimo 8 caracteres"
                   placeholderTextColor={colors.muted}
@@ -205,7 +207,7 @@ export function RegisterPasswordScreen() {
 
               {password.length > 0 && (
                 <View style={styles.strengthContainer}>
-                  <View style={styles.strengthBar}>
+                  <View style={[styles.strengthBar, { backgroundColor: colors.border }]}>
                     <Animated.View
                       style={[
                         styles.strengthFill,
@@ -228,7 +230,7 @@ export function RegisterPasswordScreen() {
               {error ? (
                 <View style={styles.errorContainer}>
                   <MaterialIcons name="error-outline" size={14} color={colors.danger} />
-                  <Text style={styles.error}>{error}</Text>
+                  <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
                 </View>
               ) : (
                 <View style={styles.tipsContainer}>
@@ -238,7 +240,7 @@ export function RegisterPasswordScreen() {
                       size={16}
                       color={password.length >= MIN_PASSWORD ? colors.success : colors.muted}
                     />
-                    <Text style={[styles.tipText, password.length >= MIN_PASSWORD && styles.tipDone]}>
+                    <Text style={[styles.tipText, { color: password.length >= MIN_PASSWORD ? colors.success : colors.muted }]}>
                       Minimo 8 caracteres
                     </Text>
                   </View>
@@ -248,7 +250,7 @@ export function RegisterPasswordScreen() {
                       size={16}
                       color={/[A-Z]/.test(password) && /[a-z]/.test(password) ? colors.success : colors.muted}
                     />
-                    <Text style={[styles.tipText, /[A-Z]/.test(password) && /[a-z]/.test(password) && styles.tipDone]}>
+                    <Text style={[styles.tipText, { color: /[A-Z]/.test(password) && /[a-z]/.test(password) ? colors.success : colors.muted }]}>
                       Letras maiusculas e minusculas
                     </Text>
                   </View>
@@ -258,7 +260,7 @@ export function RegisterPasswordScreen() {
                       size={16}
                       color={/\d/.test(password) || /[!@#$%^&*(),.?":{}|<>]/.test(password) ? colors.success : colors.muted}
                     />
-                    <Text style={[styles.tipText, (/\d/.test(password) || /[!@#$%^&*(),.?":{}|<>]/.test(password)) && styles.tipDone]}>
+                    <Text style={[styles.tipText, { color: (/\d/.test(password) || /[!@#$%^&*(),.?":{}|<>]/.test(password)) ? colors.success : colors.muted }]}>
                       Numeros ou simbolos
                     </Text>
                   </View>
@@ -272,7 +274,7 @@ export function RegisterPasswordScreen() {
                 onPress={handleContinue}
                 disabled={!isValid}
                 accessibilityLabel="Continuar para revisao"
-                gradientColors={isValid ? [colors.primary, '#6366f1'] : ['#a5b4fc', '#a5b4fc']}
+                gradientColors={isValid ? [colors.primary, colors.primaryLight] : [colors.border, colors.border]}
                 pressScale={0.98}
                 buttonStyle={styles.button}
                 rightIcon={<MaterialIcons name="arrow-forward" size={18} color="#fff" />}
@@ -306,37 +308,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     opacity: 0.35,
   },
-  blobTopLeft: {
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(124, 58, 237, 0.16)',
-    top: -80,
-    left: -60,
-  },
-  blobTopRight: {
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: 'rgba(99, 102, 241, 0.18)',
-    top: -100,
-    right: -120,
-  },
-  blobBottomLeft: {
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-    bottom: -120,
-    left: -80,
-  },
-  blobBottomRight: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: 'rgba(124, 58, 237, 0.12)',
-    bottom: -80,
-    right: -60,
+  blobBase: {
+    position: 'absolute',
   },
   topBar: {
     flexDirection: 'row',
@@ -350,9 +323,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.3)',
   },
   backPlaceholder: {
     width: 40,
@@ -361,7 +332,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
   },
   progress: {
     marginTop: spacing.sm,
@@ -377,7 +347,6 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: 'rgba(99, 102, 241, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
@@ -385,12 +354,10 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 26,
     fontWeight: '700',
-    color: colors.text,
     textAlign: 'center',
   },
   subheadline: {
     fontSize: 16,
-    color: colors.muted,
     marginBottom: spacing.lg,
   },
   inputContainer: {
@@ -404,13 +371,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     paddingRight: 50,
     fontSize: 18,
-    color: colors.text,
-    backgroundColor: '#ffffff',
     textAlign: 'center',
   },
   inputFocused: {
-    backgroundColor: '#fefefe',
-    shadowColor: colors.primary,
     shadowOpacity: 0.15,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -433,7 +396,6 @@ const styles = StyleSheet.create({
   strengthBar: {
     flex: 1,
     height: 6,
-    backgroundColor: colors.border,
     borderRadius: 3,
     overflow: 'hidden',
   },
@@ -454,7 +416,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   error: {
-    color: colors.danger,
     fontSize: 13,
   },
   tipsContainer: {
@@ -469,10 +430,6 @@ const styles = StyleSheet.create({
   },
   tipText: {
     fontSize: 13,
-    color: colors.muted,
-  },
-  tipDone: {
-    color: colors.success,
   },
   footer: {
     paddingHorizontal: spacing.lg,

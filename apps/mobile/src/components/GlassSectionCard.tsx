@@ -1,25 +1,28 @@
 import React from 'react';
-import { StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
+import { useColors } from '../contexts/ThemeContext';
+import { spacing } from '../theme/tokens';
 import { GlassCard } from './GlassCard';
-import { colors, spacing } from '../theme/tokens';
 
 type GlassSectionCardProps = {
   title: string;
   subtitle?: string;
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   action?: React.ReactNode;
 };
 
 export function GlassSectionCard({ title, subtitle, children, style, action }: GlassSectionCardProps) {
+  const colors = useColors();
+
   return (
     <GlassCard style={[styles.card, style]}>
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
         {action ? <View>{action}</View> : null}
       </View>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      {subtitle ? <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text> : null}
       <View style={styles.content}>{children}</View>
     </GlassCard>
   );
@@ -37,11 +40,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   subtitle: {
     fontSize: 12,
-    color: colors.muted,
   },
   content: {
     gap: spacing.md,

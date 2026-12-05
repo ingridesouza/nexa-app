@@ -8,23 +8,26 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '../components/Card';
 import { Screen } from '../components/Screen';
+import { useColors } from '../contexts/ThemeContext';
 import { EducationRepository, type EducationTrack } from '../features/education/EducationRepository';
 import type { AppStackParamList } from '../navigation/AppStack';
-import { colors, radius, shadow, spacing } from '../theme/tokens';
+import { radius, shadow, spacing } from '../theme/tokens';
+
 
 const tipOfDay =
   'Um passo por vez já é caminho. O importante é começar de um jeito leve.';
 
 const accentMap: Record<EducationTrack['accent'], { primary: string; light: string }> = {
-  primary: { primary: '#4338ca', light: '#e0e7ff' },
+  primary: { primary: '#0F766E', light: '#CCFBF1' },
   income: { primary: '#14b8a6', light: '#ccfbf1' },
-  expense: { primary: '#7c3aed', light: '#ede9fe' },
-  blue: { primary: '#2563eb', light: '#dbeafe' },
-  indigo: { primary: '#6366f1', light: '#e0e7ff' },
+  expense: { primary: '#DC2626', light: '#FEE2E2' },
+  blue: { primary: '#1E3A8A', light: '#DBEAFE' },
+  indigo: { primary: '#0F766E', light: '#CCFBF1' },
 };
 
 export function LearnScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const colors = useColors();
 
   const tracksQuery = useQuery({
     queryKey: ['education-tracks'],
@@ -37,9 +40,9 @@ export function LearnScreen() {
   return (
     <Screen scroll contentStyle={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Entender melhor</Text>
-        <Text style={styles.headline}>Dicas para sua calma financeira</Text>
-        <Text style={styles.description}>
+        <Text style={[styles.title, { color: colors.text }]}>Entender melhor</Text>
+        <Text style={[styles.headline, { color: colors.text }]}>Dicas para sua calma financeira</Text>
+        <Text style={[styles.description, { color: colors.muted }]}>
           Como você está se sentindo hoje? Escolha um caminho para começar a organizar seus
           sentimentos e números.
         </Text>
@@ -48,10 +51,13 @@ export function LearnScreen() {
       <View style={styles.cards}>
         {showSkeletons
           ? Array.from({ length: 3 }).map((_, index) => (
-              <View key={`skeleton-${index}`} style={styles.skeletonCard}>
-                <View style={styles.skeletonIcon} />
-                <View style={styles.skeletonText} />
-                <View style={styles.skeletonTextShort} />
+              <View
+                key={`skeleton-${index}`}
+                style={[styles.skeletonCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              >
+                <View style={[styles.skeletonIcon, { backgroundColor: colors.border }]} />
+                <View style={[styles.skeletonText, { backgroundColor: colors.border }]} />
+                <View style={[styles.skeletonTextShort, { backgroundColor: colors.border }]} />
               </View>
             ))
           : tracks.map((track) => {
@@ -69,13 +75,14 @@ export function LearnScreen() {
                       <MaterialIcons name={track.icon as any} size={18} color={accent.primary} />
                     </View>
                     <View style={styles.trackText}>
-                      <Text style={styles.trackTitle}>{track.title}</Text>
-                      <Text style={styles.trackSubtitle}>{track.subtitle}</Text>
+                      <Text style={[styles.trackTitle, { color: colors.text }]}>{track.title}</Text>
+                      <Text style={[styles.trackSubtitle, { color: colors.muted }]}>{track.subtitle}</Text>
                       <Pressable
                         onPress={() => navigation.navigate('EducationTopics', { trackId: track.id })}
                         accessibilityRole="button"
                         style={({ pressed: pillPressed }) => [
                           styles.explorePill,
+                          { backgroundColor: colors.primary },
                           pillPressed && styles.explorePillPressed,
                         ]}
                       >
@@ -98,9 +105,9 @@ export function LearnScreen() {
         })}
       </View>
 
-      <View style={styles.tipCard}>
-        <Text style={styles.tipLabel}>Dica de hoje</Text>
-        <Text style={styles.tipText}>{tipOfDay}</Text>
+      <View style={[styles.tipCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.tipLabel, { color: colors.primary }]}>Dica de hoje</Text>
+        <Text style={[styles.tipText, { color: colors.text }]}>{tipOfDay}</Text>
       </View>
     </Screen>
   );
@@ -116,15 +123,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.text,
   },
   headline: {
     fontSize: 24,
     fontWeight: '700',
-    color: colors.text,
   },
   description: {
-    color: 'rgba(100, 116, 139, 0.75)',
     fontSize: 14,
   },
   cards: {
@@ -134,8 +138,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -167,18 +169,15 @@ const styles = StyleSheet.create({
   trackTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   trackSubtitle: {
     fontSize: 13,
-    color: colors.muted,
   },
   explorePill: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: 999,
-    backgroundColor: colors.primary,
   },
   explorePillPressed: {
     opacity: 0.9,
@@ -198,9 +197,7 @@ const styles = StyleSheet.create({
   tipCard: {
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
     ...shadow.card,
     gap: spacing.xs,
   },
@@ -208,37 +205,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-    color: colors.primary,
     fontWeight: '600',
   },
   tipText: {
     fontSize: 14,
-    color: colors.text,
   },
   skeletonCard: {
     borderRadius: radius.lg,
     padding: spacing.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
     gap: spacing.sm,
   },
   skeletonIcon: {
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: colors.border,
   },
   skeletonText: {
     height: 14,
     width: '70%',
     borderRadius: 8,
-    backgroundColor: colors.border,
   },
   skeletonTextShort: {
     height: 10,
     width: '50%',
     borderRadius: 8,
-    backgroundColor: colors.border,
   },
 });

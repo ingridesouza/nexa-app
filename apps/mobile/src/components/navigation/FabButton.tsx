@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, ViewStyle } from 'react-native';
 
-import { colors } from '../../theme/tokens';
+import { useColors } from '../../contexts/ThemeContext';
 
 type FabButtonProps = {
   onPress: () => void;
@@ -17,6 +17,8 @@ export function FabButton({
   accessibilityLabel = 'Registrar',
   style,
 }: FabButtonProps) {
+  const colors = useColors();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -24,7 +26,13 @@ export function FabButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { width: size, height: size, borderRadius: size / 2 },
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: colors.primary,
+          shadowColor: colors.primary,
+        },
         pressed ? styles.pressed : null,
         style,
       ]}
@@ -39,8 +47,6 @@ const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
-    shadowColor: colors.primary,
     shadowOpacity: 0.3,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },

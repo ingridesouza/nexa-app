@@ -18,12 +18,14 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressDots } from '../../components/ProgressDots';
 import { Screen } from '../../components/Screen';
 import { useCreateTransactionFlow } from '../../contexts/CreateTransactionFlowContext';
+import { useColors } from '../../contexts/ThemeContext';
 import type { CreateTransactionFlowParamList } from '../../navigation/CreateTransactionFlow';
 import { createTransaction } from '../../services/finance';
-import { colors, radius, spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { formatCurrencyBRLFromCents } from '../../utils/formatCurrencyBRL';
 
 export function CreateTransactionDetailsScreen() {
+  const colors = useColors();
   const navigation = useNavigation<NativeStackNavigationProp<CreateTransactionFlowParamList>>();
   const queryClient = useQueryClient();
   const { state, setDateText, setNote, reset } = useCreateTransactionFlow();
@@ -89,7 +91,7 @@ export function CreateTransactionDetailsScreen() {
     <Screen
       scroll
       contentStyle={styles.screen}
-      gradientColors={['#ffffff', '#f1ecff']}
+      gradientColors={[colors.surface, colors.backgroundTop]}
       gradientStart={{ x: 0.5, y: 0 }}
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
@@ -97,31 +99,37 @@ export function CreateTransactionDetailsScreen() {
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View style={styles.content}>
           <View style={styles.topBar}>
-            <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
+            <Pressable
+              style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              onPress={() => navigation.goBack()}
+            >
               <MaterialIcons name="chevron-left" size={24} color={colors.text} />
             </Pressable>
-            <Text style={styles.title}>Detalhes</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Detalhes</Text>
             <View style={styles.backPlaceholder} />
           </View>
 
           <ProgressDots total={3} activeIndex={2} style={styles.progress} />
 
           <Card style={styles.summaryCard}>
-            <Text style={styles.summaryTitle}>Resumo</Text>
+            <Text style={[styles.summaryTitle, { color: colors.text }]}>Resumo</Text>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Valor</Text>
-              <Text style={styles.summaryValue}>{formatCurrencyBRLFromCents(state.amountCents)}</Text>
+              <Text style={[styles.summaryLabel, { color: colors.muted }]}>Valor</Text>
+              <Text style={[styles.summaryValue, { color: colors.text }]}>{formatCurrencyBRLFromCents(state.amountCents)}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Categoria</Text>
-              <Text style={styles.summaryValue}>{state.category?.name ?? 'Sem categoria'}</Text>
+              <Text style={[styles.summaryLabel, { color: colors.muted }]}>Categoria</Text>
+              <Text style={[styles.summaryValue, { color: colors.text }]}>{state.category?.name ?? 'Sem categoria'}</Text>
             </View>
           </Card>
 
           <Card style={styles.formCard}>
-            <Text style={styles.inputLabel}>Data (opcional)</Text>
+            <Text style={[styles.inputLabel, { color: colors.muted }]}>Data (opcional)</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground },
+              ]}
               placeholder="AAAA-MM-DD"
               placeholderTextColor={colors.muted}
               value={state.dateText}
@@ -129,9 +137,13 @@ export function CreateTransactionDetailsScreen() {
               keyboardType="numbers-and-punctuation"
             />
 
-            <Text style={styles.inputLabel}>Observação (opcional)</Text>
+            <Text style={[styles.inputLabel, { color: colors.muted }]}>Observação (opcional)</Text>
             <TextInput
-              style={[styles.input, styles.inputNote]}
+              style={[
+                styles.input,
+                styles.inputNote,
+                { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground },
+              ]}
               placeholder="Ex: almoço, mercado, uber"
               placeholderTextColor={colors.muted}
               value={state.note}
@@ -140,14 +152,14 @@ export function CreateTransactionDetailsScreen() {
             />
           </Card>
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
 
           <PrimaryButton
             label="Salvar movimentação"
             onPress={handleSave}
             accessibilityLabel="Salvar movimentação"
             disabled={mutation.isPending}
-            gradientColors={[colors.primary, colors.primary]}
+            gradientColors={[colors.primary, colors.primaryLight]}
             pressScale={0.98}
             rightIcon={<MaterialIcons name="check" size={18} color="#fff" />}
           />
@@ -176,9 +188,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.3)',
   },
   backPlaceholder: {
     width: 40,
@@ -187,7 +197,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
   },
   progress: {
     marginTop: spacing.sm,
@@ -198,18 +207,15 @@ const styles = StyleSheet.create({
   summaryTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   summaryLabel: {
-    color: colors.muted,
     fontSize: 13,
   },
   summaryValue: {
-    color: colors.text,
     fontWeight: '600',
     fontSize: 14,
   },
@@ -220,23 +226,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-    color: colors.muted,
   },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.md,
     fontSize: 16,
-    color: colors.text,
-    backgroundColor: '#f8fafc',
   },
   inputNote: {
     minHeight: 80,
     textAlignVertical: 'top',
   },
   error: {
-    color: colors.danger,
     fontSize: 13,
   },
 });

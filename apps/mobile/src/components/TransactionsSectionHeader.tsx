@@ -1,16 +1,19 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { spacing } from '../theme/tokens';
 
 type TransactionsSectionHeaderProps = {
   title: string;
 };
 
 export function TransactionsSectionHeader({ title }: TransactionsSectionHeaderProps) {
+  const colors = useColors();
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[styles.title, { color: colors.muted }]}>{title}</Text>
     </View>
   );
 }
@@ -23,6 +26,5 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.muted,
   },
 });

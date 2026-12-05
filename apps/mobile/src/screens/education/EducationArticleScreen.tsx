@@ -7,15 +7,17 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Screen } from '../../components/Screen';
+import { useColors } from '../../contexts/ThemeContext';
 import { EducationRepository } from '../../features/education/EducationRepository';
 import type { AppStackParamList } from '../../navigation/AppStack';
-import { colors, radius, shadow, spacing } from '../../theme/tokens';
+import { radius, shadow, spacing, withAlpha } from '../../theme/tokens';
 
 type RouteParams = AppStackParamList['EducationArticle'];
 
 const chips = ['Prático', 'Sem julgamento'];
 
 export function EducationArticleScreen() {
+  const colors = useColors();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute();
   const params = route.params as RouteParams;
@@ -56,47 +58,47 @@ export function EducationArticleScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Voltar"
-            style={styles.backButton}
+            style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => navigation.goBack()}
           >
             <MaterialIcons name="chevron-left" size={22} color={colors.text} />
           </Pressable>
-          <Text style={styles.title}>Leitura</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Leitura</Text>
           <View style={styles.backPlaceholder} />
         </View>
 
         {topicQuery.isLoading ? (
-          <View style={styles.loadingCard}>
-            <View style={styles.loadingLine} />
-            <View style={styles.loadingLineShort} />
-            <View style={styles.loadingParagraph} />
+          <View style={[styles.loadingCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.loadingLine, { backgroundColor: colors.border }]} />
+            <View style={[styles.loadingLineShort, { backgroundColor: colors.border }]} />
+            <View style={[styles.loadingParagraph, { backgroundColor: colors.border }]} />
           </View>
         ) : topic ? (
           <View style={styles.article}>
-            <Text style={styles.articleTitle}>{topic.title}</Text>
-            <Text style={styles.articleSubtitle}>{topic.subtitle}</Text>
+            <Text style={[styles.articleTitle, { color: colors.text }]}>{topic.title}</Text>
+            <Text style={[styles.articleSubtitle, { color: colors.muted }]}>{topic.subtitle}</Text>
 
             <View style={styles.chips}>
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>{topic.readTimeMinutes} min</Text>
+              <View style={[styles.chip, { backgroundColor: withAlpha(colors.primary, 0.12) }]}>
+                <Text style={[styles.chipText, { color: colors.primary }]}>{topic.readTimeMinutes} min</Text>
               </View>
               {chips.map((label) => (
-                <View key={label} style={styles.chipMuted}>
-                  <Text style={styles.chipMutedText}>{label}</Text>
+                <View key={label} style={[styles.chipMuted, { backgroundColor: withAlpha(colors.muted, 0.12) }]}>
+                  <Text style={[styles.chipMutedText, { color: colors.muted }]}>{label}</Text>
                 </View>
               ))}
             </View>
 
             {topic.sections.map((section) => (
               <View key={section.heading} style={styles.section}>
-                <Text style={styles.sectionHeading}>{section.heading}</Text>
-                <Text style={styles.sectionBody}>{section.body}</Text>
+                <Text style={[styles.sectionHeading, { color: colors.text }]}>{section.heading}</Text>
+                <Text style={[styles.sectionBody, { color: colors.muted }]}>{section.body}</Text>
                 {section.bullets ? (
                   <View style={styles.bullets}>
                     {section.bullets.map((bullet) => (
                       <View key={bullet} style={styles.bulletRow}>
-                        <View style={styles.bulletDot} />
-                        <Text style={styles.bulletText}>{bullet}</Text>
+                        <View style={[styles.bulletDot, { backgroundColor: colors.primary }]} />
+                        <Text style={[styles.bulletText, { color: colors.muted }]}>{bullet}</Text>
                       </View>
                     ))}
                   </View>
@@ -104,7 +106,16 @@ export function EducationArticleScreen() {
               </View>
             ))}
 
-            {topic.disclaimer ? <Text style={styles.disclaimer}>{topic.disclaimer}</Text> : null}
+            {topic.disclaimer ? (
+              <Text
+                style={[
+                  styles.disclaimer,
+                  { color: colors.muted, backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                {topic.disclaimer}
+              </Text>
+            ) : null}
 
             {topic.cta ? (
               <PrimaryButton
@@ -114,10 +125,13 @@ export function EducationArticleScreen() {
             ) : null}
           </View>
         ) : (
-          <View style={styles.loadingCard}>
-            <Text style={styles.errorText}>Não encontrei esse conteúdo.</Text>
-            <Pressable style={styles.retryButton} onPress={() => navigation.goBack()}>
-              <Text style={styles.retryText}>Voltar</Text>
+          <View style={[styles.loadingCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.errorText, { color: colors.text }]}>Não encontrei esse conteúdo.</Text>
+            <Pressable
+              style={[styles.retryButton, { borderColor: withAlpha(colors.primary, 0.3) }]}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={[styles.retryText, { color: colors.primary }]}>Voltar</Text>
             </Pressable>
           </View>
         )}
@@ -149,9 +163,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   backPlaceholder: {
     width: 36,
@@ -159,7 +171,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   article: {
     gap: spacing.md,
@@ -167,11 +178,9 @@ const styles = StyleSheet.create({
   articleTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: colors.text,
   },
   articleSubtitle: {
     fontSize: 14,
-    color: 'rgba(100, 116, 139, 0.75)',
   },
   chips: {
     flexDirection: 'row',
@@ -182,10 +191,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(67, 56, 202, 0.12)',
   },
   chipText: {
-    color: colors.primary,
     fontWeight: '600',
     fontSize: 12,
   },
@@ -193,10 +200,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(148, 163, 184, 0.12)',
   },
   chipMutedText: {
-    color: colors.muted,
     fontWeight: '600',
     fontSize: 12,
   },
@@ -206,11 +211,9 @@ const styles = StyleSheet.create({
   sectionHeading: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   sectionBody: {
     fontSize: 14,
-    color: colors.muted,
     lineHeight: 20,
   },
   bullets: {
@@ -226,31 +229,24 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.primary,
     marginTop: 6,
   },
   bulletText: {
     flex: 1,
     fontSize: 13,
-    color: colors.muted,
     lineHeight: 18,
   },
   disclaimer: {
     fontSize: 12,
-    color: 'rgba(100, 116, 139, 0.7)',
     borderRadius: radius.md,
     padding: spacing.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
     ...shadow.card,
   },
   loadingCard: {
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
     gap: spacing.sm,
     ...shadow.card,
   },
@@ -258,22 +254,18 @@ const styles = StyleSheet.create({
     height: 16,
     width: '80%',
     borderRadius: 8,
-    backgroundColor: colors.border,
   },
   loadingLineShort: {
     height: 12,
     width: '55%',
     borderRadius: 8,
-    backgroundColor: colors.border,
   },
   loadingParagraph: {
     height: 120,
     borderRadius: 12,
-    backgroundColor: colors.border,
   },
   errorText: {
     fontSize: 14,
-    color: colors.text,
   },
   retryButton: {
     alignSelf: 'flex-start',
@@ -281,10 +273,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(67, 56, 202, 0.3)',
   },
   retryText: {
-    color: colors.primary,
     fontWeight: '600',
   },
 });

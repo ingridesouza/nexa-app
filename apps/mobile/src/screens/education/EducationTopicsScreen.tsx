@@ -8,14 +8,16 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card } from '../../components/Card';
 import { SearchInput } from '../../components/SearchInput';
 import { Screen } from '../../components/Screen';
+import { useColors } from '../../contexts/ThemeContext';
 import { EducationRepository, type EducationTrack } from '../../features/education/EducationRepository';
 import type { AppStackParamList } from '../../navigation/AppStack';
-import { colors, radius, shadow, spacing } from '../../theme/tokens';
+import { radius, shadow, spacing, withAlpha } from '../../theme/tokens';
 import { normalizeText } from '../../utils/normalizeText';
 
 type RouteParams = AppStackParamList['EducationTopics'];
 
 export function EducationTopicsScreen() {
+  const colors = useColors();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute();
   const params = route.params as RouteParams;
@@ -67,15 +69,15 @@ export function EducationTopicsScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Voltar"
-                style={styles.backButton}
+                style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
                 onPress={() => navigation.goBack()}
               >
                 <MaterialIcons name="chevron-left" size={22} color={colors.text} />
               </Pressable>
-              <Text style={styles.title}>{track?.title ?? 'Tópicos'}</Text>
+              <Text style={[styles.title, { color: colors.text }]}>{track?.title ?? 'Tópicos'}</Text>
               <View style={styles.backPlaceholder} />
             </View>
-            <Text style={styles.subtitle}>{track?.description ?? 'Escolha um tópico.'}</Text>
+            <Text style={[styles.subtitle, { color: colors.muted }]}>{track?.description ?? 'Escolha um tópico.'}</Text>
             <SearchInput
               value={searchValue}
               onChangeText={setSearchValue}
@@ -84,16 +86,24 @@ export function EducationTopicsScreen() {
           </View>
         )}
         ListEmptyComponent={
-          !isLoading && !isError ? <Text style={styles.empty}>Nenhum tópico encontrado.</Text> : null
+          !isLoading && !isError ? <Text style={[styles.empty, { color: colors.muted }]}>Nenhum tópico encontrado.</Text> : null
         }
         ListFooterComponent={
           isError ? (
-            <View style={styles.errorCard}>
-              <Text style={styles.errorText}>
+            <View
+              style={[
+                styles.errorCard,
+                { backgroundColor: colors.surface, borderColor: withAlpha(colors.danger, 0.3) },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: colors.text }]}>
                 Não consegui carregar os tópicos. Tente de novo.
               </Text>
-              <Pressable style={styles.retryButton} onPress={topicsQuery.refetch}>
-                <Text style={styles.retryText}>Tentar de novo</Text>
+              <Pressable
+                style={[styles.retryButton, { borderColor: withAlpha(colors.primary, 0.3) }]}
+                onPress={topicsQuery.refetch}
+              >
+                <Text style={[styles.retryText, { color: colors.primary }]}>Tentar de novo</Text>
               </Pressable>
             </View>
           ) : null
@@ -103,10 +113,10 @@ export function EducationTopicsScreen() {
             return (
               <Card style={styles.skeletonCard}>
                 <View style={styles.skeletonRow}>
-                  <View style={styles.skeletonIcon} />
+                  <View style={[styles.skeletonIcon, { backgroundColor: colors.border }]} />
                   <View style={styles.skeletonText}>
-                    <View style={styles.skeletonLine} />
-                    <View style={styles.skeletonLineShort} />
+                    <View style={[styles.skeletonLine, { backgroundColor: colors.border }]} />
+                    <View style={[styles.skeletonLineShort, { backgroundColor: colors.border }]} />
                   </View>
                 </View>
               </Card>
@@ -122,16 +132,16 @@ export function EducationTopicsScreen() {
               {({ pressed }) => (
                 <Card style={[styles.topicCard, pressed && styles.topicCardPressed]}>
                   <View style={styles.topicLeft}>
-                    <View style={styles.iconWrapper}>
+                    <View style={[styles.iconWrapper, { backgroundColor: withAlpha(colors.primary, 0.12) }]}>
                       <MaterialIcons name={topic.icon as any} size={18} color={colors.primary} />
                     </View>
                     <View style={styles.topicText}>
-                      <Text style={styles.topicTitle}>{topic.title}</Text>
-                      <Text style={styles.topicSubtitle}>{topic.subtitle}</Text>
+                      <Text style={[styles.topicTitle, { color: colors.text }]}>{topic.title}</Text>
+                      <Text style={[styles.topicSubtitle, { color: colors.muted }]}>{topic.subtitle}</Text>
                     </View>
                   </View>
-                  <View style={styles.timePill}>
-                    <Text style={styles.timeText}>{topic.readTimeMinutes} min</Text>
+                  <View style={[styles.timePill, { backgroundColor: withAlpha(colors.primary, 0.1) }]}>
+                    <Text style={[styles.timeText, { color: colors.primary }]}>{topic.readTimeMinutes} min</Text>
                   </View>
                 </Card>
               )}
@@ -170,9 +180,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   backPlaceholder: {
     width: 36,
@@ -180,11 +188,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.text,
   },
   subtitle: {
     fontSize: 13,
-    color: 'rgba(100, 116, 139, 0.7)',
   },
   topicCard: {
     flexDirection: 'row',
@@ -192,8 +198,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     padding: spacing.md,
     shadowOpacity: 0.04,
     shadowRadius: 10,
@@ -215,7 +219,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(67, 56, 202, 0.12)',
   },
   topicText: {
     flex: 1,
@@ -224,38 +227,30 @@ const styles = StyleSheet.create({
   topicTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.text,
   },
   topicSubtitle: {
     fontSize: 12,
-    color: colors.muted,
   },
   timePill: {
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(67, 56, 202, 0.1)',
   },
   timeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.primary,
   },
   empty: {
-    color: colors.muted,
     textAlign: 'center',
   },
   errorCard: {
     padding: spacing.md,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(248, 113, 113, 0.3)',
     gap: spacing.sm,
     ...shadow.card,
   },
   errorText: {
-    color: colors.text,
     fontSize: 13,
   },
   retryButton: {
@@ -264,18 +259,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(67, 56, 202, 0.3)',
   },
   retryText: {
-    color: colors.primary,
     fontWeight: '600',
   },
   skeletonCard: {
     borderRadius: radius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
   skeletonRow: {
     flexDirection: 'row',
@@ -286,7 +277,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: colors.border,
   },
   skeletonText: {
     flex: 1,
@@ -296,12 +286,10 @@ const styles = StyleSheet.create({
     width: '80%',
     height: 12,
     borderRadius: 6,
-    backgroundColor: colors.border,
   },
   skeletonLineShort: {
     width: '55%',
     height: 10,
     borderRadius: 6,
-    backgroundColor: colors.border,
   },
 });

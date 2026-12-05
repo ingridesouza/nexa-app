@@ -17,11 +17,13 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressDots } from '../../components/ProgressDots';
 import { Screen } from '../../components/Screen';
 import { useCreateTransactionFlow } from '../../contexts/CreateTransactionFlowContext';
+import { useColors } from '../../contexts/ThemeContext';
 import type { CreateTransactionFlowParamList } from '../../navigation/CreateTransactionFlow';
-import { colors, radius, spacing } from '../../theme/tokens';
+import { radius, spacing, withAlpha } from '../../theme/tokens';
 import { formatCurrencyBRLFromCents, parseDigitsToCents } from '../../utils/formatCurrencyBRL';
 
 export function CreateTransactionAmountScreen() {
+  const colors = useColors();
   const navigation = useNavigation<NativeStackNavigationProp<CreateTransactionFlowParamList>>();
   const { width } = useWindowDimensions();
   const { state, setAmountCents } = useCreateTransactionFlow();
@@ -55,7 +57,7 @@ export function CreateTransactionAmountScreen() {
   return (
     <Screen
       contentStyle={styles.screen}
-      gradientColors={['#ffffff', '#f1ecff']}
+      gradientColors={[colors.surface, colors.backgroundTop]}
       gradientStart={{ x: 0.5, y: 0 }}
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
@@ -63,27 +65,34 @@ export function CreateTransactionAmountScreen() {
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View style={styles.wrapper}>
           <View pointerEvents="none" style={styles.blobLayer}>
-            <View style={[styles.blob, styles.blobTopLeft]} />
-            <View style={[styles.blob, styles.blobTopRight]} />
-            <View style={[styles.blob, styles.blobBottomLeft]} />
-            <View style={[styles.blob, styles.blobBottomRight]} />
+            <View style={[styles.blob, styles.blobTopLeft, { backgroundColor: withAlpha(colors.primary, 0.12) }]} />
+            <View style={[styles.blob, styles.blobTopRight, { backgroundColor: withAlpha(colors.accent, 0.14) }]} />
+            <View
+              style={[styles.blob, styles.blobBottomLeft, { backgroundColor: withAlpha(colors.success, 0.1) }]}
+            />
+            <View
+              style={[styles.blob, styles.blobBottomRight, { backgroundColor: withAlpha(colors.primary, 0.1) }]}
+            />
           </View>
 
           <View style={styles.content}>
             <View style={styles.topBar}>
-              <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
+              <Pressable
+                style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                onPress={() => navigation.goBack()}
+              >
                 <MaterialIcons name="chevron-left" size={24} color={colors.text} />
               </Pressable>
-              <Text style={styles.title}>{title}</Text>
+              <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
               <View style={styles.backPlaceholder} />
             </View>
 
             <ProgressDots total={3} activeIndex={0} style={styles.progress} />
 
             <View style={styles.center}>
-              <Text style={styles.headline}>{headline}</Text>
+              <Text style={[styles.headline, { color: colors.text }]}>{headline}</Text>
               <TextInput
-                style={[styles.input, { fontSize }]}
+                style={[styles.input, { fontSize, color: colors.primary }]}
                 keyboardType="number-pad"
                 value={formattedAmount}
                 onChangeText={handleChangeText}
@@ -94,8 +103,8 @@ export function CreateTransactionAmountScreen() {
                 accessibilityLabel="Digite o valor do gasto"
                 accessibilityHint="Informe o valor em reais para continuar"
               />
-              {error ? <Text style={styles.error}>{error}</Text> : null}
-              <Text style={styles.helper}>Não precisa ser perfeito. Dá pra editar depois.</Text>
+              {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+              <Text style={[styles.helper, { color: colors.muted }]}>Não precisa ser perfeito. Dá pra editar depois.</Text>
             </View>
 
             <View style={styles.footer}>
@@ -103,7 +112,7 @@ export function CreateTransactionAmountScreen() {
                 label="Continuar"
                 onPress={handleContinue}
                 accessibilityLabel="Continuar para escolher categoria"
-                gradientColors={[colors.primary, colors.primary]}
+                gradientColors={[colors.primary, colors.primaryLight]}
                 pressScale={0.98}
                 buttonStyle={styles.button}
                 rightIcon={<MaterialIcons name="arrow-forward" size={18} color="#fff" />}
@@ -141,7 +150,6 @@ const styles = StyleSheet.create({
     width: 220,
     height: 220,
     borderRadius: 110,
-    backgroundColor: 'rgba(124, 58, 237, 0.16)',
     top: -80,
     left: -60,
   },
@@ -149,7 +157,6 @@ const styles = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 130,
-    backgroundColor: 'rgba(99, 102, 241, 0.18)',
     top: -100,
     right: -120,
   },
@@ -157,7 +164,6 @@ const styles = StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 120,
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
     bottom: -120,
     left: -80,
   },
@@ -165,7 +171,6 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: 'rgba(124, 58, 237, 0.12)',
     bottom: -80,
     right: -60,
   },
@@ -181,9 +186,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.3)',
   },
   backPlaceholder: {
     width: 40,
@@ -192,7 +195,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
   },
   progress: {
     marginTop: spacing.sm,
@@ -207,22 +209,18 @@ const styles = StyleSheet.create({
   headline: {
     fontSize: 22,
     fontWeight: '600',
-    color: colors.text,
   },
   input: {
     fontWeight: '700',
-    color: colors.primary,
     textAlign: 'center',
     paddingVertical: spacing.sm,
     letterSpacing: -0.5,
   },
   error: {
-    color: colors.danger,
     opacity: 0.85,
     fontSize: 13,
   },
   helper: {
-    color: colors.muted,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,

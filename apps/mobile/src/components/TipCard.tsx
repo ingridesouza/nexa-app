@@ -2,7 +2,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, shadow, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, shadow, spacing } from '../theme/tokens';
 
 type TipCardProps = {
   title: string;
@@ -10,14 +11,24 @@ type TipCardProps = {
 };
 
 export function TipCard({ title, body }: TipCardProps) {
+  const colors = useColors();
+
   return (
-    <View style={styles.card}>
-      <View style={styles.icon}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: `${colors.primary}08`,
+          borderColor: `${colors.primary}20`,
+        },
+      ]}
+    >
+      <View style={[styles.icon, { backgroundColor: `${colors.primary}15` }]}>
         <MaterialIcons name="tips-and-updates" size={18} color={colors.primary} />
       </View>
       <View style={styles.texts}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.body}>{body}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.body, { color: colors.muted }]}>{body}</Text>
       </View>
     </View>
   );
@@ -29,16 +40,13 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(67, 56, 202, 0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(67, 56, 202, 0.12)',
     ...shadow.card,
   },
   icon: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: 'rgba(67, 56, 202, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -49,10 +57,8 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.text,
   },
   body: {
     fontSize: 13,
-    color: colors.muted,
   },
 });

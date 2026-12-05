@@ -7,7 +7,8 @@ import {
   View,
 } from 'react-native';
 
-import { colors, radius, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 
 type LabeledFieldProps = {
   label: string;
@@ -40,22 +41,31 @@ export function LabeledField({
   rightLabel,
   accessibilityLabel,
 }: LabeledFieldProps) {
+  const colors = useColors();
   const trimmed = value?.trim() ?? '';
   const displayValue = trimmed || placeholder || 'Não informado';
 
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
-        <Text style={styles.label}>{label}</Text>
-        {rightLabel ? <Text style={styles.labelMeta}>{rightLabel}</Text> : null}
+        <Text style={[styles.label, { color: colors.muted }]}>{label}</Text>
+        {rightLabel ? <Text style={[styles.labelMeta, { color: colors.muted }]}>{rightLabel}</Text> : null}
       </View>
       {editable && !readOnly ? (
         <TextInput
-          style={[styles.input, multiline ? styles.inputMultiline : null]}
+          style={[
+            styles.input,
+            {
+              borderColor: colors.border,
+              color: colors.text,
+              backgroundColor: colors.inputBackground,
+            },
+            multiline ? styles.inputMultiline : null,
+          ]}
           value={value ?? ''}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor="rgba(100, 116, 139, 0.7)"
+          placeholderTextColor={colors.placeholder}
           multiline={multiline}
           keyboardType={keyboardType}
           maxLength={maxLength}
@@ -63,14 +73,14 @@ export function LabeledField({
         />
       ) : (
         <Text
-          style={[styles.value, readOnly && styles.valueDisabled]}
+          style={[styles.value, { color: colors.text }, readOnly && { color: colors.muted }]}
           numberOfLines={multiline ? 3 : 1}
         >
           {displayValue}
         </Text>
       )}
       {helperText ? (
-        <Text style={[styles.helper, helperTone === 'error' && styles.helperError]}>
+        <Text style={[styles.helper, { color: helperTone === 'error' ? colors.danger : colors.muted }]}>
           {helperText}
         </Text>
       ) : null}
@@ -91,28 +101,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-    color: colors.muted,
   },
   labelMeta: {
     fontSize: 12,
-    color: colors.muted,
   },
   value: {
     fontSize: 15,
-    color: colors.text,
-  },
-  valueDisabled: {
-    color: 'rgba(100, 116, 139, 0.8)',
   },
   input: {
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.3)',
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     fontSize: 15,
-    color: colors.text,
-    backgroundColor: 'rgba(248, 250, 252, 0.95)',
   },
   inputMultiline: {
     minHeight: 110,
@@ -120,9 +121,5 @@ const styles = StyleSheet.create({
   },
   helper: {
     fontSize: 12,
-    color: colors.muted,
-  },
-  helperError: {
-    color: colors.danger,
   },
 });

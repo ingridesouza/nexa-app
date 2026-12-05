@@ -7,7 +7,8 @@ import {
   View,
 } from 'react-native';
 
-import { colors, radius, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 
 type LabeledInputProps = {
   label: string;
@@ -36,28 +37,39 @@ export function LabeledInput({
   helperText,
   accessibilityLabel,
 }: LabeledInputProps) {
+  const colors = useColors();
   const trimmed = value?.trim() ?? '';
   const displayValue = trimmed || placeholder || 'Nao informado';
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { color: colors.muted }]}>{label}</Text>
       {editable && !readOnly ? (
         <TextInput
-          style={[styles.input, multiline ? styles.inputMultiline : null]}
+          style={[
+            styles.input,
+            {
+              borderColor: colors.border,
+              color: colors.text,
+              backgroundColor: colors.inputBackground,
+            },
+            multiline ? styles.inputMultiline : null,
+          ]}
           value={value ?? ''}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           multiline={multiline}
           keyboardType={keyboardType}
           maxLength={maxLength}
           accessibilityLabel={accessibilityLabel ?? label}
         />
       ) : (
-        <Text style={styles.value}>{displayValue}</Text>
+        <Text style={[styles.value, { color: colors.text }]}>{displayValue}</Text>
       )}
-      {helperText ? <Text style={styles.helper}>{helperText}</Text> : null}
+      {helperText ? (
+        <Text style={[styles.helper, { color: colors.danger }]}>{helperText}</Text>
+      ) : null}
     </View>
   );
 }
@@ -70,21 +82,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-    color: colors.muted,
   },
   value: {
     fontSize: 15,
-    color: colors.text,
   },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     fontSize: 15,
-    color: colors.text,
-    backgroundColor: 'rgba(248, 250, 252, 0.9)',
   },
   inputMultiline: {
     minHeight: 90,
@@ -92,6 +99,5 @@ const styles = StyleSheet.create({
   },
   helper: {
     fontSize: 12,
-    color: colors.danger,
   },
 });

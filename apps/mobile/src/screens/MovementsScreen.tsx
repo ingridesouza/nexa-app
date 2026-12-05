@@ -17,16 +17,17 @@ import { Screen } from '../components/Screen';
 import { TransactionRowCard } from '../components/TransactionRowCard';
 import { TransactionsSearchBar } from '../components/TransactionsSearchBar';
 import { TransactionsSectionHeader } from '../components/TransactionsSectionHeader';
+import { useColors } from '../contexts/ThemeContext';
 import { useDeleteTransactionMutation } from '../hooks/useDeleteTransactionMutation';
 import { useTransactionsQuery, type TransactionsFilter } from '../hooks/useTransactionsQuery';
 import type { AppStackParamList } from '../navigation/AppStack';
 import type { Transaction } from '../types/finance';
-import { colors, radius, shadow, spacing } from '../theme/tokens';
+import { radius, shadow, spacing, withAlpha } from '../theme/tokens';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
 import { formatDayLabel } from '../utils/formatDayLabel';
 
 const incomeColor = '#14b8a6';
-const expenseColor = '#7c3aed';
+const expenseColor = '#DC2626';
 
 type TransactionListItem = Transaction | { id: string; __loading: true };
 
@@ -158,6 +159,7 @@ const skeletonSections: SectionData[] = [
 
 export function MovementsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const colors = useColors();
   const [filter, setFilter] = useState<TransactionsFilter>('ALL');
   const [searchValue, setSearchValue] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -220,7 +222,7 @@ export function MovementsScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Voltar"
-            style={styles.backButton}
+            style={[styles.backButton, { backgroundColor: withAlpha(colors.primary, 0.12) }]}
             onPress={() => navigation.goBack()}
           >
             <MaterialIcons name="chevron-left" size={22} color={colors.primary} />
@@ -228,7 +230,7 @@ export function MovementsScreen() {
         ) : (
           <View style={styles.backButtonSpacer} />
         )}
-        <Text style={styles.headerTitle}>Movimentações</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Movimentações</Text>
         <View style={styles.backButtonSpacer} />
       </View>
 
@@ -241,10 +243,14 @@ export function MovementsScreen() {
           return (
             <Pressable
               key={value}
-              style={[styles.segmentButton, isActive && styles.segmentActive]}
+              style={[
+                styles.segmentButton,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                isActive && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
               onPress={() => setFilter(value)}
             >
-              <Text style={[styles.segmentText, isActive && styles.segmentTextActive]}>{label}</Text>
+              <Text style={[styles.segmentText, { color: colors.primary }, isActive && styles.segmentTextActive]}>{label}</Text>
             </Pressable>
           );
         })}
@@ -271,20 +277,20 @@ export function MovementsScreen() {
           ListHeaderComponent={listHeader}
           ListFooterComponent={
             showError ? null : (
-              <Text style={styles.footerText}>Tudo sob controle, um registro de cada vez.</Text>
+              <Text style={[styles.footerText, { color: colors.muted }]}>Tudo sob controle, um registro de cada vez.</Text>
             )
           }
           ListEmptyComponent={
             showError ? (
-              <View style={styles.stateCard}>
-                <Text style={styles.stateTitle}>
+              <View style={[styles.stateCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Text style={[styles.stateTitle, { color: colors.muted }]}>
                   Não consegui carregar suas movimentações. Tente novamente.
                 </Text>
                 <PrimaryButton label="Tentar de novo" onPress={transactionsQuery.refetch} />
               </View>
             ) : showEmpty ? (
-              <View style={styles.stateCard}>
-                <Text style={styles.stateTitle}>
+              <View style={[styles.stateCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Text style={[styles.stateTitle, { color: colors.muted }]}>
                   {isSearching
                     ? 'Nenhuma movimentação encontrada para sua busca.'
                     : 'Ainda não há movimentações neste mês.'}
@@ -326,10 +332,10 @@ export function MovementsScreen() {
       </Screen>
 
       <Modal visible={!!selectedTransaction} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Detalhes da movimentação</Text>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Detalhes da movimentação</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Fechar"
@@ -342,7 +348,7 @@ export function MovementsScreen() {
             {selectedTransaction ? (
               <View style={styles.modalContent}>
                 <View style={styles.modalRow}>
-                  <Text style={styles.modalLabel}>Valor</Text>
+                  <Text style={[styles.modalLabel, { color: colors.muted }]}>Valor</Text>
                   <Text
                     style={[
                       styles.modalValue,
@@ -356,42 +362,43 @@ export function MovementsScreen() {
                   </Text>
                 </View>
                 <View style={styles.modalRow}>
-                  <Text style={styles.modalLabel}>Categoria</Text>
-                  <Text style={styles.modalValue}>
+                  <Text style={[styles.modalLabel, { color: colors.muted }]}>Categoria</Text>
+                  <Text style={[styles.modalValue, { color: colors.text }]}>
                     {selectedTransaction.category_name || 'Sem categoria'}
                   </Text>
                 </View>
                 <View style={styles.modalRow}>
-                  <Text style={styles.modalLabel}>Data</Text>
-                  <Text style={styles.modalValue}>
+                  <Text style={[styles.modalLabel, { color: colors.muted }]}>Data</Text>
+                  <Text style={[styles.modalValue, { color: colors.text }]}>
                     {new Date(selectedTransaction.occurred_at).toLocaleDateString('pt-BR')}
                   </Text>
                 </View>
                 <View style={styles.modalRow}>
-                  <Text style={styles.modalLabel}>Observação</Text>
-                  <Text style={styles.modalValue}>
+                  <Text style={[styles.modalLabel, { color: colors.muted }]}>Observação</Text>
+                  <Text style={[styles.modalValue, { color: colors.text }]}>
                     {selectedTransaction.note?.trim() || 'Sem observação'}
                   </Text>
                 </View>
               </View>
             ) : null}
 
-            {modalMessage ? <Text style={styles.modalHint}>{modalMessage}</Text> : null}
+            {modalMessage ? <Text style={[styles.modalHint, { color: colors.muted }]}>{modalMessage}</Text> : null}
 
             <View style={styles.modalActions}>
               <Pressable
                 style={[
                   styles.modalActionSecondary,
+                  { borderColor: colors.border },
                   deleteMutation.isPending && styles.modalActionDisabled,
                 ]}
                 onPress={handleDelete}
                 disabled={deleteMutation.isPending}
               >
-                <Text style={styles.modalActionSecondaryText}>
+                <Text style={[styles.modalActionSecondaryText, { color: colors.text }]}>
                   {deleteMutation.isPending ? 'Excluindo...' : 'Excluir'}
                 </Text>
               </Pressable>
-              <Pressable style={styles.modalActionPrimary} onPress={handleEdit}>
+              <Pressable style={[styles.modalActionPrimary, { backgroundColor: colors.primary }]} onPress={handleEdit}>
                 <Text style={styles.modalActionPrimaryText}>Editar</Text>
               </Pressable>
             </View>
@@ -423,7 +430,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(67, 56, 202, 0.12)',
   },
   backButtonSpacer: {
     width: 36,
@@ -431,7 +437,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: colors.text,
   },
   segmented: {
     flexDirection: 'row',
@@ -442,16 +447,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-  },
-  segmentActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
   segmentText: {
-    color: colors.primary,
     fontWeight: '600',
   },
   segmentTextActive: {
@@ -468,29 +466,23 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
     ...shadow.card,
   },
   stateTitle: {
-    color: colors.muted,
     fontSize: 14,
   },
   footerText: {
     marginTop: spacing.lg,
     textAlign: 'center',
-    color: 'rgba(100, 116, 139, 0.7)',
     fontSize: 12,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
     justifyContent: 'flex-end',
     padding: spacing.lg,
   },
   modalCard: {
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.md,
@@ -504,7 +496,6 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   modalContent: {
     gap: spacing.sm,
@@ -514,18 +505,15 @@ const styles = StyleSheet.create({
   },
   modalLabel: {
     fontSize: 12,
-    color: colors.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   modalValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.text,
   },
   modalHint: {
     fontSize: 12,
-    color: colors.muted,
   },
   modalActions: {
     flexDirection: 'row',
@@ -536,7 +524,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
-    backgroundColor: colors.primary,
   },
   modalActionPrimaryText: {
     color: '#fff',
@@ -547,10 +534,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.4)',
   },
   modalActionSecondaryText: {
-    color: colors.text,
     fontWeight: '600',
   },
   modalActionDisabled: {

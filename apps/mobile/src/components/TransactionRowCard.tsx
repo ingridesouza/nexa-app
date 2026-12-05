@@ -2,8 +2,9 @@ import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 import { Card } from './Card';
-import { colors, radius, spacing } from '../theme/tokens';
 
 type TransactionRowCardProps = {
   title: string;
@@ -16,13 +17,10 @@ type TransactionRowCardProps = {
   onPress?: () => void;
 };
 
-const incomeColor = '#14b8a6';
-const expenseColor = '#7c3aed';
-
 const toRgba = (hex: string, opacity: number) => {
   const sanitized = hex.replace('#', '');
   if (sanitized.length !== 6) {
-    return `rgba(67, 56, 202, ${opacity})`;
+    return `rgba(15, 118, 110, ${opacity})`;
   }
   const r = Number.parseInt(sanitized.slice(0, 2), 16);
   const g = Number.parseInt(sanitized.slice(2, 4), 16);
@@ -40,37 +38,39 @@ export function TransactionRowCard({
   isLoading = false,
   onPress,
 }: TransactionRowCardProps) {
+  const colors = useColors();
+
   if (isLoading) {
     return (
-      <Card style={styles.card}>
+      <Card style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
         <View style={styles.skeletonRow}>
-          <View style={styles.skeletonIcon} />
+          <View style={[styles.skeletonIcon, { backgroundColor: colors.border }]} />
           <View style={styles.skeletonTextGroup}>
-            <View style={styles.skeletonTitle} />
-            <View style={styles.skeletonSubtitle} />
+            <View style={[styles.skeletonTitle, { backgroundColor: colors.border }]} />
+            <View style={[styles.skeletonSubtitle, { backgroundColor: colors.border }]} />
           </View>
         </View>
-        <View style={styles.skeletonAmount} />
+        <View style={[styles.skeletonAmount, { backgroundColor: colors.border }]} />
       </Card>
     );
   }
 
-  const resolvedAccent = accentColor ?? (kind === 'INCOME' ? incomeColor : expenseColor);
-  const amountColor = kind === 'INCOME' ? incomeColor : expenseColor;
+  const resolvedAccent = accentColor ?? (kind === 'INCOME' ? colors.income : colors.expense);
+  const amountColor = kind === 'INCOME' ? colors.income : colors.expense;
 
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
       {({ pressed }) => (
-        <Card style={[styles.card, pressed && styles.cardPressed]}>
+        <Card style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.border }, pressed && styles.cardPressed]}>
           <View style={styles.content}>
             <View style={[styles.iconWrapper, { backgroundColor: toRgba(resolvedAccent, 0.16) }]}>
               <MaterialIcons name={iconName} size={18} color={resolvedAccent} />
             </View>
             <View style={styles.texts}>
-              <Text style={styles.title} numberOfLines={1}>
+              <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
                 {title}
               </Text>
-              <Text style={styles.subtitle}>{categoryLabel}</Text>
+              <Text style={[styles.subtitle, { color: colors.muted }]}>{categoryLabel}</Text>
             </View>
           </View>
           <Text style={[styles.amount, { color: amountColor }]}>{amountLabel}</Text>
@@ -87,8 +87,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.12)',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     shadowOpacity: 0.04,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -119,13 +117,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.text,
   },
   subtitle: {
     fontSize: 11,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: 'rgba(100, 116, 139, 0.7)',
   },
   amount: {
     fontSize: 15,
@@ -141,7 +137,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.border,
   },
   skeletonTextGroup: {
     flex: 1,
@@ -151,18 +146,15 @@ const styles = StyleSheet.create({
     width: '60%',
     height: 12,
     borderRadius: 6,
-    backgroundColor: colors.border,
   },
   skeletonSubtitle: {
     width: '35%',
     height: 10,
     borderRadius: 6,
-    backgroundColor: colors.border,
   },
   skeletonAmount: {
     width: 70,
     height: 12,
     borderRadius: 6,
-    backgroundColor: colors.border,
   },
 });

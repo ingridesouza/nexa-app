@@ -13,7 +13,8 @@ import {
 import { Card } from '../components/Card';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
-import { colors, radius, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 
 type Slide = {
   key: string;
@@ -29,21 +30,21 @@ const slides: Slide[] = [
     title: 'Aqui seu dinheiro faz sentido.',
     subtitle: 'Sem julgamento. So clareza, no seu ritmo.',
     cta: 'Continuar',
-    accent: '#6366f1',
+    accent: '#0F766E',
   },
   {
     key: 'record',
     title: 'Registre em segundos.',
     subtitle: 'Entrada ou gasto. Voce ajusta depois, se quiser.',
     cta: 'Continuar',
-    accent: '#38bdf8',
+    accent: '#14B8A6',
   },
   {
     key: 'decision',
     title: 'Decida com confianca.',
     subtitle: "Pergunte 'posso gastar?' e veja uma resposta simples.",
     cta: 'Comecar',
-    accent: '#a855f7',
+    accent: '#1E3A8A',
   },
 ];
 
@@ -53,6 +54,7 @@ type OnboardingScreenProps = {
 };
 
 export function OnboardingScreen({ onFinish, onLogin }: OnboardingScreenProps) {
+  const colors = useColors();
   const { width } = useWindowDimensions();
   const listRef = useRef<FlatList<Slide>>(null);
   const [index, setIndex] = useState(0);
@@ -78,24 +80,24 @@ export function OnboardingScreen({ onFinish, onLogin }: OnboardingScreenProps) {
       ({ item }: { item: Slide }) => (
         <View style={[styles.slide, { width }]}>
           <Card style={styles.glassCard}>
-            <View style={styles.illustration}>
+            <View style={[styles.illustration, { backgroundColor: colors.backgroundTop }]}>
               <View style={[styles.illustrationBase, { backgroundColor: item.accent }]} />
               <View style={[styles.illustrationRing, { borderColor: item.accent }]} />
-              <View style={styles.illustrationDot} />
+              <View style={[styles.illustrationDot, { backgroundColor: colors.primaryDark }]} />
             </View>
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.subtitle}>{item.subtitle}</Text>
+            <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
+            <Text style={[styles.subtitle, { color: colors.muted }]}>{item.subtitle}</Text>
           </Card>
         </View>
       ),
-    [width],
+    [width, colors],
   );
 
   return (
     <Screen contentStyle={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.brand}>Nexa</Text>
-        <Text style={styles.tagline}>Clareza tranquila para o seu mes.</Text>
+        <Text style={[styles.brand, { color: colors.text }]}>Nexa</Text>
+        <Text style={[styles.tagline, { color: colors.muted }]}>Clareza tranquila para o seu mes.</Text>
       </View>
 
       <FlatList
@@ -119,7 +121,11 @@ export function OnboardingScreen({ onFinish, onLogin }: OnboardingScreenProps) {
           {slides.map((slide, slideIndex) => (
             <View
               key={slide.key}
-              style={[styles.dot, slideIndex === index && styles.dotActive]}
+              style={[
+                styles.dot,
+                { backgroundColor: colors.border },
+                slideIndex === index && [styles.dotActive, { backgroundColor: colors.primary }],
+              ]}
             />
           ))}
         </View>
@@ -128,7 +134,7 @@ export function OnboardingScreen({ onFinish, onLogin }: OnboardingScreenProps) {
 
         {isLast ? (
           <Pressable style={styles.secondary} onPress={onLogin}>
-            <Text style={styles.secondaryText}>Ja tenho conta</Text>
+            <Text style={[styles.secondaryText, { color: colors.primary }]}>Ja tenho conta</Text>
           </Pressable>
         ) : null}
       </View>
@@ -150,24 +156,18 @@ const styles = StyleSheet.create({
   brand: {
     fontSize: 22,
     fontWeight: '700',
-    color: colors.text,
   },
-  tagline: {
-    color: colors.muted,
-  },
+  tagline: {},
   slide: {
     paddingHorizontal: spacing.lg,
     justifyContent: 'center',
   },
   glassCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.72)',
-    borderColor: 'rgba(255, 255, 255, 0.6)',
     gap: spacing.md,
   },
   illustration: {
     height: 140,
     borderRadius: radius.xl,
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -191,18 +191,15 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.primaryDark,
     top: 24,
     right: 28,
   },
   title: {
     fontSize: 26,
     fontWeight: '700',
-    color: colors.text,
   },
   subtitle: {
     fontSize: 16,
-    color: colors.muted,
   },
   footer: {
     paddingHorizontal: spacing.lg,
@@ -217,17 +214,14 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.border,
   },
   dotActive: {
     width: 18,
-    backgroundColor: colors.primary,
   },
   secondary: {
     alignItems: 'center',
   },
   secondaryText: {
-    color: colors.primary,
     fontWeight: '600',
   },
 });

@@ -2,7 +2,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 
 type CategoryChipProps = {
   label: string;
@@ -19,20 +20,30 @@ export function CategoryChip({
   isSelected = false,
   onPress,
 }: CategoryChipProps) {
+  const colors = useColors();
+
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.chip,
-        isSelected && styles.chipSelected,
+        { backgroundColor: colors.cardBackground, borderColor: colors.border },
+        isSelected && [styles.chipSelected, { borderColor: colors.primary, backgroundColor: `${colors.primary}12` }],
         pressed && styles.chipPressed,
       ]}
     >
       <View style={[styles.iconWrapper, { backgroundColor: `${color}22` }]}>
         <MaterialIcons name={iconName} size={14} color={color} />
       </View>
-      <Text style={[styles.label, isSelected && styles.labelSelected]} numberOfLines={1}>
+      <Text
+        style={[
+          styles.label,
+          { color: colors.text },
+          isSelected && { color: colors.primary },
+        ]}
+        numberOfLines={1}
+      >
         {label}
       </Text>
     </Pressable>
@@ -48,13 +59,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
   },
-  chipSelected: {
-    borderColor: colors.primary,
-    backgroundColor: 'rgba(67, 56, 202, 0.08)',
-  },
+  chipSelected: {},
   chipPressed: {
     transform: [{ scale: 0.98 }],
   },
@@ -68,10 +74,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text,
     maxWidth: 120,
-  },
-  labelSelected: {
-    color: colors.primary,
   },
 });

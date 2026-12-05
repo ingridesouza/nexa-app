@@ -1,18 +1,18 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 
-import { colors, radius, spacing } from '../theme/tokens';
-
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 
 type PrimaryButtonProps = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
-  containerStyle?: ViewStyle;
-  buttonStyle?: ViewStyle;
-  textStyle?: TextStyle;
+  containerStyle?: StyleProp<ViewStyle>;
+  buttonStyle?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
   gradientColors?: string[];
   pressScale?: number;
   rightIcon?: React.ReactNode;
@@ -30,6 +30,8 @@ export function PrimaryButton({
   pressScale = 1,
   rightIcon,
 }: PrimaryButtonProps) {
+  const colors = useColors();
+
   return (
     <Pressable
       onPress={onPress}
@@ -42,7 +44,10 @@ export function PrimaryButton({
         pressed && pressScale !== 1 && !disabled ? { transform: [{ scale: pressScale }] } : null,
       ]}
     >
-      <LinearGradient colors={gradientColors ?? [colors.primary, colors.accent]} style={[styles.button, buttonStyle]}>
+      <LinearGradient
+        colors={gradientColors ?? [colors.primary, colors.primaryLight]}
+        style={[styles.button, buttonStyle]}
+      >
         <View style={styles.content}>
           <Text style={[styles.text, textStyle]}>{label}</Text>
           {rightIcon ? <View style={styles.icon}>{rightIcon}</View> : null}

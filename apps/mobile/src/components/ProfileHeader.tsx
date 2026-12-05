@@ -1,7 +1,8 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { spacing } from '../theme/tokens';
 
 type ProfileHeaderProps = {
   name: string;
@@ -23,22 +24,32 @@ const getInitials = (value: string) => {
 };
 
 export function ProfileHeader({ name, subtitle = 'Seu perfil', avatarUrl, fallbackText }: ProfileHeaderProps) {
+  const colors = useColors();
   const initials = getInitials(name || fallbackText || '');
 
   return (
     <View style={styles.container}>
-      <View style={styles.avatarWrap} accessibilityLabel="Avatar do perfil">
+      <View
+        style={[
+          styles.avatarWrap,
+          {
+            backgroundColor: `${colors.primary}20`,
+            borderColor: `${colors.primary}35`,
+          },
+        ]}
+        accessibilityLabel="Avatar do perfil"
+      >
         {avatarUrl ? (
           <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
         ) : (
-          <Text style={styles.avatarInitials}>{initials}</Text>
+          <Text style={[styles.avatarInitials, { color: colors.primary }]}>{initials}</Text>
         )}
       </View>
       <View style={styles.titleBlock}>
-        <Text style={styles.subtitle} numberOfLines={1} ellipsizeMode="tail">
+        <Text style={[styles.subtitle, { color: colors.muted }]} numberOfLines={1} ellipsizeMode="tail">
           {subtitle}
         </Text>
-        <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
+        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">
           {name}
         </Text>
       </View>
@@ -57,12 +68,10 @@ const styles = StyleSheet.create({
     width: 70,
     height: 70,
     borderRadius: 35,
-    backgroundColor: 'rgba(99, 102, 241, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.22)',
   },
   avatarImage: {
     width: '100%',
@@ -71,7 +80,6 @@ const styles = StyleSheet.create({
   avatarInitials: {
     fontSize: 22,
     fontWeight: '700',
-    color: colors.primaryDark,
   },
   titleBlock: {
     flex: 1,
@@ -82,11 +90,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-    color: colors.muted,
   },
   name: {
     fontSize: 20,
     fontWeight: '700',
-    color: colors.text,
   },
 });

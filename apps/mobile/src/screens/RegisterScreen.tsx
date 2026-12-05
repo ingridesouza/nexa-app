@@ -6,7 +6,8 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { SectionHeader } from '../components/SectionHeader';
 import { useAuth } from '../contexts/AuthContext';
-import { colors, radius, spacing } from '../theme/tokens';
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 
 const MAX_NAME = 80;
 
@@ -19,6 +20,7 @@ type FieldErrors = {
 
 export function RegisterScreen({ navigation }: { navigation: any }) {
   const { signUp } = useAuth();
+  const colors = useColors();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -84,9 +86,9 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
         subtitle="Comece seu mes com mais tranquilidade."
       />
       <Card style={styles.card}>
-        <Text style={styles.label}>Seu nome</Text>
+        <Text style={[styles.label, { color: colors.muted }]}>Seu nome</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
           placeholder="Seu nome"
           placeholderTextColor={colors.muted}
           autoCapitalize="words"
@@ -96,10 +98,10 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
             clearFieldError('firstName');
           }}
         />
-        {fieldErrors.firstName ? <Text style={styles.fieldError}>{fieldErrors.firstName}</Text> : null}
-        <Text style={styles.label}>Seu sobrenome</Text>
+        {fieldErrors.firstName ? <Text style={[styles.fieldError, { color: colors.danger }]}>{fieldErrors.firstName}</Text> : null}
+        <Text style={[styles.label, { color: colors.muted }]}>Seu sobrenome</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
           placeholder="Seu sobrenome"
           placeholderTextColor={colors.muted}
           autoCapitalize="words"
@@ -109,10 +111,10 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
             clearFieldError('lastName');
           }}
         />
-        {fieldErrors.lastName ? <Text style={styles.fieldError}>{fieldErrors.lastName}</Text> : null}
-        <Text style={styles.label}>Seu e-mail</Text>
+        {fieldErrors.lastName ? <Text style={[styles.fieldError, { color: colors.danger }]}>{fieldErrors.lastName}</Text> : null}
+        <Text style={[styles.label, { color: colors.muted }]}>Seu e-mail</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
           placeholder="voce@email.com"
           placeholderTextColor={colors.muted}
           autoCapitalize="none"
@@ -124,10 +126,10 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
             clearFieldError('email');
           }}
         />
-        {fieldErrors.email ? <Text style={styles.fieldError}>{fieldErrors.email}</Text> : null}
-        <Text style={styles.label}>Sua senha</Text>
+        {fieldErrors.email ? <Text style={[styles.fieldError, { color: colors.danger }]}>{fieldErrors.email}</Text> : null}
+        <Text style={[styles.label, { color: colors.muted }]}>Sua senha</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
           placeholder="Crie uma senha segura"
           placeholderTextColor={colors.muted}
           secureTextEntry
@@ -137,16 +139,16 @@ export function RegisterScreen({ navigation }: { navigation: any }) {
             clearFieldError('password');
           }}
         />
-        {fieldErrors.password ? <Text style={styles.fieldError}>{fieldErrors.password}</Text> : null}
+        {fieldErrors.password ? <Text style={[styles.fieldError, { color: colors.danger }]}>{fieldErrors.password}</Text> : null}
       </Card>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
       <PrimaryButton
         label={isSubmitting ? 'Criando...' : 'Criar conta'}
         onPress={handleRegister}
         disabled={isSubmitting}
       />
       <Pressable style={styles.link} onPress={() => navigation.navigate('Login')}>
-        <Text style={styles.linkText}>Voltar para entrar</Text>
+        <Text style={[styles.linkText, { color: colors.primary }]}>Voltar para entrar</Text>
       </Pressable>
     </Screen>
   );
@@ -160,32 +162,24 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   label: {
-    color: colors.muted,
     fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.md,
     fontSize: 16,
-    color: colors.text,
-    backgroundColor: '#f8fafc',
   },
-  error: {
-    color: colors.danger,
-  },
+  error: {},
   fieldError: {
-    color: colors.danger,
     fontSize: 12,
   },
   link: {
     alignItems: 'center',
   },
   linkText: {
-    color: colors.primary,
     fontWeight: '600',
   },
 });

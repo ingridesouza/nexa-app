@@ -2,8 +2,9 @@ import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useColors } from '../contexts/ThemeContext';
+import { radius, spacing } from '../theme/tokens';
 import { Card } from './Card';
-import { colors, radius, spacing } from '../theme/tokens';
 
 type BudgetCategoryCardProps = {
   name: string;
@@ -33,15 +34,17 @@ export function BudgetCategoryCard({
   isLoading = false,
   onPress,
 }: BudgetCategoryCardProps) {
+  const colors = useColors();
+
   if (isLoading) {
     return (
-      <Card style={styles.card}>
+      <Card style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.skeletonHeader}>
-          <View style={styles.skeletonIcon} />
-          <View style={styles.skeletonTitle} />
+          <View style={[styles.skeletonIcon, { backgroundColor: colors.border }]} />
+          <View style={[styles.skeletonTitle, { backgroundColor: colors.border }]} />
         </View>
-        <View style={styles.skeletonBar} />
-        <View style={styles.skeletonLine} />
+        <View style={[styles.skeletonBar, { backgroundColor: colors.border }]} />
+        <View style={[styles.skeletonLine, { backgroundColor: colors.border }]} />
       </Card>
     );
   }
@@ -55,21 +58,25 @@ export function BudgetCategoryCard({
           <MaterialIcons name={iconName} size={18} color={accentColor} />
         </View>
         <View style={styles.headerText}>
-          <Text style={styles.title}>{name}</Text>
+          <Text style={[styles.title, { color: colors.text }]}>{name}</Text>
           <Text style={[styles.percent, { color: accentColor }]}>{clampedPercent}% usado</Text>
         </View>
       </View>
-      <View style={styles.progressTrack}>
+      <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
         <View style={[styles.progressFill, { width: progressWidth, backgroundColor: accentColor }]} />
       </View>
-      <Text style={styles.amount}>
+      <Text style={[styles.amount, { color: colors.muted }]}>
         {spentLabel} / {limitLabel}
       </Text>
     </>
   );
 
   if (!onPress) {
-    return <Card style={styles.card}>{content}</Card>;
+    return (
+      <Card style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        {content}
+      </Card>
+    );
   }
 
   return (
@@ -79,7 +86,15 @@ export function BudgetCategoryCard({
       accessibilityLabel={`Editar limite de ${name}`}
     >
       {({ pressed }) => (
-        <Card style={[styles.card, pressed && styles.cardPressed]}>{content}</Card>
+        <Card
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+            pressed && styles.cardPressed,
+          ]}
+        >
+          {content}
+        </Card>
       )}
     </Pressable>
   );
@@ -88,10 +103,8 @@ export function BudgetCategoryCard({
 const styles = StyleSheet.create({
   card: {
     gap: spacing.sm,
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   cardPressed: {
     transform: [{ scale: 0.98 }],
@@ -115,7 +128,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
   },
   percent: {
     fontSize: 12,
@@ -124,7 +136,6 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(148, 163, 184, 0.18)',
     overflow: 'hidden',
   },
   progressFill: {
@@ -132,7 +143,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   amount: {
-    color: colors.muted,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -145,23 +155,19 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: colors.border,
   },
   skeletonTitle: {
     height: 12,
     width: '40%',
     borderRadius: 6,
-    backgroundColor: colors.border,
   },
   skeletonBar: {
     height: 8,
     borderRadius: 999,
-    backgroundColor: colors.border,
   },
   skeletonLine: {
     height: 12,
     width: '55%',
     borderRadius: 6,
-    backgroundColor: colors.border,
   },
 });

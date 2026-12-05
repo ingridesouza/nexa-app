@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useColors } from '../contexts/ThemeContext';
 import { radius, shadow, spacing } from '../theme/tokens';
 
 type BudgetGradientCardProps = {
@@ -25,13 +26,14 @@ export function BudgetGradientCard({
   limitLabel,
   isLoading = false,
 }: BudgetGradientCardProps) {
+  const colors = useColors();
   const clampedPercent = clampPercent(percentUsed);
   const progress = clampedPercent / 100;
   const progressWidth = `${(isLoading ? 0.35 : progress) * 100}%`;
 
   return (
     <LinearGradient
-      colors={['#3713ec', '#7c62f5']}
+      colors={[colors.primary, colors.primaryLight]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.card}
