@@ -10,6 +10,36 @@ class CategoryKind(models.TextChoices):
     EXPENSE = "EXPENSE", "Saida"
 
 
+class AccountRole(models.TextChoices):
+    PF = "PF", "Pessoa fisica"
+    PJ = "PJ", "Pessoa juridica"
+
+
+class AccountType(models.TextChoices):
+    CHECKING = "CHECKING", "Conta corrente"
+    CREDIT_CARD = "CREDIT_CARD", "Cartao de credito"
+    RESERVE = "RESERVE", "Reserva"
+
+
+class Account(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="accounts",
+    )
+    name = models.CharField(max_length=60)
+    institution = models.CharField(max_length=60)
+    role = models.CharField(max_length=2, choices=AccountRole.choices)
+    type = models.CharField(max_length=20, choices=AccountType.choices)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.institution})"
+
+
 class Category(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
@@ -30,11 +60,24 @@ class Category(models.Model):
         return self.name
 
 
+class TransactionNature(models.TextChoices):
+    NORMAL = "NORMAL", "Normal"
+    TRANSFER = "TRANSFER", "Transferencia"
+    BILL_PAYMENT = "BILL_PAYMENT", "Pagamento de fatura"
+
+
 class Transaction(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
+        related_name="transactions",
+    )
+    account = models.ForeignKey(
+        Account,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
         related_name="transactions",
     )
     kind = models.CharField(max_length=10, choices=CategoryKind.choices)
@@ -48,6 +91,31 @@ class Transaction(models.Model):
     )
     occurred_at = models.DateTimeField(default=timezone.now)
     note = models.CharField(max_length=255, blank=True)
+
+    # Importacao (fase 1)
+    import_batch = models.ForeignKey(
+        "imports.Import",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="transactions",
+    )
+    original_description = models.CharField(max_length=255, blank=True)
+    external_id = models.CharField(max_length=120, blank=True)
+    dedup_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    nature = models.CharField(
+        max_length=20,
+        choices=TransactionNature.choices,
+        default=TransactionNature.NORMAL,
+    )
+    transfer_pair = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

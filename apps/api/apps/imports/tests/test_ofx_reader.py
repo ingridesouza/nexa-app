@@ -1,0 +1,77 @@
+from decimal import Decimal
+
+from apps.imports.readers.ofx_reader import OFXReader
+
+SAMPLE_OFX = """OFXHEADER:100
+DATA:OFXSGML
+VERSION:102
+SECURITY:NONE
+ENCODING:USASCII
+CHARSET:1252
+COMPRESSION:NONE
+OLDFILEUID:NONE
+NEWFILEUID:NONE
+
+<OFX>
+<SIGNONMSGSRSV1>
+<SONRS>
+<STATUS>
+<CODE>0
+<SEVERITY>INFO
+</STATUS>
+<DTSERVER>20261127120000
+<LANGUAGE>POR
+</SONRS>
+</SIGNONMSGSRSV1>
+<BANKMSGSRSV1>
+<STMTTRNRS>
+<TRNUID>1
+<STATUS>
+<CODE>0
+<SEVERITY>INFO
+</STATUS>
+<STMTRS>
+<CURDEF>BRL
+<BANKACCTFROM>
+<BANKID>0001
+<ACCTID>12345-6
+<ACCTTYPE>CHECKING
+</BANKACCTFROM>
+<BANKTRANLIST>
+<DTSTART>20261101000000
+<DTEND>20261130000000
+<STMTTRN>
+<TRNTYPE>DEBIT
+<DTPOSTED>20261102120000
+<TRNAMT>-120.50
+<FITID>abc123
+<MEMO>Mercado Bom Preco
+</STMTTRN>
+<STMTTRN>
+<TRNTYPE>CREDIT
+<DTPOSTED>20261105120000
+<TRNAMT>3000.00
+<FITID>abc124
+<MEMO>Salario
+</STMTTRN>
+</BANKTRANLIST>
+<LEDGERBAL>
+<BALAMT>2879.50
+<DTASOF>20261130120000
+</LEDGERBAL>
+</STMTRS>
+</STMTTRNRS>
+</BANKMSGSRSV1>
+</OFX>
+"""
+
+
+def test_reads_basic_ofx():
+    result = OFXReader().read(SAMPLE_OFX.encode("utf-8"))
+
+    assert len(result.transactions) == 2
+    first = result.transactions[0]
+    assert first.amount == Decimal("-120.50")
+    assert first.description == "Mercado Bom Preco"
+    assert first.external_id == "abc123"
+    assert result.closing_balance == Decimal("2879.50")
