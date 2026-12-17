@@ -2,6 +2,10 @@
 .env
 apps/mobile/.env
 
+# Real bank statements (personal data) - never commit, used only as local
+# reference to build the statement parser. See spec section 15.
+docs/extratos/
+
 # Claude Code
 .claude/
 

@@ -55,3 +55,19 @@
   Arquivos `.mo` sao compilados no build da imagem Docker (`compilemessages`),
   nunca versionados. Essa e a fundacao; a traducao completa da API e do agente
   e trabalho da fase 5 (secao 13 do spec).
+
+## Fase 1 - Importacao (em andamento)
+
+- **Decisao de 05/12/2026**: o leitor de PDF usa so parsing deterministico de
+  texto por enquanto (Nubank extrato, Nubank fatura, Itau extrato - formatos
+  reais inspecionados). O fallback por IA/vision (secao 3.2 do spec: "as
+  paginas viram imagem e a IA le a imagem em saida estruturada") fica anotado
+  para depois - a autora ainda nao tem a API da Anthropic paga. A interface de
+  leitor (`Reader` em `apps/imports`) deve ficar pronta para receber esse
+  fallback sem precisar refatorar o pipeline: quando implementado, entra sem
+  ferramentas, saida validada contra schema fixo, CPF/conta redigidos antes
+  do envio, e so dispara quando o parser deterministico falhar ou o total
+  nao bater com o saldo do extrato (mesma conferencia de saldo que ja se
+  aplica ao caminho deterministico).
+- **Web/PWA**: o token em cookie HttpOnly (troca do expo-secure-store na
+  web, pendente da fase 0) continua em aberto - nao foi feito ainda.
