@@ -45,6 +45,7 @@ class Import(models.Model):
     review_count = models.PositiveIntegerField(default=0)
 
     error_code = models.CharField(max_length=60, blank=True)
+    error_message = models.TextField(blank=True)
     needs_review = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
