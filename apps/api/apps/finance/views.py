@@ -8,8 +8,10 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Budget, Category, CategoryKind, Transaction
+from .models import Account, Budget, Category, CategoryKind, Transaction
 from .serializers import (
+    AccountCreateUpdateSerializer,
+    AccountSerializer,
     BudgetSerializer,
     BudgetUpsertSerializer,
     CategoryCreateSerializer,
@@ -21,10 +23,12 @@ from .serializers import (
 from .services import (
     InvalidCategory,
     InvalidMonth,
+    create_account,
     create_category,
     create_transaction,
     get_budget_progress,
     get_month_summary,
+    list_accounts,
     list_budgets,
     list_categories,
     list_transactions,
@@ -57,6 +61,36 @@ def parse_month_param(value: str | None):
         return normalize_month(value)
     except InvalidMonth as exc:
         raise ValidationError({"month": _("Mes invalido. Use AAAA-MM.")}) from exc
+
+
+class AccountListCreateView(APIView):
+    def get(self, request):
+        accounts = list_accounts(request.user)
+        return Response(AccountSerializer(accounts, many=True).data)
+
+    def post(self, request):
+        serializer = AccountCreateUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        account = create_account(request.user, serializer.validated_data)
+        return Response(AccountSerializer(account).data, status=status.HTTP_201_CREATED)
+
+
+class AccountDetailView(generics.RetrieveUpdateDestroyAPIView):
+    def get_queryset(self):
+        return Account.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method in ("PATCH", "PUT"):
+            return AccountCreateUpdateSerializer
+        return AccountSerializer
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(AccountSerializer(serializer.instance).data)
 
 
 class CategoryListCreateView(APIView):

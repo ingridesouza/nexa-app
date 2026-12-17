@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.db.models import Q, Sum
 from django.utils import timezone
 
-from .models import Budget, Category, CategoryKind, Transaction
+from .models import Account, Budget, Category, CategoryKind, Transaction
 
 
 class InvalidCategory(Exception):
@@ -13,6 +13,14 @@ class InvalidCategory(Exception):
 
 class InvalidMonth(Exception):
     pass
+
+
+def list_accounts(user):
+    return Account.objects.filter(user=user).order_by("-is_active", "name")
+
+
+def create_account(user, payload: dict) -> Account:
+    return Account.objects.create(user=user, **payload)
 
 
 def normalize_month(value: str | date | None) -> date:

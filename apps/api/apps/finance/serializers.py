@@ -2,7 +2,49 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
-from .models import Budget, Category, CategoryKind, Transaction
+from .models import (
+    Account,
+    AccountRole,
+    AccountType,
+    Budget,
+    Category,
+    CategoryKind,
+    Transaction,
+)
+
+
+class AccountSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Account
+        fields = (
+            "id",
+            "name",
+            "institution",
+            "role",
+            "type",
+            "is_active",
+            "created_at",
+            "updated_at",
+        )
+
+
+class AccountCreateUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Account
+        fields = ("name", "institution", "role", "type", "is_active")
+        extra_kwargs = {"is_active": {"required": False}}
+
+    def validate_role(self, value):
+        if value not in AccountRole.values:
+            raise serializers.ValidationError(
+                _("Tipo de titular invalido. Use PF ou PJ.")
+            )
+        return value
+
+    def validate_type(self, value):
+        if value not in AccountType.values:
+            raise serializers.ValidationError(_("Tipo de conta invalido."))
+        return value
 
 
 class CategorySerializer(serializers.ModelSerializer):
