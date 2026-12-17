@@ -1,11 +1,26 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { api, setAuthToken } from '../services/api';
+import { api, setAuthToken, setCsrfToken } from '../services/api';
 import { fetchMe } from '../services/user';
 import { clearTokens, getStoredTokens, storeTokens } from '../storage/token';
 import type { User } from '../types/user';
 
+const isWeb = Platform.OS === 'web';
+
+async function refreshCsrfToken() {
+  if (!isWeb) {
+    return;
+  }
+  try {
+    const response = await api.get('/api/v1/auth/csrf');
+    setCsrfToken((response.data as { csrfToken: string }).csrfToken);
+  } catch {
+    // No network yet, or backend unreachable - the first mutating
+    // request will surface this more usefully than a silent startup call.
+  }
+}
 
 type AuthContextValue = {
   user: User | null;
@@ -26,6 +41,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const restoreSession = useCallback(async () => {
     setIsRestoring(true);
     try {
+      if (isWeb) {
+        // There is no local token to restore - a session, if any, lives
+        // entirely in the HttpOnly cookie the backend set, invisible to
+        // this code. Whether it is still valid is discovered by meQuery
+        // below (enabled unconditionally on web).
+        await refreshCsrfToken();
+        return;
+      }
       const stored = await getStoredTokens();
       if (stored.accessToken) {
         setAccessToken(stored.accessToken);
@@ -45,7 +68,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const meQuery = useQuery({
     queryKey: ['me'],
     queryFn: () => fetchMe(),
-    enabled: Boolean(accessToken),
+    // Web has no local token to gate on - the cookie, if any, is already
+    // attached by the browser, so this is how a prior session is found.
+    enabled: isWeb || Boolean(accessToken),
     retry: false,
   });
 
@@ -69,7 +94,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await api.post('/api/v1/auth/login', { email, password });
       const { access, refresh } = response.data as { access: string; refresh: string };
       await storeTokens(access, refresh);
-      setAccessToken(access);
+      // On web the real tokens live only in the HttpOnly cookies the
+      // response just set; this is just a truthy local flag, never sent
+      // anywhere (setAuthToken no-ops on web).
+      setAccessToken(isWeb ? 'web-session' : access);
       setAuthToken(access);
       await queryClient.invalidateQueries({ queryKey: ['me'] });
     },
@@ -89,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user?: User;
       };
       await storeTokens(access, refresh);
-      setAccessToken(access);
+      setAccessToken(isWeb ? 'web-session' : access);
       setAuthToken(access);
       if (createdUser) {
         setUser(createdUser);
@@ -105,10 +133,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAccessToken(null);
     setAuthToken(null);
     await clearTokens();
+    if (isWeb) {
+      // JS cannot delete an HttpOnly cookie itself - only the backend
+      // response that set it can clear it.
+      try {
+        await api.post('/api/v1/auth/logout');
+      } catch {
+        // Already logged out locally either way; an unreachable backend
+        // should not block the user from leaving the session.
+      }
+    }
     queryClient.removeQueries({ queryKey: ['me'] });
   }, [queryClient]);
 
-  const isLoading = isRestoring || (Boolean(accessToken) && meQuery.isLoading);
+  const isLoading = isRestoring || ((isWeb || Boolean(accessToken)) && meQuery.isLoading);
 
   const value = useMemo(
     () => ({

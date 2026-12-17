@@ -24,7 +24,16 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Nexa",
+      "shortName": "Nexa",
+      "lang": "pt-BR",
+      "description": "Organize suas financas com calma.",
+      "themeColor": "#1A365D",
+      "backgroundColor": "#F8F9FA",
+      "display": "standalone",
+      "orientation": "portrait",
+      "startUrl": "/"
     },
     "plugins": [
       "expo-secure-store",
