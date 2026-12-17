@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.finance",
     "apps.decision",
     "apps.education",
+    "apps.imports",
 ]
 
 
@@ -140,7 +141,7 @@ AUTH_USER_MODEL = "users.User"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "apps.users.authentication.CookieJWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -153,6 +154,20 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
 }
+
+
+# Web has no equivalent of expo-secure-store, so the app stores nothing
+# itself there: the API also sets the JWTs as HttpOnly cookies (in
+# addition to the existing response body, which native keeps using via
+# SecureStore). A request authenticates via the Authorization header
+# when present (native) and falls back to these cookies otherwise (web).
+# Cookie-based auth re-introduces CSRF risk that header-based auth does
+# not have, so CookieJWTAuthentication enforces the standard Django
+# double-submit CSRF check whenever it authenticates from a cookie.
+AUTH_COOKIE_ACCESS = "nexa_access"
+AUTH_COOKIE_REFRESH = "nexa_refresh"
+AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=False)
+AUTH_COOKIE_SAMESITE = env("AUTH_COOKIE_SAMESITE", default="Lax")
 
 
 SPECTACULAR_SETTINGS = {
