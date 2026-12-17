@@ -1,3 +1,15 @@
+export type AccountRole = 'PF' | 'PJ';
+export type AccountType = 'CHECKING' | 'CREDIT_CARD' | 'RESERVE';
+
+export type Account = {
+  id: string;
+  name: string;
+  institution: string;
+  role: AccountRole;
+  type: AccountType;
+  is_active: boolean;
+};
+
 export type Category = {
   id: string;
   name: string;

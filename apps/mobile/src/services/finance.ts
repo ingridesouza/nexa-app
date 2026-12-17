@@ -1,4 +1,7 @@
 import type {
+  Account,
+  AccountRole,
+  AccountType,
   Budget,
   BudgetProgress,
   Category,
@@ -7,6 +10,23 @@ import type {
   Transaction,
 } from '../types/finance';
 import { api } from './api';
+
+export async function fetchAccounts(): Promise<Account[]> {
+  const response = await api.get<Account[]>('/api/v1/accounts');
+  return response.data;
+}
+
+export type CreateAccountPayload = {
+  name: string;
+  institution: string;
+  role: AccountRole;
+  type: AccountType;
+};
+
+export async function createAccount(payload: CreateAccountPayload): Promise<Account> {
+  const response = await api.post<Account>('/api/v1/accounts', payload);
+  return response.data;
+}
 
 export async function fetchMonthSummary(): Promise<MonthSummary> {
   const response = await api.get<MonthSummary>('/api/v1/summary/month');

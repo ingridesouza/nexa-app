@@ -7,6 +7,8 @@ import { CreateTransactionFlow } from './CreateTransactionFlow';
 import { EducationArticleScreen } from '../screens/education/EducationArticleScreen';
 import { EducationTopicsScreen } from '../screens/education/EducationTopicsScreen';
 import { DecisionScreen } from '../screens/DecisionScreen';
+import { ImportReviewScreen } from '../screens/ImportReviewScreen';
+import { ImportScreen } from '../screens/ImportScreen';
 import { SetBudgetScreen } from '../screens/SetBudgetScreen';
 
 export type AppStackParamList = {
@@ -16,6 +18,8 @@ export type AppStackParamList = {
   Decision: undefined;
   EducationTopics: { trackId: 'apertado' | 'organizar' | 'futuro' };
   EducationArticle: { topicId: string };
+  Import: undefined;
+  ImportReview: { importId: string };
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -48,6 +52,16 @@ export function AppStack() {
         name="EducationArticle"
         component={EducationArticleScreen}
         options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Import"
+        component={ImportScreen}
+        options={{ title: 'Importar extrato', headerTitle: '' }}
+      />
+      <Stack.Screen
+        name="ImportReview"
+        component={ImportReviewScreen}
+        options={{ title: 'Revisar importacao', headerTitle: '' }}
       />
     </Stack.Navigator>
   );

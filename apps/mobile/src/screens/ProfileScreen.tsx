@@ -1,4 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Platform,
@@ -19,6 +21,7 @@ import { SectionCard } from '../components/SectionCard';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useMeQuery, useUpdateMeMutation } from '../hooks/useMe';
+import type { AppStackParamList } from '../navigation/AppStack';
 import { radius, shadow, spacing, withAlpha } from '../theme/tokens';
 import type { User } from '../types/user';
 import { formatPhoneNumber, normalizePhoneNumber } from '../utils/formatPhoneNumber';
@@ -76,6 +79,7 @@ const validatePhoneNumber = (value: string) => {
 };
 
 export function ProfileScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { user, signOut, isLoading } = useAuth();
   const { isDark, mode, setMode, colors } = useTheme();
   const meQuery = useMeQuery({ enabled: !isLoading, initialData: user ?? undefined });
@@ -366,6 +370,18 @@ export function ProfileScreen() {
         title="Ações"
         subtitle="Controle da sua conta."
       >
+        <Pressable
+          onPress={() => navigation.navigate('Import')}
+          accessibilityRole="button"
+          accessibilityLabel="Importar extratos"
+          style={({ pressed }) => [styles.actionRow, pressed ? styles.actionPressed : null]}
+        >
+          <View style={styles.actionLeft}>
+            <MaterialIcons name="file-upload" size={18} color={colors.primary} />
+            <Text style={[styles.actionText, { color: colors.text }]}>Importar extratos</Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+        </Pressable>
         <Pressable
           onPress={signOut}
           accessibilityRole="button"
