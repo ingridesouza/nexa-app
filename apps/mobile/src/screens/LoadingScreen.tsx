@@ -1,14 +1,16 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { BrandWriteOn } from '../components/BrandWriteOn';
 import { Screen } from '../components/Screen';
-import { useColors } from '../contexts/ThemeContext';
+import { useFontsReady } from '../contexts/FontsContext';
 
 export function LoadingScreen() {
-  const colors = useColors();
+  const fontsReady = useFontsReady();
+
   return (
     <Screen contentStyle={styles.container}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      {fontsReady ? <BrandWriteOn text="Nexa" fontSize={44} /> : null}
     </Screen>
   );
 }

@@ -1,15 +1,23 @@
 import React, { useEffect, useState } from 'react';
 
 import { useAuth } from '../contexts/AuthContext';
+import { useFontsReady } from '../contexts/FontsContext';
 import { AppStack } from './AppStack';
 import { AuthStack } from './AuthStack';
 import { OnboardingStack } from './OnboardingStack';
 import { LoadingScreen } from '../screens/LoadingScreen';
 import { getOnboardingSeen, setOnboardingSeen } from '../storage/onboarding';
 
+// Keeps the brand loader visible long enough to write "Nexa" once and be
+// read, even when the session check resolves instantly. Runs concurrently
+// with font loading and the auth/onboarding checks below, not after them.
+const MIN_LOADING_MS = 2500;
+
 export function RootNavigator() {
   const { user, isLoading } = useAuth();
+  const fontsReady = useFontsReady();
   const [hasSeenOnboarding, setHasSeenOnboardingState] = useState<boolean | null>(null);
+  const [minTimeElapsed, setMinTimeElapsed] = useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -31,7 +39,12 @@ export function RootNavigator() {
     };
   }, []);
 
-  if (isLoading || hasSeenOnboarding === null) {
+  useEffect(() => {
+    const timer = setTimeout(() => setMinTimeElapsed(true), MIN_LOADING_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (isLoading || hasSeenOnboarding === null || !minTimeElapsed || !fontsReady) {
     return <LoadingScreen />;
   }
 

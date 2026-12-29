@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { enableScreens } from 'react-native-screens';
 
 import { AuthProvider } from './src/contexts/AuthContext';
+import { FontsProvider } from './src/contexts/FontsContext';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import './src/i18n';
 import { RootNavigator } from './src/navigation/RootNavigator';
@@ -27,16 +28,18 @@ function AppContent() {
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
-          <SafeAreaProvider>
-            <NavigationContainer>
-              <AppContent />
-            </NavigationContainer>
-          </SafeAreaProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <FontsProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <SafeAreaProvider>
+              <NavigationContainer>
+                <AppContent />
+              </NavigationContainer>
+            </SafeAreaProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </FontsProvider>
   );
 }
