@@ -6,13 +6,15 @@ export type UpdateMePayload = {
   nickname?: string;
   phone_number?: string;
   country?: string;
+  state?: string;
   city?: string;
+  language?: string;
   bio?: string;
   avatar_url?: string;
   birth_date?: string | null;
   timezone?: string;
   monthly_income?: string | null;
-  financial_goal?: FinancialGoal | '';
+  financial_goals?: FinancialGoal[];
   reminder_frequency?: ReminderFrequency | '';
   complete_briefing?: boolean;
 };

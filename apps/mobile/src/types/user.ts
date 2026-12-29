@@ -9,13 +9,15 @@ export type User = {
   nickname?: string | null;
   phone_number?: string | null;
   country?: string | null;
+  state?: string | null;
   city?: string | null;
+  language?: string | null;
   bio?: string | null;
   avatar_url?: string | null;
   birth_date?: string | null;
   timezone?: string | null;
   monthly_income?: string | null;
-  financial_goal?: FinancialGoal | '' | null;
+  financial_goals?: FinancialGoal[];
   reminder_frequency?: ReminderFrequency | '' | null;
   briefing_completed_at?: string | null;
   created_at: string;

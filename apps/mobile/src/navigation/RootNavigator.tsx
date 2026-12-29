@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 import { useAuth } from '../contexts/AuthContext';
 import { useFontsReady } from '../contexts/FontsContext';
+import i18n from '../i18n';
 import { AppStack } from './AppStack';
 import { AuthStack } from './AuthStack';
 import { OnboardingStack } from './OnboardingStack';
@@ -40,6 +41,14 @@ export function RootNavigator() {
     };
   }, []);
 
+  // The saved preference wins over the device language.
+  const language = user?.language;
+  useEffect(() => {
+    if (language) {
+      void i18n.changeLanguage(language);
+    }
+  }, [language]);
+
   useEffect(() => {
     const timer = setTimeout(() => setMinTimeElapsed(true), MIN_LOADING_MS);
     return () => clearTimeout(timer);
@@ -59,7 +68,7 @@ export function RootNavigator() {
   }
 
   if (user && !user.briefing_completed_at) {
-    return <BriefingScreen onFinish={() => {}} />;
+    return <BriefingScreen />;
   }
 
   return user ? <AppStack /> : <AuthStack />;

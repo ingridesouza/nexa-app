@@ -1,146 +1,136 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BrandMark } from '../../components/BrandMark';
-import { CategoryChip } from '../../components/CategoryChip';
 import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { ProgressBar } from '../../components/ProgressBar';
 import { Screen } from '../../components/Screen';
+import { useAuth } from '../../contexts/AuthContext';
 import { useColors } from '../../contexts/ThemeContext';
-import { useUpdateMeMutation } from '../../hooks/useMe';
+import { BRIEFING_STEPS, useBriefingFlow, type BriefingFlow } from '../../hooks/useBriefingFlow';
 import { fontFamily, spacing } from '../../theme/tokens';
-import type { FinancialGoal, ReminderFrequency } from '../../types/user';
-import { formatCurrencyBRLFromCents, parseDigitsToCents } from '../../utils/formatCurrencyBRL';
+import { INCOME_HINT_BY_GOAL, SUMMARY_BY_GOAL } from './briefingOptions';
+import { FrequencyStep, GoalStep, IncomeStep, SummaryStep } from './BriefingSteps';
+import { LocationStep } from './LocationStep';
 
-type BriefingScreenProps = { onFinish: () => void };
+function getCopy(flow: BriefingFlow, firstName: string) {
+  const onlyGoal = flow.goals.length === 1 ? flow.goals[0] : null;
 
-const GOAL_OPTIONS: { value: FinancialGoal; label: string; icon: keyof typeof MaterialIcons.glyphMap }[] = [
-  { value: 'save', label: 'Guardar dinheiro', icon: 'savings' },
-  { value: 'debt', label: 'Sair das dívidas', icon: 'money-off' },
-  { value: 'organize', label: 'Organizar os gastos', icon: 'list-alt' },
-  { value: 'invest', label: 'Começar a investir', icon: 'trending-up' },
-  { value: 'other', label: 'Outro', icon: 'more-horiz' },
-];
+  switch (flow.step) {
+    case 'goal':
+      return {
+        title: firstName ? `Oi, ${firstName}! O que você quer conquistar?` : 'O que você quer conquistar?',
+        hint: 'Leva menos de um minuto. Pode escolher mais de um.',
+      };
+    case 'income':
+      return {
+        title: 'Quanto entra por mês?',
+        hint: onlyGoal ? INCOME_HINT_BY_GOAL[onlyGoal] : 'Um valor aproximado já ajuda bastante.',
+      };
+    case 'frequency':
+      return { title: 'Como quer que eu te acompanhe?', hint: 'Você escolhe o ritmo.' };
+    case 'location':
+      return { title: 'Onde você está?', hint: 'O custo de vida muda de um lugar pra outro.' };
+    case 'summary':
+      return {
+        title: firstName ? `Prontinho, ${firstName}!` : 'Prontinho!',
+        hint: onlyGoal
+          ? SUMMARY_BY_GOAL[onlyGoal]
+          : `Anotei seus ${flow.goals.length} objetivos. O primeiro passo é registrar o que entra e o que sai.`,
+      };
+  }
+}
 
-const FREQUENCY_OPTIONS: { value: ReminderFrequency; label: string; icon: keyof typeof MaterialIcons.glyphMap }[] = [
-  { value: 'daily', label: 'Todo dia', icon: 'notifications-active' },
-  { value: 'weekly', label: 'Toda semana', icon: 'view-week' },
-  { value: 'monthly', label: 'Só o resumo do mês', icon: 'calendar-today' },
-];
-
-export function BriefingScreen({ onFinish }: BriefingScreenProps) {
+export function BriefingScreen() {
   const colors = useColors();
-  const updateMutation = useUpdateMeMutation();
-  const [incomeCents, setIncomeCents] = useState(0);
-  const [goal, setGoal] = useState<FinancialGoal | null>(null);
-  const [frequency, setFrequency] = useState<ReminderFrequency | null>(null);
-  const [city, setCity] = useState('');
-  const [error, setError] = useState('');
+  const { user } = useAuth();
+  const flow = useBriefingFlow();
+  const entrance = useRef(new Animated.Value(0)).current;
 
-  const formattedIncome = formatCurrencyBRLFromCents(incomeCents);
+  useEffect(() => {
+    entrance.setValue(0);
+    Animated.timing(entrance, {
+      toValue: 1,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [flow.step, entrance]);
 
-  const handleContinue = () => {
-    if (!goal) {
-      setError('Escolha o que mais faz sentido pra você agora.');
-      return;
-    }
-    setError('');
-
-    updateMutation.mutate(
-      {
-        monthly_income: incomeCents > 0 ? (incomeCents / 100).toFixed(2) : undefined,
-        financial_goal: goal,
-        reminder_frequency: frequency ?? undefined,
-        city: city.trim() || undefined,
-        complete_briefing: true,
-      },
-      {
-        onSuccess: () => onFinish(),
-        onError: () => setError('Não consegui salvar agora. Tente de novo.'),
-      },
-    );
-  };
+  const firstName = (user?.nickname || user?.full_name || '').trim().split(' ')[0];
+  const copy = getCopy(flow, firstName);
+  const skip = {
+    goal: undefined,
+    income: flow.skipIncome,
+    frequency: flow.skipFrequency,
+    location: flow.skipLocation,
+    summary: undefined,
+  }[flow.step];
+  const canContinue =
+    (flow.step === 'goal' && flow.goals.length > 0) ||
+    (flow.step === 'income' && flow.income !== null) ||
+    (flow.step === 'location' && (flow.city.trim() !== '' || flow.countryCode !== 'br'));
 
   return (
     <Screen scroll keyboardAvoiding contentStyle={styles.screen}>
       <DismissKeyboardView>
         <View style={styles.content}>
-          <BrandMark />
-
-          <View style={styles.intro}>
-            <Text style={[styles.title, { color: colors.text }]}>Vamos te conhecer melhor.</Text>
-            <Text style={[styles.subtitle, { color: colors.muted }]}>
-              Essas respostas ajudam a personalizar o que você vê no dia a dia. Pode pular o que preferir não
-              responder agora.
-            </Text>
-          </View>
-
-          <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.muted }]}>Renda mensal (opcional)</Text>
-            <TextInput
-              style={[styles.incomeInput, { color: colors.primary, borderColor: colors.border }]}
-              keyboardType="number-pad"
-              value={formattedIncome}
-              onChangeText={(text) => setIncomeCents(parseDigitsToCents(text))}
-              accessibilityLabel="Renda mensal"
-            />
-          </View>
-
-          <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.muted }]}>Qual seu principal objetivo agora?</Text>
-            <View style={styles.chips}>
-              {GOAL_OPTIONS.map((option) => (
-                <CategoryChip
-                  key={option.value}
-                  label={option.label}
-                  iconName={option.icon}
-                  color={colors.primary}
-                  isSelected={goal === option.value}
-                  onPress={() => setGoal(option.value)}
-                />
-              ))}
+          <View style={styles.header}>
+            <View style={styles.headerRow}>
+              {flow.stepIndex > 0 ? (
+                <Pressable
+                  onPress={flow.back}
+                  accessibilityRole="button"
+                  accessibilityLabel="Voltar"
+                  hitSlop={spacing.sm}
+                  style={styles.backButton}
+                >
+                  <MaterialIcons name="arrow-back" size={24} color={colors.text} />
+                </Pressable>
+              ) : null}
+              <BrandMark />
             </View>
+            <ProgressBar progress={(flow.stepIndex + 1) / BRIEFING_STEPS.length} />
           </View>
 
-          <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.muted }]}>Com que frequência quer ser lembrado?</Text>
-            <View style={styles.chips}>
-              {FREQUENCY_OPTIONS.map((option) => (
-                <CategoryChip
-                  key={option.value}
-                  label={option.label}
-                  iconName={option.icon}
-                  color={colors.primary}
-                  isSelected={frequency === option.value}
-                  onPress={() => setFrequency(option.value)}
-                />
-              ))}
+          <Animated.View
+            style={[
+              styles.body,
+              {
+                opacity: entrance,
+                transform: [{ translateX: entrance.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
+              },
+            ]}
+          >
+            <View style={styles.intro}>
+              <Text style={[styles.title, { color: colors.text }]}>{copy.title}</Text>
+              <Text style={[styles.hint, { color: colors.muted }]}>{copy.hint}</Text>
             </View>
-          </View>
 
-          <View style={styles.section}>
-            <Text style={[styles.label, { color: colors.muted }]}>Em que cidade você mora? (opcional)</Text>
-            <TextInput
-              style={[styles.cityInput, { color: colors.text, borderColor: colors.border }]}
-              placeholder="Sua cidade"
-              placeholderTextColor={colors.muted}
-              value={city}
-              onChangeText={setCity}
-              accessibilityLabel="Cidade"
-            />
-          </View>
-
-          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+            {flow.step === 'goal' ? <GoalStep flow={flow} /> : null}
+            {flow.step === 'income' ? <IncomeStep flow={flow} /> : null}
+            {flow.step === 'frequency' ? <FrequencyStep flow={flow} /> : null}
+            {flow.step === 'location' ? <LocationStep flow={flow} /> : null}
+            {flow.step === 'summary' ? <SummaryStep flow={flow} /> : null}
+          </Animated.View>
 
           <View style={styles.footer}>
-            <PrimaryButton
-              label={updateMutation.isPending ? 'Salvando...' : 'Continuar'}
-              onPress={handleContinue}
-              disabled={updateMutation.isPending}
-              accessibilityLabel="Continuar"
-              buttonStyle={styles.button}
-            />
+            {flow.error ? <Text style={[styles.error, { color: colors.danger }]}>{flow.error}</Text> : null}
+            {canContinue ? <PrimaryButton label="Continuar" onPress={flow.advance} /> : null}
+            {flow.step === 'summary' ? (
+              <PrimaryButton
+                label={flow.isSaving ? 'Salvando...' : 'Começar'}
+                onPress={flow.submit}
+                disabled={flow.isSaving}
+              />
+            ) : null}
+            {skip ? (
+              <Pressable onPress={skip} accessibilityRole="button" style={styles.skip}>
+                <Text style={[styles.skipText, { color: colors.muted }]}>Prefiro pular</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       </DismissKeyboardView>
@@ -150,54 +140,57 @@ export function BriefingScreen({ onFinish }: BriefingScreenProps) {
 
 const styles = StyleSheet.create({
   screen: {
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.lg,
   },
   content: {
+    flexGrow: 1,
+    gap: spacing.xl,
+  },
+  header: {
+    gap: spacing.md,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 32,
+  },
+  backButton: {
+    paddingRight: spacing.xs,
+  },
+  body: {
     gap: spacing.xl,
   },
   intro: {
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   title: {
     fontFamily: fontFamily.heading,
-    fontSize: 24,
-  },
-  subtitle: {
-    fontFamily: fontFamily.body,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  section: {
-    gap: spacing.sm,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  incomeInput: {
     fontSize: 28,
-    fontWeight: '700',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 2,
+    lineHeight: 34,
   },
-  cityInput: {
-    fontSize: 16,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
+  hint: {
+    fontFamily: fontFamily.body,
+    fontSize: 15,
+    lineHeight: 22,
   },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  footer: {
+    marginTop: 'auto',
     gap: spacing.sm,
   },
   error: {
+    fontFamily: fontFamily.body,
     fontSize: 13,
+    textAlign: 'center',
   },
-  footer: {
-    paddingTop: spacing.sm,
+  skip: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  button: {
-    height: 56,
+  skipText: {
+    fontFamily: fontFamily.bodySemibold,
+    fontSize: 14,
   },
 });

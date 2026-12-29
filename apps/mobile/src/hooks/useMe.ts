@@ -22,7 +22,10 @@ export function useUpdateMeMutation() {
 
   return useMutation({
     mutationFn: (payload: UpdateMePayload) => updateMe(payload),
-    onSuccess: async () => {
+    onSuccess: async (user) => {
+      // Seeding the cache first avoids the full-screen loader when 'me' had
+      // no data yet (right after signup), since that refetch counts as loading.
+      queryClient.setQueryData(['me'], user);
       await queryClient.invalidateQueries({ queryKey: ['me'] });
     },
   });
