@@ -109,6 +109,15 @@ export function HomeScreen() {
       ? `Você ainda tem ${formatCurrencyBRL(netValue)} para usar com calma.`
       : `Este mês está em ${formatCurrencyBRL(netValue)}. Vamos ajustar aos poucos.`;
 
+  const hasActivity = incomeValue > 0 || expenseValue > 0;
+  const heroMessage = !summaryQuery.isLoading && !hasActivity
+    ? 'Vamos registrar seu primeiro movimento?'
+    : netValue < 0
+      ? 'Este mês pede um pouco mais de atenção.'
+      : progress >= 0.8
+        ? 'Você já usou quase tudo que entrou. Vamos ficar de olho?'
+        : 'Você está indo bem.';
+
   return (
     <Screen scroll contentStyle={styles.container}>
       <View style={styles.header}>
@@ -130,7 +139,7 @@ export function HomeScreen() {
 
       <View style={styles.heroText}>
         <Text style={[styles.heroTitle, { color: colors.text }]}>Olá, {firstName}.</Text>
-        <Text style={[styles.heroSubtitle, { color: colors.primary }]}>Você está indo bem.</Text>
+        <Text style={[styles.heroSubtitle, { color: colors.primary }]}>{heroMessage}</Text>
       </View>
 
       <Card style={styles.summaryCard}>
