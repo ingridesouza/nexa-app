@@ -1,4 +1,4 @@
-import type { User } from '../types/user';
+import type { FinancialGoal, ReminderFrequency, User } from '../types/user';
 import { api } from './api';
 
 export type UpdateMePayload = {
@@ -6,10 +6,15 @@ export type UpdateMePayload = {
   nickname?: string;
   phone_number?: string;
   country?: string;
+  city?: string;
   bio?: string;
   avatar_url?: string;
   birth_date?: string | null;
   timezone?: string;
+  monthly_income?: string | null;
+  financial_goal?: FinancialGoal | '';
+  reminder_frequency?: ReminderFrequency | '';
+  complete_briefing?: boolean;
 };
 
 export async function fetchMe(): Promise<User> {

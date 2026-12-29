@@ -5,6 +5,7 @@ import { useFontsReady } from '../contexts/FontsContext';
 import { AppStack } from './AppStack';
 import { AuthStack } from './AuthStack';
 import { OnboardingStack } from './OnboardingStack';
+import { BriefingScreen } from '../screens/onboarding/BriefingScreen';
 import { LoadingScreen } from '../screens/LoadingScreen';
 import { getOnboardingSeen, setOnboardingSeen } from '../storage/onboarding';
 
@@ -55,6 +56,10 @@ export function RootNavigator() {
     };
 
     return <OnboardingStack onFinish={handleFinish} />;
+  }
+
+  if (user && !user.briefing_completed_at) {
+    return <BriefingScreen onFinish={() => {}} />;
   }
 
   return user ? <AppStack /> : <AuthStack />;
