@@ -21,9 +21,9 @@ type TabConfig = {
 };
 
 const TAB_CONFIG: Record<string, TabConfig> = {
-  Home: { label: 'Inicio', icon: 'home' },
+  Home: { label: 'Início', icon: 'home' },
   Plan: { label: 'Planejar', icon: 'show-chart' },
-  Decision: { label: 'Decisao', icon: 'track-changes' },
+  Decision: { label: 'Decisão', icon: 'track-changes' },
   Profile: { label: 'Perfil', icon: 'person-outline' },
 };
 
@@ -126,7 +126,6 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
             return (
               <TabItem
                 key={route.key}
-                label={config.label}
                 iconName={config.icon}
                 isFocused={isFocused}
                 onPress={() => handleNavigate(route.name, route.key, isFocused)}
@@ -150,7 +149,6 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
             return (
               <TabItem
                 key={route.key}
-                label={config.label}
                 iconName={config.icon}
                 isFocused={isFocused}
                 onPress={() => handleNavigate(route.name, route.key, isFocused)}
@@ -166,7 +164,7 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
         <FabButton
           onPress={() => setIsActionOpen(true)}
           size={FAB_SIZE}
-          accessibilityLabel="Registrar movimentacao"
+          accessibilityLabel="Adicionar"
           style={styles.fab}
         />
       </View>

@@ -7,13 +7,16 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import { Card } from '../components/Card';
+import { PageHeader } from '../components/PageHeader';
 import { Screen } from '../components/Screen';
 import { useAuth } from '../contexts/AuthContext';
 import { useColors } from '../contexts/ThemeContext';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchMonthSummary } from '../services/finance';
+import { fetchImports } from '../services/imports';
 import { radius, spacing, withAlpha } from '../theme/tokens';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
+import { formatIsoDate } from '../utils/formatDate';
 
 type ActionTileProps = {
   title: string;
@@ -86,6 +89,13 @@ export function HomeScreen() {
     queryFn: fetchMonthSummary,
   });
 
+  const importsQuery = useQuery({ queryKey: ['imports'], queryFn: fetchImports });
+  // Statements usually cover past months, so an empty month is not a new user.
+  const lastStatementDay = (importsQuery.data ?? [])
+    .flatMap((item) => (item.status === 'DONE' && item.period_end ? [item.period_end] : []))
+    .sort()
+    .pop();
+
   const summary = summaryQuery.data ?? {
     income_total: '0.00',
     expense_total: '0.00',
@@ -102,78 +112,102 @@ export function HomeScreen() {
   const netValue = toNumber(summary.net_total);
 
   const progress = incomeValue > 0 ? Math.min(Math.max(expenseValue / incomeValue, 0), 1) : 0;
-  const netMessage =
-    netValue >= 0
-      ? `Você ainda tem ${formatCurrencyBRL(netValue)} para usar com calma.`
-      : `Este mês está em ${formatCurrencyBRL(netValue)}. Vamos ajustar aos poucos.`;
-
   const hasActivity = incomeValue > 0 || expenseValue > 0;
-  const heroMessage = !summaryQuery.isLoading && !hasActivity
-    ? 'Vamos começar pelo seu extrato?'
-    : netValue < 0
-      ? 'Este mês pede um pouco mais de atenção.'
-      : progress >= 0.8
-        ? 'Você já usou quase tudo que entrou. Vamos ficar de olho?'
-        : 'Você está indo bem.';
+  const percentSpent = Math.round(progress * 100);
+
+  // Every sentence here comes from the user's own numbers; with no data yet,
+  // or none loaded, we do not comment on their month.
+  const getHeroMessage = () => {
+    if (!summaryQuery.data) {
+      return null;
+    }
+    if (!hasActivity) {
+      if (!importsQuery.data) {
+        return null;
+      }
+      return lastStatementDay
+        ? `Nada neste mês ainda. Seus extratos vão até ${formatIsoDate(lastStatementDay)}.`
+        : 'Vamos começar pelo seu extrato?';
+    }
+    if (incomeValue === 0) {
+      return `Saíram ${formatCurrencyBRL(expenseValue)} neste mês e não há entradas.`;
+    }
+    if (netValue < 0) {
+      return `Saíram ${formatCurrencyBRL(-netValue)} a mais do que entrou neste mês.`;
+    }
+    if (netValue === 0) {
+      return 'Tudo o que entrou neste mês já saiu.';
+    }
+    return `Sobraram ${formatCurrencyBRL(netValue)} do que entrou neste mês.`;
+  };
+  const heroMessage = getHeroMessage();
 
   return (
     <Screen scroll contentStyle={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerIdentity}>
-          <View style={[styles.avatar, { backgroundColor: withAlpha(colors.primary, 0.12) }]}>
-            <Text style={[styles.avatarText, { color: colors.primaryDark }]}>{firstName.charAt(0)}</Text>
-          </View>
-          <View>
-            <Text style={[styles.headerGreeting, { color: colors.muted }]}>{greeting}</Text>
-            <Text style={[styles.headerName, { color: colors.text }]}>{firstName}</Text>
-          </View>
-        </View>
-        <Pressable
-          style={[styles.notificationButton, { backgroundColor: colors.surface, shadowColor: colors.primaryDark }]}
-        >
-          <MaterialIcons name="notifications-none" size={22} color={colors.primaryDark} />
-        </Pressable>
-      </View>
+      <PageHeader
+        title="Início"
+        action={
+          <Pressable
+            style={[styles.notificationButton, { backgroundColor: colors.surface, shadowColor: colors.primaryDark }]}
+          >
+            <MaterialIcons name="notifications-none" size={22} color={colors.primaryDark} />
+          </Pressable>
+        }
+      />
 
       <View style={styles.heroText}>
-        <Text style={[styles.heroTitle, { color: colors.text }]}>Olá, {firstName}.</Text>
-        <Text style={[styles.heroSubtitle, { color: colors.primary }]}>{heroMessage}</Text>
+        <Text style={[styles.heroTitle, { color: colors.text }]}>
+          {greeting}, {firstName}.
+        </Text>
+        {heroMessage ? (
+          <Text style={[styles.heroSubtitle, { color: colors.primary }]}>{heroMessage}</Text>
+        ) : null}
       </View>
 
-      <Card style={styles.summaryCard}>
-        <Text style={[styles.summaryTitle, { color: colors.text }]}>Seu resumo do mês</Text>
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryItem}>
-            <View style={[styles.summaryIcon, { backgroundColor: withAlpha(colors.income, 0.14) }]}>
-              <MaterialIcons name="north-east" size={16} color={colors.income} />
+      {summaryQuery.isLoading ? (
+        <Text style={[styles.summaryHelper, { color: colors.muted }]}>Atualizando resumo...</Text>
+      ) : null}
+      {summaryQuery.isError ? (
+        <Text style={[styles.summaryError, { color: colors.danger }]}>Não foi possível carregar o resumo.</Text>
+      ) : null}
+
+      {hasActivity ? (
+        <Card style={styles.summaryCard}>
+          <Text style={[styles.summaryTitle, { color: colors.text }]}>Seu resumo do mês</Text>
+          <View style={styles.summaryRow}>
+            <View style={styles.summaryItem}>
+              <View style={[styles.summaryIcon, { backgroundColor: withAlpha(colors.income, 0.14) }]}>
+                <MaterialIcons name="north-east" size={16} color={colors.income} />
+              </View>
+              <View>
+                <Text style={[styles.summaryLabel, { color: colors.muted }]}>Entradas</Text>
+                <Text style={[styles.summaryValue, { color: colors.text }]}>{formatCurrencyBRL(incomeValue)}</Text>
+              </View>
             </View>
-            <View>
-              <Text style={[styles.summaryLabel, { color: colors.muted }]}>Entradas</Text>
-              <Text style={[styles.summaryValue, { color: colors.text }]}>{formatCurrencyBRL(incomeValue)}</Text>
+            <View style={styles.summaryItem}>
+              <View style={[styles.summaryIcon, { backgroundColor: withAlpha(colors.expense, 0.14) }]}>
+                <MaterialIcons name="south-east" size={16} color={colors.expense} />
+              </View>
+              <View>
+                <Text style={[styles.summaryLabel, { color: colors.muted }]}>Saídas</Text>
+                <Text style={[styles.summaryValue, { color: colors.text }]}>{formatCurrencyBRL(expenseValue)}</Text>
+              </View>
             </View>
           </View>
-          <View style={styles.summaryItem}>
-            <View style={[styles.summaryIcon, { backgroundColor: withAlpha(colors.expense, 0.14) }]}>
-              <MaterialIcons name="south-east" size={16} color={colors.expense} />
-            </View>
-            <View>
-              <Text style={[styles.summaryLabel, { color: colors.muted }]}>Saídas</Text>
-              <Text style={[styles.summaryValue, { color: colors.text }]}>{formatCurrencyBRL(expenseValue)}</Text>
-            </View>
-          </View>
-        </View>
-        <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
-        <Text style={[styles.summaryMessage, { color: colors.text }]}>{netMessage}</Text>
-        <View style={[styles.progressTrack, { backgroundColor: colors.borderLight }]}>
-          <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: colors.primary }]} />
-        </View>
-        {summaryQuery.isLoading ? (
-          <Text style={[styles.summaryHelper, { color: colors.muted }]}>Atualizando resumo...</Text>
-        ) : null}
-        {summaryQuery.isError ? (
-          <Text style={[styles.summaryError, { color: colors.danger }]}>Não foi possível carregar o resumo.</Text>
-        ) : null}
-      </Card>
+          {incomeValue > 0 ? (
+            <>
+              <View style={[styles.progressTrack, { backgroundColor: colors.borderLight }]}>
+                <View style={[styles.progressFill, { width: `${percentSpent}%`, backgroundColor: colors.primary }]} />
+              </View>
+              <Text style={[styles.summaryMessage, { color: colors.muted }]}>
+                {percentSpent >= 100
+                  ? 'As saídas já alcançaram o que entrou.'
+                  : `${percentSpent}% do que entrou já saiu.`}
+              </Text>
+            </>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Pressable
         onPress={() => navigation.navigate('Import')}
@@ -250,36 +284,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.xl,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerIdentity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontWeight: '700',
-    fontSize: 16,
-  },
-  headerGreeting: {
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  headerName: {
-    fontWeight: '600',
-    fontSize: 16,
-  },
   notificationButton: {
     width: 40,
     height: 40,
@@ -295,12 +299,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   heroTitle: {
-    fontSize: 32,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: '700',
   },
   heroSubtitle: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
   },
   summaryCard: {
     gap: spacing.md,
@@ -334,9 +338,6 @@ const styles = StyleSheet.create({
   summaryValue: {
     fontSize: 18,
     fontWeight: '700',
-  },
-  summaryDivider: {
-    height: 1,
   },
   summaryMessage: {
     fontSize: 14,

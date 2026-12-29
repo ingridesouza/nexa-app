@@ -3,9 +3,9 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Card } from '../components/Card';
+import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
-import { SectionHeader } from '../components/SectionHeader';
 import { useColors } from '../contexts/ThemeContext';
 import { checkDecision, fetchCategories } from '../services/finance';
 import type { Category, DecisionResponse } from '../types/finance';
@@ -33,7 +33,7 @@ export function DecisionScreen() {
       setResult(data);
     },
     onError: () => {
-      setError('Nao foi possivel verificar agora.');
+      setError('Não foi possível verificar agora.');
     },
   });
 
@@ -73,10 +73,7 @@ export function DecisionScreen() {
 
   return (
     <Screen scroll contentStyle={styles.container}>
-      <SectionHeader
-        title="Modo decisao"
-        subtitle="Uma resposta direta para o que voce quer fazer."
-      />
+      <PageHeader title="Decisão" subtitle="Uma resposta direta para o que você quer fazer." />
 
       <Card style={styles.amountCard}>
         <Text style={[styles.amountLabel, { color: colors.muted }]}>Valor</Text>
@@ -88,7 +85,7 @@ export function DecisionScreen() {
           value={amount}
           onChangeText={setAmount}
         />
-        <Text style={[styles.amountHelp, { color: colors.muted }]}>Use ponto ou virgula.</Text>
+        <Text style={[styles.amountHelp, { color: colors.muted }]}>Use ponto ou vírgula.</Text>
       </Card>
 
       <Card style={styles.selectCard}>

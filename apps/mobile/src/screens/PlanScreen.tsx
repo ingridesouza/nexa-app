@@ -1,6 +1,4 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -18,12 +16,12 @@ import {
 import { BudgetCategoryCard } from '../components/BudgetCategoryCard';
 import { BudgetGradientCard } from '../components/BudgetGradientCard';
 import { DismissKeyboardView } from '../components/DismissKeyboardView';
+import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { TipCard } from '../components/TipCard';
 import { useColors } from '../contexts/ThemeContext';
 import { useBudgetProgress } from '../hooks/useBudgetProgress';
-import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchCategories, upsertBudget } from '../services/finance';
 import { upsertOfflineBudget } from '../storage/budgets';
 import type { BudgetCategoryProgress, Category } from '../types/finance';
@@ -89,7 +87,6 @@ function getCurrentMonth(): string {
 }
 
 export function PlanScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const queryClient = useQueryClient();
   const colors = useColors();
   const [showAll, setShowAll] = useState(false);
@@ -220,7 +217,6 @@ export function PlanScreen() {
       <Screen
         scroll
         contentStyle={styles.container}
-        stickyHeaderIndices={[0]}
         refreshControl={(
           <RefreshControl
             refreshing={progressQuery.isFetching}
@@ -229,43 +225,18 @@ export function PlanScreen() {
           />
         )}
       >
-        <View style={[styles.topBar, { backgroundColor: withAlpha(colors.backgroundTop, 0.6) }]}>
-          <View
-            style={[
-              styles.topBarSurface,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Pressable
-              accessibilityLabel="Voltar"
-              accessibilityRole="button"
-              style={[styles.backButton, { backgroundColor: withAlpha(colors.primary, 0.12) }]}
-              onPress={() => {
-                if (navigation.canGoBack()) {
-                  navigation.goBack();
-                }
-              }}
-            >
-              <MaterialIcons name="chevron-left" size={22} color={colors.primary} />
-            </Pressable>
-            <Text style={[styles.topBarTitle, { color: colors.text }]}>Planejar</Text>
-            <View style={styles.topBarSpacer} />
-          </View>
-        </View>
-
-        <View style={styles.headline}>
-          <Text style={[styles.headlineTitle, { color: colors.text }]}>Seu planejamento para o mês</Text>
-          <Text style={[styles.headlineSubtitle, { color: colors.primary }]}>Tudo sob controle por aqui.</Text>
-        </View>
+        <PageHeader title="Planejar" subtitle="Seu planejamento para o mês." />
 
         <TipCard title="Dica do dia" body={dailyTip} />
 
-        <BudgetGradientCard
-          percentUsed={percentUsed}
-          spentLabel={totalSpentLabel}
-          limitLabel={totalLimitLabel}
-          isLoading={progressQuery.isLoading}
-        />
+        {progressQuery.isLoading || totalLimit > 0 ? (
+          <BudgetGradientCard
+            percentUsed={percentUsed}
+            spentLabel={totalSpentLabel}
+            limitLabel={totalLimitLabel}
+            isLoading={progressQuery.isLoading}
+          />
+        ) : null}
 
         <View style={styles.sectionHeader}>
           <View>
@@ -436,44 +407,6 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
-  },
-  topBar: {
-    paddingBottom: spacing.sm,
-    zIndex: 2,
-  },
-  topBarSurface: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.sm,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    ...shadow.card,
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topBarTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  topBarSpacer: {
-    width: 36,
-  },
-  headline: {
-    gap: spacing.xs,
-  },
-  headlineTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: -0.6,
-  },
-  headlineSubtitle: {
-    fontSize: 14,
   },
   sectionHeader: {
     flexDirection: 'row',

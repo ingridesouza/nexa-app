@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { LabeledField } from '../components/LabeledField';
+import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { Screen } from '../components/Screen';
@@ -186,6 +187,8 @@ export function ProfileScreen() {
       contentStyle={styles.container}
       refreshControl={refreshControl}
     >
+      <PageHeader title="Perfil" />
+
       <View style={styles.header}>
         <View style={styles.headerInfo}>
           <ProfileHeader
