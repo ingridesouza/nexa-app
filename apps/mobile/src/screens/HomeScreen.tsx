@@ -39,12 +39,10 @@ const getGreeting = (t: (key: string) => string) => {
   return t('home.greeting.evening');
 };
 
-const getFirstName = (email?: string) => {
-  if (!email) {
-    return 'por aqui';
-  }
-  const base = email.split('@')[0] ?? '';
-  const rawName = base.split(/[._-]/)[0] ?? '';
+const getFirstName = (name?: string, email?: string) => {
+  // The registered name wins; the e-mail is only a last resort.
+  const source = name?.trim() || email?.split('@')[0] || '';
+  const rawName = source.split(/[\s._-]/)[0] ?? '';
   if (!rawName) {
     return 'por aqui';
   }
@@ -94,7 +92,7 @@ export function HomeScreen() {
     net_total: '0.00',
   };
 
-  const firstName = getFirstName(user?.email);
+  const firstName = getFirstName(user?.nickname || user?.full_name || undefined, user?.email);
   const greeting = getGreeting(t);
   const tips = t('home.tips', { returnObjects: true }) as string[];
   const dailyTip = useMemo(() => getDailyTip(tips), [tips]);

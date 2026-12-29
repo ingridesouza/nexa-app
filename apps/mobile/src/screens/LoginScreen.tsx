@@ -135,7 +135,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
 
               <Text style={[styles.headline, { color: colors.text }]}>Bem-vindo de volta!</Text>
               <Text style={[styles.subheadline, { color: colors.muted }]}>
-                Uma visao clara para suas escolhas.
+                Uma visão clara para suas escolhas.
               </Text>
 
               <View style={styles.formContainer}>
@@ -246,7 +246,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               />
 
               <View style={styles.registerContainer}>
-                <Text style={[styles.registerText, { color: colors.muted }]}>Ainda nao tem conta?</Text>
+                <Text style={[styles.registerText, { color: colors.muted }]}>Ainda não tem conta?</Text>
                 <Pressable onPress={() => navigation.navigate('Register')}>
                   <Text style={[styles.registerLink, { color: colors.primary }]}>Criar minha conta</Text>
                 </Pressable>
