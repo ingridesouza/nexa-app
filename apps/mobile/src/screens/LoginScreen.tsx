@@ -7,10 +7,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 
+import { BrandMark } from '../components/BrandMark';
+import { DismissKeyboardView } from '../components/DismissKeyboardView';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { useAuth } from '../contexts/AuthContext';
@@ -97,7 +98,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
     >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <DismissKeyboardView>
         <View style={styles.wrapper}>
           <View pointerEvents="none" style={styles.blobLayer}>
             <View style={[styles.blob, styles.blobTopLeft, { backgroundColor: `${colors.primary}15` }]} />
@@ -108,7 +109,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
 
           <View style={styles.content}>
             <View style={styles.topBar}>
-              <Text style={[styles.title, { color: colors.primary }]}>Nexa</Text>
+              <BrandMark />
             </View>
 
             <Animated.View
@@ -253,7 +254,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             </View>
           </View>
         </View>
-      </TouchableWithoutFeedback>
+      </DismissKeyboardView>
     </Screen>
   );
 }

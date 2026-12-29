@@ -4,16 +4,15 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import {
-  Keyboard,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 
 import { Card } from '../../components/Card';
+import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressDots } from '../../components/ProgressDots';
 import { Screen } from '../../components/Screen';
@@ -96,7 +95,7 @@ export function CreateTransactionDetailsScreen() {
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
     >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <DismissKeyboardView>
         <View style={styles.content}>
           <View style={styles.topBar}>
             <Pressable
@@ -164,7 +163,7 @@ export function CreateTransactionDetailsScreen() {
             rightIcon={<MaterialIcons name="check" size={18} color="#fff" />}
           />
         </View>
-      </TouchableWithoutFeedback>
+      </DismissKeyboardView>
     </Screen>
   );
 }

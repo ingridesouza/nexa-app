@@ -4,15 +4,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Keyboard,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 
+import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressDots } from '../../components/ProgressDots';
 import { Screen } from '../../components/Screen';
@@ -89,7 +88,7 @@ export function RegisterNameScreen() {
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
     >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <DismissKeyboardView>
         <View style={styles.wrapper}>
           <View pointerEvents="none" style={styles.blobLayer}>
             <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primary}15`, top: -80, left: -60, width: 220, height: 220, borderRadius: 110 }]} />
@@ -182,7 +181,7 @@ export function RegisterNameScreen() {
             </View>
           </View>
         </View>
-      </TouchableWithoutFeedback>
+      </DismissKeyboardView>
     </Screen>
   );
 }

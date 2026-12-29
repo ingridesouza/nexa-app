@@ -3,16 +3,15 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import {
-  Keyboard,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
-  TouchableWithoutFeedback,
   useWindowDimensions,
   View,
 } from 'react-native';
 
+import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressDots } from '../../components/ProgressDots';
 import { Screen } from '../../components/Screen';
@@ -62,7 +61,7 @@ export function CreateTransactionAmountScreen() {
       gradientEnd={{ x: 0.5, y: 1 }}
       keyboardAvoiding
     >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <DismissKeyboardView>
         <View style={styles.wrapper}>
           <View pointerEvents="none" style={styles.blobLayer}>
             <View style={[styles.blob, styles.blobTopLeft, { backgroundColor: withAlpha(colors.primary, 0.12) }]} />
@@ -120,7 +119,7 @@ export function CreateTransactionAmountScreen() {
             </View>
           </View>
         </View>
-      </TouchableWithoutFeedback>
+      </DismissKeyboardView>
     </Screen>
   );
 }

@@ -4,7 +4,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -13,12 +12,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 
 import { BudgetCategoryCard } from '../components/BudgetCategoryCard';
 import { BudgetGradientCard } from '../components/BudgetGradientCard';
+import { DismissKeyboardView } from '../components/DismissKeyboardView';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { TipCard } from '../components/TipCard';
@@ -343,7 +342,7 @@ export function PlanScreen() {
       </Screen>
 
       <Modal visible={showLimitModal} transparent animationType="slide">
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <DismissKeyboardView>
           <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -426,7 +425,7 @@ export function PlanScreen() {
               </View>
             </KeyboardAvoidingView>
           </View>
-        </TouchableWithoutFeedback>
+        </DismissKeyboardView>
       </Modal>
     </>
   );
