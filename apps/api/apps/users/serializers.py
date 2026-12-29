@@ -4,7 +4,13 @@ from django.utils import timezone as django_timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
-from .models import FinancialGoal, ReminderFrequency, User
+from .models import (
+    BRAZIL_STATES,
+    FinancialGoal,
+    Language,
+    ReminderFrequency,
+    User,
+)
 
 
 def normalize_phone_number(value: str) -> str:
@@ -22,13 +28,15 @@ class MeSerializer(serializers.ModelSerializer):
             "nickname",
             "phone_number",
             "country",
+            "state",
             "city",
+            "language",
             "bio",
             "avatar_url",
             "birth_date",
             "timezone",
             "monthly_income",
-            "financial_goal",
+            "financial_goals",
             "reminder_frequency",
             "briefing_completed_at",
             "created_at",
@@ -94,6 +102,17 @@ class MeUpdateSerializer(serializers.ModelSerializer):
         max_length=100,
         error_messages={"max_length": _("Cidade deve ter no maximo 100 caracteres.")},
     )
+    state = serializers.ChoiceField(
+        choices=BRAZIL_STATES,
+        required=False,
+        allow_blank=True,
+        error_messages={"invalid_choice": _("Estado invalido.")},
+    )
+    language = serializers.ChoiceField(
+        choices=Language.choices,
+        required=False,
+        error_messages={"invalid_choice": _("Idioma ainda nao disponivel.")},
+    )
     monthly_income = serializers.DecimalField(
         required=False,
         allow_null=True,
@@ -105,11 +124,13 @@ class MeUpdateSerializer(serializers.ModelSerializer):
             "invalid": _("Informe um valor valido para a renda mensal."),
         },
     )
-    financial_goal = serializers.ChoiceField(
-        choices=FinancialGoal.choices,
+    financial_goals = serializers.ListField(
+        child=serializers.ChoiceField(
+            choices=FinancialGoal.choices,
+            error_messages={"invalid_choice": _("Objetivo financeiro invalido.")},
+        ),
         required=False,
-        allow_blank=True,
-        error_messages={"invalid_choice": _("Objetivo financeiro invalido.")},
+        max_length=len(FinancialGoal.choices),
     )
     reminder_frequency = serializers.ChoiceField(
         choices=ReminderFrequency.choices,
@@ -128,13 +149,15 @@ class MeUpdateSerializer(serializers.ModelSerializer):
             "nickname",
             "phone_number",
             "country",
+            "state",
             "city",
+            "language",
             "bio",
             "avatar_url",
             "birth_date",
             "timezone",
             "monthly_income",
-            "financial_goal",
+            "financial_goals",
             "reminder_frequency",
             "complete_briefing",
         )
@@ -153,6 +176,9 @@ class MeUpdateSerializer(serializers.ModelSerializer):
 
     def validate_city(self, value: str) -> str:
         return value.strip()
+
+    def validate_financial_goals(self, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(value))
 
     def update(self, instance: User, validated_data: dict) -> User:
         complete_briefing = validated_data.pop("complete_briefing", False)

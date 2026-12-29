@@ -45,6 +45,16 @@ class ReminderFrequency(models.TextChoices):
     MONTHLY = "monthly", "So o resumo do mes"
 
 
+BRAZIL_STATES = (
+    "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO"
+).split()
+
+
+class Language(models.TextChoices):
+    # Only add a language once the whole app is translated into it.
+    PT_BR = "pt-BR", "Portugues (Brasil)"
+
+
 class User(AbstractBaseUser, PermissionsMixin):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField(unique=True)
@@ -52,7 +62,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     nickname = models.CharField(max_length=30, blank=True)
     phone_number = models.CharField(max_length=20, blank=True)
     country = models.CharField(max_length=60, blank=True, default="Brasil")
+    state = models.CharField(max_length=2, blank=True)
     city = models.CharField(max_length=100, blank=True)
+    language = models.CharField(
+        max_length=10, choices=Language.choices, default=Language.PT_BR
+    )
     bio = models.TextField(blank=True, max_length=240)
     avatar_url = models.URLField(blank=True)
     birth_date = models.DateField(blank=True, null=True)
@@ -60,9 +74,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     monthly_income = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
     )
-    financial_goal = models.CharField(
-        max_length=20, choices=FinancialGoal.choices, blank=True
-    )
+    financial_goals = models.JSONField(default=list, blank=True)
     reminder_frequency = models.CharField(
         max_length=20, choices=ReminderFrequency.choices, blank=True
     )

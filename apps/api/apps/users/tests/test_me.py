@@ -97,7 +97,7 @@ def test_patch_me_saves_briefing_and_marks_it_complete():
         "/api/v1/me",
         {
             "monthly_income": "3500.00",
-            "financial_goal": "save",
+            "financial_goals": ["save", "debt", "save"],
             "reminder_frequency": "weekly",
             "city": "Salvador",
             "complete_briefing": True,
@@ -108,10 +108,41 @@ def test_patch_me_saves_briefing_and_marks_it_complete():
     assert response.status_code == 200
     user.refresh_from_db()
     assert str(user.monthly_income) == "3500.00"
-    assert user.financial_goal == "save"
+    assert user.financial_goals == ["save", "debt"]
     assert user.reminder_frequency == "weekly"
     assert user.city == "Salvador"
     assert user.briefing_completed_at is not None
+
+
+@pytest.mark.django_db
+def test_patch_me_saves_location_and_language():
+    user = User.objects.create_user(email="user@nexa.com", password="12345678")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.patch(
+        "/api/v1/me",
+        {"country": "Brasil", "state": "BA", "city": "Salvador", "language": "pt-BR"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["state"] == "BA"
+    assert payload["language"] == "pt-BR"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("field,value", [("state", "XX"), ("language", "en")])
+def test_patch_me_rejects_unknown_state_and_unavailable_language(field, value):
+    user = User.objects.create_user(email="user@nexa.com", password="12345678")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.patch("/api/v1/me", {field: value}, format="json")
+
+    assert response.status_code == 400
+    assert field in response.json()
 
 
 @pytest.mark.django_db
@@ -138,9 +169,9 @@ def test_patch_me_rejects_invalid_financial_goal():
 
     response = client.patch(
         "/api/v1/me",
-        {"financial_goal": "win_the_lottery"},
+        {"financial_goals": ["save", "win_the_lottery"]},
         format="json",
     )
 
     assert response.status_code == 400
-    assert response.json()["financial_goal"][0] == "Objetivo financeiro invalido."
+    assert response.json()["financial_goals"]["1"][0] == "Objetivo financeiro invalido."
