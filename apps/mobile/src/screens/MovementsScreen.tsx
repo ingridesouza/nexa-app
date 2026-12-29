@@ -22,7 +22,7 @@ import { useDeleteTransactionMutation } from '../hooks/useDeleteTransactionMutat
 import { useTransactionsQuery, type TransactionsFilter } from '../hooks/useTransactionsQuery';
 import type { AppStackParamList } from '../navigation/AppStack';
 import type { Transaction } from '../types/finance';
-import { radius, shadow, spacing, withAlpha } from '../theme/tokens';
+import { contentFrame, radius, shadow, spacing, withAlpha } from '../theme/tokens';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
 import { formatDayLabel } from '../utils/formatDayLabel';
 
@@ -483,6 +483,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   modalCard: {
+    ...contentFrame,
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.md,

@@ -9,7 +9,7 @@ import { SectionHeader } from '../components/SectionHeader';
 import { useColors } from '../contexts/ThemeContext';
 import { checkDecision, fetchCategories } from '../services/finance';
 import type { Category, DecisionResponse } from '../types/finance';
-import { radius, spacing } from '../theme/tokens';
+import { contentFrame, radius, spacing } from '../theme/tokens';
 
 
 export function DecisionScreen() {
@@ -196,6 +196,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   modalCard: {
+    ...contentFrame,
     borderRadius: radius.lg,
     padding: spacing.md,
     gap: spacing.sm,

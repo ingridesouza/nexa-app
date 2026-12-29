@@ -27,7 +27,7 @@ import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchCategories, upsertBudget } from '../services/finance';
 import { upsertOfflineBudget } from '../storage/budgets';
 import type { BudgetCategoryProgress, Category } from '../types/finance';
-import { radius, shadow, spacing, withAlpha } from '../theme/tokens';
+import { contentFrame, radius, shadow, spacing, withAlpha } from '../theme/tokens';
 import {
   formatCurrencyBRL,
   formatCurrencyBRLFromCents,
@@ -538,6 +538,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   modalCard: {
+    ...contentFrame,
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.md,

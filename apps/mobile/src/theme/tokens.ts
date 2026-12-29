@@ -126,6 +126,16 @@ export const radius = {
   full: 9999,
 };
 
+export const MAX_CONTENT_WIDTH = 480;
+
+// Screens are designed for a phone; this keeps them from stretching on wide
+// browser windows and has no visible effect on phones.
+export const contentFrame = {
+  width: '100%',
+  maxWidth: MAX_CONTENT_WIDTH,
+  alignSelf: 'center',
+} as const;
+
 export const shadow = {
   card: {
     shadowColor: '#000000',

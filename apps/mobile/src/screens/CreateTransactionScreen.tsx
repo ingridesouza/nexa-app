@@ -10,7 +10,7 @@ import { useColors } from '../contexts/ThemeContext';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { createTransaction, fetchCategories } from '../services/finance';
 import type { Category } from '../types/finance';
-import { radius, spacing } from '../theme/tokens';
+import { contentFrame, radius, spacing } from '../theme/tokens';
 
 
 type RouteParams = AppStackParamList['CreateTransaction'];
@@ -285,6 +285,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   modalCard: {
+    ...contentFrame,
     borderRadius: radius.lg,
     padding: spacing.md,
     gap: spacing.sm,

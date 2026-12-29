@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../../contexts/ThemeContext';
-import { radius, shadow, spacing } from '../../theme/tokens';
+import { contentFrame, radius, shadow, spacing } from '../../theme/tokens';
 import { FabButton } from './FabButton';
 import { TabItem } from './TabItem';
 
@@ -225,6 +225,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   sheet: {
+    ...contentFrame,
     borderRadius: radius.xl,
     padding: spacing.lg,
     gap: spacing.md,
