@@ -3,10 +3,12 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 
+import { BrandMark } from '../../components/BrandMark';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { ProgressBar } from '../../components/ProgressBar';
 import { Screen } from '../../components/Screen';
 import { useColors } from '../../contexts/ThemeContext';
-import { spacing } from '../../theme/tokens';
+import { fontFamily, spacing } from '../../theme/tokens';
 
 type OnboardingWelcomeScreenProps = {
   onNext?: () => void;
@@ -14,7 +16,6 @@ type OnboardingWelcomeScreenProps = {
 
 export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps) {
   const colors = useColors();
-  const backgroundGradient = ['#3713ec10', '#3713ec30', colors.backgroundBottom] as const;
   const { width } = useWindowDimensions();
   const pulse = useRef(new Animated.Value(0)).current;
 
@@ -48,13 +49,11 @@ export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps
   });
 
   return (
-    <Screen
-      contentStyle={styles.screen}
-      gradientColors={backgroundGradient}
-      gradientLocations={[0, 0.45, 1]}
-      gradientStart={{ x: 0.5, y: 0 }}
-      gradientEnd={{ x: 0.5, y: 1 }}
-    >
+    <Screen contentStyle={styles.screen}>
+      <View style={styles.header}>
+        <BrandMark />
+        <ProgressBar progress={0.5} />
+      </View>
       <View style={styles.main}>
         <LinearGradient
           colors={['#f5f0ff', '#ede6ff', '#fbf9ff']}
@@ -104,20 +103,13 @@ export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps
       </View>
 
       <View style={styles.footer}>
-        <View style={styles.indicators}>
-          <View style={[styles.indicatorActive, { backgroundColor: colors.primary }]} />
-          <View style={[styles.indicatorInactive, { backgroundColor: colors.border }]} />
-          <View style={[styles.indicatorInactive, { backgroundColor: colors.border }]} />
-        </View>
         <PrimaryButton
           label="Próximo"
           onPress={() => onNext?.()}
           accessibilityLabel="Próximo"
-          gradientColors={[colors.primary, colors.primary]}
           pressScale={0.98}
-          containerStyle={[styles.buttonShadow, { shadowColor: colors.primaryDark }]}
           buttonStyle={styles.button}
-          textStyle={styles.buttonText}
+          textStyle={[styles.buttonText, { fontFamily: fontFamily.bodySemibold }]}
         />
       </View>
     </Screen>
@@ -129,6 +121,9 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     paddingBottom: spacing.lg,
     justifyContent: 'space-between',
+  },
+  header: {
+    gap: spacing.lg,
   },
   main: {
     flex: 1,
@@ -179,49 +174,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   title: {
-    fontWeight: '700',
+    fontFamily: fontFamily.heading,
     textAlign: 'center',
     letterSpacing: -0.4,
   },
   subtitle: {
+    fontFamily: fontFamily.body,
     textAlign: 'center',
     lineHeight: 24,
   },
   footer: {
     gap: spacing.md,
   },
-  indicators: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  indicatorActive: {
-    width: 24,
-    height: 8,
-    borderRadius: 999,
-  },
-  indicatorInactive: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  buttonShadow: {
-    width: '100%',
-    borderRadius: 16,
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 6,
-  },
   button: {
-    height: 60,
+    height: 56,
     width: '100%',
-    borderRadius: 16,
     justifyContent: 'center',
     paddingVertical: 0,
   },
   buttonText: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontSize: 16,
   },
 });

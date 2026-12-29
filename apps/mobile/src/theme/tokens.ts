@@ -143,6 +143,15 @@ export const shadow = {
   },
 };
 
+// Outfit (headings) + Work Sans (body) - loaded via useFonts in App.tsx.
+// Falls back to the system font until they finish loading.
+export const fontFamily = {
+  heading: 'Outfit_700Bold',
+  body: 'WorkSans_400Regular',
+  bodySemibold: 'WorkSans_600SemiBold',
+  brand: 'Caveat_700Bold',
+};
+
 export const typography = {
   fontSizes: {
     xs: 12,

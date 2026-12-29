@@ -1,9 +1,8 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 
 import { useColors } from '../contexts/ThemeContext';
-import { radius, spacing } from '../theme/tokens';
+import { fontFamily, radius, spacing } from '../theme/tokens';
 
 type PrimaryButtonProps = {
   label: string;
@@ -13,6 +12,9 @@ type PrimaryButtonProps = {
   containerStyle?: StyleProp<ViewStyle>;
   buttonStyle?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /** Flat fill color. Kept as a tuple for backward compatibility with
+   * screens still passing a two-stop gradient - only the first color
+   * renders, since buttons are solid now, not gradient. */
   gradientColors?: readonly [string, string, ...string[]];
   pressScale?: number;
   rightIcon?: React.ReactNode;
@@ -31,6 +33,7 @@ export function PrimaryButton({
   rightIcon,
 }: PrimaryButtonProps) {
   const colors = useColors();
+  const fillColor = gradientColors?.[0] ?? colors.primary;
 
   return (
     <Pressable
@@ -44,22 +47,19 @@ export function PrimaryButton({
         pressed && pressScale !== 1 && !disabled ? { transform: [{ scale: pressScale }] } : null,
       ]}
     >
-      <LinearGradient
-        colors={gradientColors ?? ([colors.primary, colors.primaryLight] as const)}
-        style={[styles.button, buttonStyle]}
-      >
+      <View style={[styles.button, { backgroundColor: fillColor }, buttonStyle]}>
         <View style={styles.content}>
           <Text style={[styles.text, textStyle]}>{label}</Text>
           {rightIcon ? <View style={styles.icon}>{rightIcon}</View> : null}
         </View>
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: radius.lg,
+    borderRadius: radius.full,
     paddingVertical: spacing.md,
     alignItems: 'center',
   },
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   },
   text: {
     color: '#fff',
-    fontWeight: '600',
+    fontFamily: fontFamily.bodySemibold,
     fontSize: 16,
   },
   disabled: {
