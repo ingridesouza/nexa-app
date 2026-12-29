@@ -8,12 +8,20 @@ from .models import Import, ImportSourceType
 
 class ImportSerializer(serializers.ModelSerializer):
     account_id = serializers.UUIDField(source="account.id", read_only=True)
+    account_name = serializers.CharField(source="account.name", read_only=True)
 
     class Meta:
         model = Import
         fields = (
             "id",
             "account_id",
+            "account_name",
+            "bank_name",
+            "holder_name",
+            "holder_document",
+            "agency",
+            "account_suffix",
+            "holder_matches_user",
             "source_type",
             "status",
             "period_start",
@@ -30,13 +38,32 @@ class ImportSerializer(serializers.ModelSerializer):
 
 
 class ImportCreateSerializer(serializers.Serializer):
-    account_id = serializers.UUIDField()
-    source_type = serializers.ChoiceField(choices=ImportSourceType.choices)
+    """Send only the file to have everything recognized from it, or send
+    account_id and source_type together to choose them by hand.
+    """
+
+    account_id = serializers.UUIDField(required=False)
+    # AI_DOCUMENT is chosen by the server, never by the client.
+    source_type = serializers.ChoiceField(
+        choices=[
+            choice
+            for choice in ImportSourceType.choices
+            if choice[0] != ImportSourceType.AI_DOCUMENT
+        ],
+        required=False,
+    )
     file = serializers.FileField()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._account = None
+
+    def validate(self, attrs):
+        if ("account_id" in attrs) != ("source_type" in attrs):
+            raise serializers.ValidationError(
+                _("Informe a conta e o tipo juntos, ou envie só o arquivo.")
+            )
+        return attrs
 
     def validate_account_id(self, value):
         request = self.context["request"]

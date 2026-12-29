@@ -69,5 +69,24 @@
   do envio, e so dispara quando o parser deterministico falhar ou o total
   nao bater com o saldo do extrato (mesma conferencia de saldo que ja se
   aplica ao caminho deterministico).
+- **Decisao de 29/12/2026 (substitui a de 05/12)**: o usuario so anexa o
+  arquivo; tipo, banco, titular, conta e periodo saem do proprio documento.
+  Com `ANTHROPIC_API_KEY` definida, **todo PDF e foto** e lido pelo Claude
+  (`claude-opus-5-6`), que passa a ser o caminho principal, por pedido da
+  autora. Sem a chave, ou se a API falhar, os leitores deterministicos cobrem
+  os PDFs do Nubank e do Itau. OFX e CSV nunca saem do servidor.
+  - O arquivo vai **inteiro** para a Anthropic: a redacao previa de
+    CPF/conta nao e possivel com o documento original. Nao guardamos o
+    arquivo; o documento do titular e mascarado no servidor. A tela de envio
+    avisa que ha leitura por IA. A politica de privacidade precisa citar
+    esse compartilhamento antes de abrir para usuarios (LGPD), e o modelo
+    exige retencao de dados de 30 dias na Anthropic.
+  - A resposta nao e confiavel por si: sem ferramentas, schema fixo, cada
+    valor e data revalidado, uma linha invalida recusa o arquivo todo, e o
+    saldo e conferido como no caminho deterministico.
+  - Cada envio pode custar: limite de 30 por hora por usuario, 50 paginas,
+    foto de ate 7 MB, e o arquivo repetido e recusado antes da chamada.
+  - A leitura roda dentro da requisicao. Antes de colocar um servidor de
+    producao com tempo limite (ex.: gunicorn), mover para fila (Celery).
 - **Web/PWA**: o token em cookie HttpOnly (troca do expo-secure-store na
   web, pendente da fase 0) continua em aberto - nao foi feito ainda.

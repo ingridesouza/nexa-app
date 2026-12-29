@@ -8,21 +8,10 @@ from django.utils import timezone
 
 from apps.finance.models import Account, CategoryKind, Transaction, TransactionNature
 
-from .models import BalanceCheckpoint, Import, ImportSourceType, ImportStatus
+from .models import BalanceCheckpoint, Import, ImportStatus
 from .readers.base import ReaderError
-from .readers.csv_reader import CSVReader
-from .readers.itau_extrato import ItauExtratoReader
-from .readers.nubank_extrato import NubankExtratoReader
-from .readers.nubank_fatura import NubankFaturaReader
-from .readers.ofx_reader import OFXReader
-
-READER_BY_SOURCE_TYPE = {
-    ImportSourceType.CSV: CSVReader,
-    ImportSourceType.OFX: OFXReader,
-    ImportSourceType.PDF_NUBANK_EXTRATO: NubankExtratoReader,
-    ImportSourceType.PDF_NUBANK_FATURA: NubankFaturaReader,
-    ImportSourceType.PDF_ITAU_EXTRATO: ItauExtratoReader,
-}
+from .readers.identify import StatementInfo, holder_matches
+from .readers.statement import READER_BY_SOURCE_TYPE, read_statement
 
 # Transfers between a user's own accounts post on the receiving side up
 # to a couple of business days after the sending side.
@@ -51,6 +40,63 @@ def _dedup_hash(
 ) -> str:
     key = f"{account_id}|{external_id}|{occurred_at.isoformat()}|{amount}|{_normalize_description(description)}"
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
+def _find_or_create_account(user, info: StatementInfo) -> Account:
+    account, _ = Account.objects.get_or_create(
+        user=user,
+        institution=info.bank_name,
+        type=info.account_type,
+        external_ref=info.account_suffix,
+        defaults={
+            "name": (
+                f"{info.bank_name} final {info.account_suffix}"
+                if info.account_suffix
+                else info.bank_name
+            ),
+            "role": info.role,
+        },
+    )
+    return account
+
+
+def import_statement(user, raw: bytes, filename: str) -> Import:
+    """Imports a file the user only attached: type, bank and account are
+    read from the file itself. Raises ReaderError when it cannot be read.
+    """
+    # Checked first: reading may cost an AI call.
+    if (
+        Import.objects.filter(user=user, file_hash=compute_file_hash(raw))
+        .exclude(status=ImportStatus.FAILED)
+        .exists()
+    ):
+        raise DuplicateImport
+
+    # Read before creating anything, so a bad file leaves no empty account.
+    info, result = read_statement(raw, filename)
+
+    with db_transaction.atomic():
+        account = _find_or_create_account(user, info)
+        import_batch = Import.objects.create(
+            user=user,
+            account=account,
+            source_type=info.source_type,
+            file_hash=compute_file_hash(raw),
+            status=ImportStatus.PROCESSING,
+            bank_name=info.bank_name[:60],
+            holder_name=info.holder_name[:120],
+            holder_document=info.holder_document,
+            agency=info.agency,
+            account_suffix=info.account_suffix,
+            holder_matches_user=holder_matches(user.full_name, info.holder_name),
+        )
+        _save_result(import_batch, result)
+        # The period printed on the statement beats the first/last movement.
+        if info.period_start and info.period_end:
+            import_batch.period_start = info.period_start
+            import_batch.period_end = info.period_end
+            import_batch.save(update_fields=["period_start", "period_end"])
+    return import_batch
 
 
 def create_import(user, account: Account, source_type: str, raw: bytes) -> Import:
@@ -93,6 +139,10 @@ def _process_import(import_batch: Import, raw: bytes) -> None:
         )
         return
 
+    _save_result(import_batch, result)
+
+
+def _save_result(import_batch: Import, result) -> None:
     with db_transaction.atomic():
         new_transactions = _save_transactions(import_batch, result.transactions)
         _detect_transfers(import_batch.account.user, new_transactions)

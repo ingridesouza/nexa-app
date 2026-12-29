@@ -139,6 +139,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "users.User"
 
 
+# Reading PDFs and photos of statements with Claude. Empty turns it off.
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "apps.users.authentication.CookieJWTAuthentication",

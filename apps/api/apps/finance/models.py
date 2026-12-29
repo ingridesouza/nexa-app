@@ -32,6 +32,8 @@ class Account(models.Model):
     institution = models.CharField(max_length=60)
     role = models.CharField(max_length=2, choices=AccountRole.choices)
     type = models.CharField(max_length=20, choices=AccountType.choices)
+    # Last digits read from a statement, to recognize the same account again.
+    external_ref = models.CharField(max_length=4, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

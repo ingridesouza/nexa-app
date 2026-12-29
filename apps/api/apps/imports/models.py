@@ -10,6 +10,7 @@ class ImportSourceType(models.TextChoices):
     PDF_NUBANK_EXTRATO = "PDF_NUBANK_EXTRATO", "Extrato Nubank (PDF)"
     PDF_NUBANK_FATURA = "PDF_NUBANK_FATURA", "Fatura Nubank (PDF)"
     PDF_ITAU_EXTRATO = "PDF_ITAU_EXTRATO", "Extrato Itau (PDF)"
+    AI_DOCUMENT = "AI_DOCUMENT", "Documento lido por IA"
 
 
 class ImportStatus(models.TextChoices):
@@ -38,6 +39,14 @@ class Import(models.Model):
     file_hash = models.CharField(max_length=64, db_index=True)
     period_start = models.DateField(null=True, blank=True)
     period_end = models.DateField(null=True, blank=True)
+
+    # Read from the statement itself. Documents are only ever stored masked.
+    bank_name = models.CharField(max_length=60, blank=True)
+    holder_name = models.CharField(max_length=120, blank=True)
+    holder_document = models.CharField(max_length=24, blank=True)
+    agency = models.CharField(max_length=10, blank=True)
+    account_suffix = models.CharField(max_length=4, blank=True)
+    holder_matches_user = models.BooleanField(null=True, blank=True)
 
     new_count = models.PositiveIntegerField(default=0)
     duplicate_count = models.PositiveIntegerField(default=0)
