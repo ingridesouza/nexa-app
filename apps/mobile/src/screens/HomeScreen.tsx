@@ -6,8 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
-import { GlassCard } from '../components/GlassCard';
-import { MeshBackground } from '../components/MeshBackground';
+import { Card } from '../components/Card';
 import { Screen } from '../components/Screen';
 import { useAuth } from '../contexts/AuthContext';
 import { useColors } from '../contexts/ThemeContext';
@@ -111,13 +110,7 @@ export function HomeScreen() {
       : `Este mês está em ${formatCurrencyBRL(netValue)}. Vamos ajustar aos poucos.`;
 
   return (
-    <Screen
-      scroll
-      contentStyle={[styles.container, { backgroundColor: colors.backgroundMesh }]}
-      gradientColors={[colors.backgroundMesh, colors.backgroundMesh]}
-    >
-      <MeshBackground />
-
+    <Screen scroll contentStyle={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerIdentity}>
           <View style={[styles.avatar, { backgroundColor: withAlpha(colors.primary, 0.12) }]}>
@@ -140,7 +133,7 @@ export function HomeScreen() {
         <Text style={[styles.heroSubtitle, { color: colors.primary }]}>Você está indo bem.</Text>
       </View>
 
-      <GlassCard style={styles.summaryCard}>
+      <Card style={styles.summaryCard}>
         <Text style={[styles.summaryTitle, { color: colors.text }]}>Seu resumo do mês</Text>
         <View style={styles.summaryRow}>
           <View style={styles.summaryItem}>
@@ -173,7 +166,7 @@ export function HomeScreen() {
         {summaryQuery.isError ? (
           <Text style={[styles.summaryError, { color: colors.danger }]}>Não foi possível carregar o resumo.</Text>
         ) : null}
-      </GlassCard>
+      </Card>
 
       <View style={styles.actions}>
         <ActionTile

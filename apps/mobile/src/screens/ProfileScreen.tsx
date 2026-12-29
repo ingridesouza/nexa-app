@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 
 import { LabeledField } from '../components/LabeledField';
-import { MeshBackground } from '../components/MeshBackground';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { Screen } from '../components/Screen';
@@ -185,11 +184,8 @@ export function ProfileScreen() {
       keyboardAvoiding
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       contentStyle={styles.container}
-      gradientColors={[colors.backgroundMesh, colors.backgroundBottom]}
       refreshControl={refreshControl}
     >
-      <MeshBackground />
-
       <View style={styles.header}>
         <View style={styles.headerInfo}>
           <ProfileHeader

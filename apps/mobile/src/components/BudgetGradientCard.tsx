@@ -1,5 +1,4 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -32,12 +31,7 @@ export function BudgetGradientCard({
   const progressWidth: `${number}%` = `${(isLoading ? 0.35 : progress) * 100}%`;
 
   return (
-    <LinearGradient
-      colors={[colors.primary, colors.primaryLight]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.card}
-    >
+    <View style={[styles.card, { backgroundColor: colors.primary }]}>
       <View style={styles.bubble} />
       <View style={styles.bubbleSmall} />
 
@@ -65,7 +59,7 @@ export function BudgetGradientCard({
       <View style={styles.progressTrack}>
         <View style={[styles.progressFill, { width: progressWidth }]} />
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
