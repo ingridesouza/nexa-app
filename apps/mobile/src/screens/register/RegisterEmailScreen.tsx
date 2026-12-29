@@ -13,7 +13,7 @@ import {
 
 import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ProgressDots } from '../../components/ProgressDots';
+import { ProgressBar } from '../../components/ProgressBar';
 import { Screen } from '../../components/Screen';
 import { useRegisterFlow } from '../../contexts/RegisterFlowContext';
 import { useColors } from '../../contexts/ThemeContext';
@@ -77,22 +77,9 @@ export function RegisterEmailScreen() {
   };
 
   return (
-    <Screen
-      contentStyle={styles.screen}
-      gradientColors={[colors.surface, colors.backgroundTop]}
-      gradientStart={{ x: 0.5, y: 0 }}
-      gradientEnd={{ x: 0.5, y: 1 }}
-      keyboardAvoiding
-    >
+    <Screen contentStyle={styles.screen} keyboardAvoiding>
       <DismissKeyboardView>
         <View style={styles.wrapper}>
-          <View pointerEvents="none" style={styles.blobLayer}>
-            <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primary}15`, top: -80, left: -60, width: 220, height: 220, borderRadius: 110 }]} />
-            <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primaryDark}18`, top: -100, right: -120, width: 260, height: 260, borderRadius: 130 }]} />
-            <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.success}12`, bottom: -120, left: -80, width: 240, height: 240, borderRadius: 120 }]} />
-            <View style={[styles.blob, styles.blobBase, { backgroundColor: `${colors.primary}12`, bottom: -80, right: -60, width: 200, height: 200, borderRadius: 100 }]} />
-          </View>
-
           <View style={styles.content}>
             <View style={styles.topBar}>
               <Pressable
@@ -106,7 +93,9 @@ export function RegisterEmailScreen() {
               <View style={styles.backPlaceholder} />
             </View>
 
-            <ProgressDots total={4} activeIndex={1} style={styles.progress} />
+            <View style={styles.progress}>
+              <ProgressBar progress={2 / 4} />
+            </View>
 
             <Animated.View
               style={[
@@ -195,16 +184,6 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'space-between',
-  },
-  blobLayer: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  blob: {
-    position: 'absolute',
-    opacity: 0.35,
-  },
-  blobBase: {
-    position: 'absolute',
   },
   topBar: {
     flexDirection: 'row',
@@ -301,7 +280,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   button: {
-    borderRadius: radius.lg,
     height: 56,
   },
 });
