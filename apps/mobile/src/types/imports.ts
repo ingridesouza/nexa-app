@@ -3,13 +3,22 @@ export type ImportSourceType =
   | 'OFX'
   | 'PDF_NUBANK_EXTRATO'
   | 'PDF_NUBANK_FATURA'
-  | 'PDF_ITAU_EXTRATO';
+  | 'PDF_ITAU_EXTRATO'
+  | 'AI_DOCUMENT';
 
 export type ImportStatus = 'RECEIVED' | 'PROCESSING' | 'DONE' | 'FAILED';
 
 export type Import = {
   id: string;
   account_id: string;
+  account_name: string;
+  bank_name: string;
+  holder_name: string;
+  /** Always masked by the server. */
+  holder_document: string;
+  agency: string;
+  account_suffix: string;
+  holder_matches_user: boolean | null;
   source_type: ImportSourceType;
   status: ImportStatus;
   period_start: string | null;
@@ -22,6 +31,13 @@ export type Import = {
   error_code: string;
   error_message: string;
   created_at: string;
+};
+
+export type ImportFormats = {
+  extensions: string[];
+  mime_types: string[];
+  description: string;
+  uses_ai: boolean;
 };
 
 export type ImportTransaction = {

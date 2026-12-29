@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import type { DocumentPickerAsset } from 'expo-document-picker';
 
-import type { Import, ImportSourceType, ImportTransaction } from '../types/imports';
+import type { Import, ImportFormats, ImportTransaction } from '../types/imports';
 import { api } from './api';
 
 export async function fetchImports(): Promise<Import[]> {
@@ -16,14 +16,16 @@ export async function fetchImportTransactions(importId: string): Promise<ImportT
   return response.data;
 }
 
-export async function uploadImport(
-  accountId: string,
-  sourceType: ImportSourceType,
-  asset: DocumentPickerAsset,
-): Promise<Import> {
+export async function fetchImportFormats(): Promise<ImportFormats> {
+  const response = await api.get<ImportFormats>('/api/v1/imports/formats');
+  return response.data;
+}
+
+// Reading a long statement takes far longer than an ordinary request.
+const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+
+export async function uploadStatement(asset: DocumentPickerAsset): Promise<Import> {
   const formData = new FormData();
-  formData.append('account_id', accountId);
-  formData.append('source_type', sourceType);
 
   if (Platform.OS === 'web' && asset.file) {
     formData.append('file', asset.file);
@@ -39,6 +41,7 @@ export async function uploadImport(
 
   const response = await api.post<Import>('/api/v1/imports', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT_MS,
   });
   return response.data;
 }

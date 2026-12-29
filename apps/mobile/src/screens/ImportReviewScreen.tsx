@@ -10,10 +10,11 @@ import { useColors } from '../contexts/ThemeContext';
 import { fetchImportTransactions } from '../services/imports';
 import { spacing } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/AppStack';
+import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
 
 const NATURE_LABEL: Record<string, string> = {
   NORMAL: '',
-  TRANSFER: 'Transferencia',
+  TRANSFER: 'Transferência',
   BILL_PAYMENT: 'Pagamento de fatura',
 };
 
@@ -32,14 +33,14 @@ export function ImportReviewScreen() {
   return (
     <Screen scroll contentStyle={styles.container}>
       <SectionHeader
-        title="Movimentacoes importadas"
+        title="Movimentações importadas"
         subtitle="Confira o que foi trazido do seu extrato."
       />
 
       {transactions.map((transaction) => (
         <Card key={transaction.id} style={styles.row}>
           <Text style={[styles.description, { color: colors.text }]}>
-            {transaction.original_description || 'Sem descricao'}
+            {transaction.original_description || 'Sem descrição'}
           </Text>
           <Text style={{ color: colors.muted }}>
             {new Date(transaction.occurred_at).toLocaleDateString('pt-BR')}
@@ -53,14 +54,14 @@ export function ImportReviewScreen() {
               fontWeight: '600',
             }}
           >
-            {transaction.kind === 'INCOME' ? '+' : '-'} R$ {transaction.amount}
+            {transaction.kind === 'INCOME' ? '+' : '-'} {formatCurrencyBRL(Number(transaction.amount))}
           </Text>
         </Card>
       ))}
 
       {!transactionsQuery.isLoading && transactions.length === 0 ? (
         <Text style={{ color: colors.muted }}>
-          Nenhuma movimentacao nova nesta importacao.
+          Nenhuma movimentação nova nesta importação.
         </Text>
       ) : null}
     </Screen>

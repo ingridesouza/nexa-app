@@ -31,7 +31,7 @@ export function AppStack() {
       <Stack.Screen
         name="CreateTransaction"
         component={CreateTransactionFlow}
-        options={{ title: 'Registrar movimentacao', headerTitle: '', presentation: 'modal' }}
+        options={{ title: 'Registrar movimentação', headerTitle: '', presentation: 'modal' }}
       />
       <Stack.Screen
         name="SetBudget"
@@ -61,7 +61,7 @@ export function AppStack() {
       <Stack.Screen
         name="ImportReview"
         component={ImportReviewScreen}
-        options={{ title: 'Revisar importacao', headerTitle: '' }}
+        options={{ title: 'Revisar importação', headerTitle: '' }}
       />
     </Stack.Navigator>
   );
