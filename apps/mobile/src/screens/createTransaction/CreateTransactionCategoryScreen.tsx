@@ -7,7 +7,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryChip } from '../../components/CategoryChip';
 import { CategoryGridItem } from '../../components/CategoryGridItem';
-import { ProgressDots } from '../../components/ProgressDots';
+import { ProgressBar } from '../../components/ProgressBar';
 import { Screen } from '../../components/Screen';
 import { SearchInput } from '../../components/SearchInput';
 import { useCreateTransactionFlow } from '../../contexts/CreateTransactionFlowContext';
@@ -151,12 +151,7 @@ export function CreateTransactionCategoryScreen() {
     ) : null;
 
   return (
-    <Screen
-      contentStyle={styles.screen}
-      gradientColors={[colors.surface, colors.backgroundTop]}
-      gradientStart={{ x: 0.5, y: 0 }}
-      gradientEnd={{ x: 0.5, y: 1 }}
-    >
+    <Screen contentStyle={styles.screen}>
       <FlatList
         data={gridData}
         keyExtractor={(item) => item.id}
@@ -178,7 +173,9 @@ export function CreateTransactionCategoryScreen() {
             </View>
             <Text style={[styles.subtitle, { color: colors.muted }]}>Você pode mudar depois.</Text>
 
-            <ProgressDots total={3} activeIndex={1} style={styles.progress} />
+            <View style={styles.progress}>
+              <ProgressBar progress={2 / 3} />
+            </View>
 
             <View
               style={[

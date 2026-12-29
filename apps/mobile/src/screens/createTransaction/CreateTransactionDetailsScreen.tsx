@@ -14,7 +14,7 @@ import {
 import { Card } from '../../components/Card';
 import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ProgressDots } from '../../components/ProgressDots';
+import { ProgressBar } from '../../components/ProgressBar';
 import { Screen } from '../../components/Screen';
 import { useCreateTransactionFlow } from '../../contexts/CreateTransactionFlowContext';
 import { useColors } from '../../contexts/ThemeContext';
@@ -87,14 +87,7 @@ export function CreateTransactionDetailsScreen() {
   };
 
   return (
-    <Screen
-      scroll
-      contentStyle={styles.screen}
-      gradientColors={[colors.surface, colors.backgroundTop]}
-      gradientStart={{ x: 0.5, y: 0 }}
-      gradientEnd={{ x: 0.5, y: 1 }}
-      keyboardAvoiding
-    >
+    <Screen scroll contentStyle={styles.screen} keyboardAvoiding>
       <DismissKeyboardView>
         <View style={styles.content}>
           <View style={styles.topBar}>
@@ -108,7 +101,9 @@ export function CreateTransactionDetailsScreen() {
             <View style={styles.backPlaceholder} />
           </View>
 
-          <ProgressDots total={3} activeIndex={2} style={styles.progress} />
+          <View style={styles.progress}>
+            <ProgressBar progress={3 / 3} />
+          </View>
 
           <Card style={styles.summaryCard}>
             <Text style={[styles.summaryTitle, { color: colors.text }]}>Resumo</Text>

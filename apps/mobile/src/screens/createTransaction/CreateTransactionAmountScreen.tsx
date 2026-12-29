@@ -13,12 +13,12 @@ import {
 
 import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ProgressDots } from '../../components/ProgressDots';
+import { ProgressBar } from '../../components/ProgressBar';
 import { Screen } from '../../components/Screen';
 import { useCreateTransactionFlow } from '../../contexts/CreateTransactionFlowContext';
 import { useColors } from '../../contexts/ThemeContext';
 import type { CreateTransactionFlowParamList } from '../../navigation/CreateTransactionFlow';
-import { radius, spacing, withAlpha } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { formatCurrencyBRLFromCents, parseDigitsToCents } from '../../utils/formatCurrencyBRL';
 
 export function CreateTransactionAmountScreen() {
@@ -54,26 +54,9 @@ export function CreateTransactionAmountScreen() {
   };
 
   return (
-    <Screen
-      contentStyle={styles.screen}
-      gradientColors={[colors.surface, colors.backgroundTop]}
-      gradientStart={{ x: 0.5, y: 0 }}
-      gradientEnd={{ x: 0.5, y: 1 }}
-      keyboardAvoiding
-    >
+    <Screen contentStyle={styles.screen} keyboardAvoiding>
       <DismissKeyboardView>
         <View style={styles.wrapper}>
-          <View pointerEvents="none" style={styles.blobLayer}>
-            <View style={[styles.blob, styles.blobTopLeft, { backgroundColor: withAlpha(colors.primary, 0.12) }]} />
-            <View style={[styles.blob, styles.blobTopRight, { backgroundColor: withAlpha(colors.accent, 0.14) }]} />
-            <View
-              style={[styles.blob, styles.blobBottomLeft, { backgroundColor: withAlpha(colors.success, 0.1) }]}
-            />
-            <View
-              style={[styles.blob, styles.blobBottomRight, { backgroundColor: withAlpha(colors.primary, 0.1) }]}
-            />
-          </View>
-
           <View style={styles.content}>
             <View style={styles.topBar}>
               <Pressable
@@ -86,7 +69,9 @@ export function CreateTransactionAmountScreen() {
               <View style={styles.backPlaceholder} />
             </View>
 
-            <ProgressDots total={3} activeIndex={0} style={styles.progress} />
+            <View style={styles.progress}>
+              <ProgressBar progress={1 / 3} />
+            </View>
 
             <View style={styles.center}>
               <Text style={[styles.headline, { color: colors.text }]}>{headline}</Text>
@@ -137,41 +122,6 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'space-between',
-  },
-  blobLayer: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  blob: {
-    position: 'absolute',
-    opacity: 0.35,
-  },
-  blobTopLeft: {
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    top: -80,
-    left: -60,
-  },
-  blobTopRight: {
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    top: -100,
-    right: -120,
-  },
-  blobBottomLeft: {
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    bottom: -120,
-    left: -80,
-  },
-  blobBottomRight: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    bottom: -80,
-    right: -60,
   },
   topBar: {
     flexDirection: 'row',
@@ -229,7 +179,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   button: {
-    borderRadius: radius.lg,
     height: 56,
   },
 });
