@@ -109,7 +109,7 @@ export function HomeScreen() {
 
   const hasActivity = incomeValue > 0 || expenseValue > 0;
   const heroMessage = !summaryQuery.isLoading && !hasActivity
-    ? 'Vamos registrar seu primeiro movimento?'
+    ? 'Vamos começar pelo seu extrato?'
     : netValue < 0
       ? 'Este mês pede um pouco mais de atenção.'
       : progress >= 0.8
@@ -175,6 +175,26 @@ export function HomeScreen() {
         ) : null}
       </Card>
 
+      <Pressable
+        onPress={() => navigation.navigate('Import')}
+        accessibilityRole="button"
+        accessibilityLabel="Enviar extrato ou fatura"
+        style={({ pressed }) => [
+          styles.importCard,
+          { backgroundColor: colors.primary },
+          pressed ? { transform: [{ scale: 0.98 }] } : null,
+        ]}
+      >
+        <MaterialIcons name="upload-file" size={28} color={colors.surface} />
+        <View style={styles.tipContent}>
+          <Text style={[styles.importTitle, { color: colors.surface }]}>Enviar extrato ou fatura</Text>
+          <Text style={[styles.importText, { color: colors.surface }]}>
+            Traga tudo de uma vez, sem digitar.
+          </Text>
+        </View>
+        <MaterialIcons name="chevron-right" size={24} color={colors.surface} />
+      </Pressable>
+
       <View style={styles.actions}>
         <ActionTile
           title="Registrar gasto"
@@ -211,6 +231,20 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  importCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+  },
+  importTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  importText: {
+    fontSize: 13,
+  },
   container: {
     gap: spacing.lg,
     paddingTop: spacing.lg,

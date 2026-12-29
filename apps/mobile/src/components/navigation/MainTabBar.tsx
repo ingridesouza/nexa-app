@@ -90,6 +90,11 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
     }
   };
 
+  const handleImportPress = () => {
+    setIsActionOpen(false);
+    navigation.getParent()?.navigate({ name: 'Import' } as never);
+  };
+
   const handleActionPress = (kind: 'INCOME' | 'EXPENSE') => {
     setIsActionOpen(false);
     const rootNavigation = navigation.getParent();
@@ -169,7 +174,22 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
       <Modal visible={isActionOpen} transparent animationType="fade" onRequestClose={() => setIsActionOpen(false)}>
         <Pressable style={[styles.modalOverlay, { backgroundColor: theme.overlay }]} onPress={() => setIsActionOpen(false)}>
           <Pressable style={[styles.sheet, { backgroundColor: theme.sheetBackground }]} onPress={() => null}>
-            <Text style={[styles.sheetTitle, { color: theme.sheetText }]}>Registrar</Text>
+            <Text style={[styles.sheetTitle, { color: theme.sheetText }]}>Adicionar</Text>
+            <Pressable
+              style={({ pressed }) => [
+                styles.sheetItem,
+                { borderColor: colors.primary },
+                pressed ? styles.sheetItemPressed : null,
+              ]}
+              onPress={handleImportPress}
+              accessibilityRole="button"
+              accessibilityLabel="Enviar extrato ou fatura"
+            >
+              <View style={[styles.sheetIconWrap, { backgroundColor: `${colors.primary}20` }]}>
+                <MaterialIcons name="upload-file" size={18} color={theme.activeColor} />
+              </View>
+              <Text style={[styles.sheetLabel, { color: theme.sheetText }]}>Enviar extrato ou fatura</Text>
+            </Pressable>
             {actions.map((action) => (
               <Pressable
                 key={action.key}
