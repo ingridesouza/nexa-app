@@ -11,12 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .cookies import clear_auth_cookies, set_auth_cookies
-from .serializers import (
-    MeSerializer,
-    MeUpdateSerializer,
-    RegisterSerializer,
-    UserSerializer,
-)
+from .serializers import MeSerializer, MeUpdateSerializer, RegisterSerializer
 
 
 class RegisterView(generics.CreateAPIView):
@@ -30,7 +25,7 @@ class RegisterView(generics.CreateAPIView):
         refresh = RefreshToken.for_user(user)
         access = str(refresh.access_token)
         data = {
-            "user": UserSerializer(user).data,
+            "user": MeSerializer(user).data,
             "access": access,
             "refresh": str(refresh),
         }

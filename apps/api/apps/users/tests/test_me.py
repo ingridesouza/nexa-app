@@ -85,3 +85,62 @@ def test_patch_me_rejects_long_nickname():
 
     assert response.status_code == 400
     assert response.json()["nickname"][0] == "Apelido deve ter no maximo 30 caracteres."
+
+
+@pytest.mark.django_db
+def test_patch_me_saves_briefing_and_marks_it_complete():
+    user = User.objects.create_user(email="user@nexa.com", password="12345678")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.patch(
+        "/api/v1/me",
+        {
+            "monthly_income": "3500.00",
+            "financial_goal": "save",
+            "reminder_frequency": "weekly",
+            "city": "Salvador",
+            "complete_briefing": True,
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    user.refresh_from_db()
+    assert str(user.monthly_income) == "3500.00"
+    assert user.financial_goal == "save"
+    assert user.reminder_frequency == "weekly"
+    assert user.city == "Salvador"
+    assert user.briefing_completed_at is not None
+
+
+@pytest.mark.django_db
+def test_patch_me_rejects_negative_monthly_income():
+    user = User.objects.create_user(email="user@nexa.com", password="12345678")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.patch(
+        "/api/v1/me",
+        {"monthly_income": "-100.00"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["monthly_income"][0] == "Renda mensal nao pode ser negativa."
+
+
+@pytest.mark.django_db
+def test_patch_me_rejects_invalid_financial_goal():
+    user = User.objects.create_user(email="user@nexa.com", password="12345678")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.patch(
+        "/api/v1/me",
+        {"financial_goal": "win_the_lottery"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["financial_goal"][0] == "Objetivo financeiro invalido."
