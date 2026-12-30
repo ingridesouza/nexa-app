@@ -4,17 +4,17 @@ from apps.finance.models import Category, CategoryKind
 
 DEFAULT_CATEGORIES = {
     CategoryKind.EXPENSE: [
-        "Alimentacao",
+        "Alimentação",
         "Transporte",
         "Moradia",
         "Contas",
-        "Saude",
-        "Educacao",
+        "Saúde",
+        "Educação",
         "Lazer",
         "Outros",
     ],
     CategoryKind.INCOME: [
-        "Salario",
+        "Salário",
         "Freelance",
         "Presente",
         "Outros",
