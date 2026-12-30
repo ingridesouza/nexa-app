@@ -36,6 +36,7 @@ class StillAnswering(APIException):
 
 
 def _state(user) -> dict:
+    services.discard_old_statements(user)
     conversation = services.current_conversation(user)
     items = []
     if conversation:

@@ -37,14 +37,3 @@ export function appendFile(formData: FormData, asset: DocumentPickerAsset) {
     } as unknown as Blob);
   }
 }
-
-export async function uploadStatement(asset: DocumentPickerAsset): Promise<Import> {
-  const formData = new FormData();
-  appendFile(formData, asset);
-
-  const response = await api.post<Import>('/api/v1/imports', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: UPLOAD_TIMEOUT_MS,
-  });
-  return response.data;
-}

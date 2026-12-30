@@ -12,11 +12,12 @@ from django.utils import timezone
 from apps.core import ai
 from apps.core.redact import redact
 from apps.imports.readers.base import ReaderError, ReceiptFound
-from apps.imports.services import DuplicateImport, import_statement
+from apps.imports.services import DuplicateImport, read_new_statement
 
 from . import llm, proposals, tools
 from .errors import ToolError
 from .models import (
+    ActionKind,
     ActionStatus,
     AgentRun,
     ChatItem,
@@ -25,6 +26,7 @@ from .models import (
     ProposedAction,
 )
 from .prompt import SYSTEM_PROMPT
+from .statement_card import draft_statement
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +110,7 @@ def _acquire(conversation) -> None:
 def _handle_attachment(conversation, user, raw: bytes, name: str):
     """Reads the file. Returns what to show and what to tell the model."""
     try:
-        batch = import_statement(user, raw, name)
+        info, result, file_hash = read_new_statement(user, raw, name)
     except DuplicateImport:
         item = _add_item(
             conversation, ItemRole.NOTICE, text="Esse arquivo já tinha sido importado."
@@ -148,24 +150,56 @@ def _handle_attachment(conversation, user, raw: bytes, name: str):
         item = _add_item(conversation, ItemRole.NOTICE, text=str(exc))
         return item, f"The attached file could not be read: {exc}"
 
-    item = _add_item(conversation, ItemRole.NOTICE, import_batch=batch)
-    # The holder's name and document stay out of what the model receives.
-    summary = {
-        "import_id": str(batch.id),
-        "bank": batch.bank_name,
-        "period_start": str(batch.period_start),
-        "period_end": str(batch.period_end),
-        "new_transactions": batch.new_count,
-        "already_known": batch.duplicate_count,
-        "own_transfers": batch.transfer_count,
-        "holder_is_the_user": batch.holder_matches_user,
-        "balance_does_not_match": batch.needs_review,
-    }
-    return item, "The file was imported: " + json.dumps(summary, ensure_ascii=False)
+    return _offer_statement(conversation, user, info, result, file_hash)
+
+
+def _offer_statement(conversation, user, info, result, file_hash: str):
+    """Shows what was read. Saving waits for the user's tap."""
+    draft, summary = draft_statement(user, info, result, file_hash)
+    if draft is None:
+        message = (
+            "Tudo o que está nesse arquivo já está no Nexa."
+            if result.transactions
+            else "Não encontrei movimentações nesse arquivo."
+        )
+        item = _add_item(conversation, ItemRole.NOTICE, text=message)
+        return item, f"The attached file brought nothing new to save: {message}"
+
+    # The same file attached again replaces the card that was waiting.
+    _discard_statements(
+        ProposedAction.objects.filter(user=user, payload__file_hash=file_hash)
+    )
+    item = _add_item(
+        conversation, ItemRole.NOTICE, text="Li o arquivo. Confira o que encontrei."
+    )
+    _add_action(user, item, draft)
+    return item, (
+        "A statement was read and is NOT saved yet. A card with everything read "
+        "is on screen for the user to allow or refuse; do not propose it again: "
+        + json.dumps(summary, ensure_ascii=False)
+    )
+
+
+def _discard_statements(actions) -> None:
+    """A reading nobody allowed is not kept."""
+    actions.filter(
+        kind=ActionKind.IMPORT_STATEMENT, status=ActionStatus.PENDING
+    ).update(
+        status=ActionStatus.EXPIRED, payload={}, lines=[], updated_at=timezone.now()
+    )
+
+
+def discard_old_statements(user) -> None:
+    _discard_statements(
+        ProposedAction.objects.filter(
+            user=user, created_at__lt=timezone.now() - ACTION_LIFETIME
+        )
+    )
 
 
 def send_message(user, text: str, raw: bytes | None, filename: str) -> list[ChatItem]:
     """Returns the items this message added to the chat."""
+    discard_old_statements(user)
     conversation = current_conversation(user) or Conversation.objects.create(user=user)
     _acquire(conversation)
     try:
@@ -312,9 +346,18 @@ def decide(user, action: ProposedAction, approve: bool) -> ProposedAction:
             with db_transaction.atomic():
                 # Claiming first means a double tap cannot run it twice.
                 if pending.update(status=ActionStatus.DONE, updated_at=timezone.now()):
-                    proposals.apply(user, action.kind, action.payload)
+                    saved = proposals.apply(user, action.kind, action.payload)
+                    if saved:
+                        ChatItem.objects.filter(id=action.item_id).update(
+                            import_batch=saved
+                        )
         except Exception as exc:  # noqa: BLE001 - any failure must be shown
             logger.warning("assistant_action_failed error=%s", type(exc).__name__)
             pending.update(status=ActionStatus.FAILED, updated_at=timezone.now())
     action.refresh_from_db()
+    # Once decided, the reading of a statement has no reason to be kept.
+    if action.kind == ActionKind.IMPORT_STATEMENT and action.payload:
+        if action.status != ActionStatus.PENDING:
+            action.payload, action.lines = {}, []
+            action.save(update_fields=["payload", "lines", "updated_at"])
     return action

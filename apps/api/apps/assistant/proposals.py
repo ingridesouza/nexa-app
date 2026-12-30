@@ -15,6 +15,8 @@ from django.utils import timezone
 from apps.core.redact import redact
 from apps.finance.models import CategoryKind, Transaction
 from apps.finance.services import upsert_budget
+from apps.imports import preview
+from apps.imports.services import save_statement
 from apps.users.models import BRAZIL_STATES, FinancialGoal, ReminderFrequency
 
 from . import validation
@@ -170,7 +172,10 @@ def draft(user, tool_name: str, data: dict) -> Draft:
 
 
 @db_transaction.atomic
-def apply(user, kind: str, payload: dict) -> None:
+def apply(user, kind: str, payload: dict):
+    """Returns the import when a statement was saved."""
+    if kind == ActionKind.IMPORT_STATEMENT:
+        return save_statement(user, *preview.unpack(payload))
     if kind == ActionKind.ADD_TRANSACTIONS:
         for row in payload["items"]:
             category = (

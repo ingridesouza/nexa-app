@@ -12,6 +12,7 @@ from rest_framework.test import APIClient
 from apps.assistant import llm
 from apps.assistant.models import AgentRun, ChatItem, Conversation, ProposedAction
 from apps.finance.models import Budget, Category, CategoryKind, Transaction
+from apps.imports.models import Import
 from apps.users.models import User
 
 pytestmark = pytest.mark.django_db
@@ -299,18 +300,74 @@ def test_an_old_suggestion_expires(model):
     assert not Transaction.objects.exists()
 
 
-def test_attaching_a_statement_imports_it_and_tells_the_model(model):
+def _attach(client, content=None):
+    upload = SimpleUploadedFile("marco.csv", content or CSV)
+    return _send(client, file=upload).data["items"][1]
+
+
+def _decide(client, item, verb="confirm"):
+    action = item["actions"][0]
+    return client.post(f"/api/v1/assistant/actions/{action['id']}/{verb}")
+
+
+def test_a_statement_is_shown_first_and_saved_only_after_permission(model):
     user = _user()
-    model.replies = [_say("Recebi seu extrato.")]
+    client = _client(user)
+    model.replies = [_say("Li seu extrato.")]
 
-    response = _send(_client(user), file=SimpleUploadedFile("marco.csv", CSV))
+    item = _attach(client)
 
-    items = response.data["items"]
-    assert [i["role"] for i in items] == ["USER", "NOTICE", "ASSISTANT"]
-    assert items[1]["statement"]["new_count"] == 1
+    action = item["actions"][0]
+    assert action["status"] == "PENDING"
+    assert "1 movimentação nova" in action["lines"]
     attachment = model.requests[0][0]["content"][0]["text"]
-    assert attachment.startswith("<anexo>")
+    assert "NOT saved yet" in attachment
+    assert not Transaction.objects.exists()
+    assert not Import.objects.exists()
+
+    assert _decide(client, item).data["status"] == "DONE"
+    _decide(client, item)  # double tap
+
     assert Transaction.objects.filter(user=user).count() == 1
+    saved = client.get("/api/v1/assistant").data["items"][1]
+    assert saved["statement"]["new_count"] == 1
+    assert ProposedAction.objects.get().payload == {}
+
+
+def test_a_refused_statement_leaves_nothing_behind(model):
+    client = _client(_user())
+    model.replies = [_say("Li.")]
+    item = _attach(client)
+
+    response = _decide(client, item, "reject")
+
+    assert response.data["status"] == "REJECTED"
+    assert response.data["lines"] == []
+    assert ProposedAction.objects.get().payload == {}
+    assert not Transaction.objects.exists()
+    assert not Import.objects.exists()
+
+
+def test_attaching_the_same_file_again_replaces_the_waiting_card(model):
+    client = _client(_user())
+    model.replies = [_say("Li."), _say("Li de novo.")]
+    _attach(client)
+
+    _attach(client)
+
+    statuses = [a.status for a in ProposedAction.objects.all()]
+    assert statuses == ["EXPIRED", "PENDING"]
+
+
+def test_two_equal_purchases_in_one_file_are_two_movements(model):
+    user = _user()
+    client = _client(user)
+    model.replies = [_say("Li.")]
+    line = b"2026-03-09,Cafe,-7.00\n"
+
+    _decide(client, _attach(client, b"date,description,amount\n" + line + line))
+
+    assert Transaction.objects.filter(user=user).count() == 2
 
 
 def test_attaching_works_with_the_assistant_off():
@@ -318,7 +375,10 @@ def test_attaching_works_with_the_assistant_off():
 
     response = _send(_client(user), file=SimpleUploadedFile("marco.csv", CSV))
 
-    assert [i["role"] for i in response.data["items"]] == ["USER", "NOTICE"]
+    items = response.data["items"]
+    assert [i["role"] for i in items] == ["USER", "NOTICE"]
+    assert not Transaction.objects.exists()
+    _decide(_client(user), items[1])
     assert Transaction.objects.filter(user=user).count() == 1
 
 
@@ -350,7 +410,7 @@ def test_clearing_the_conversation_keeps_the_money_data(model):
     user = _user()
     client = _client(user)
     model.replies = [_say("Feito.")]
-    _send(client, file=SimpleUploadedFile("marco.csv", CSV))
+    _decide(client, _attach(client))
 
     assert client.delete("/api/v1/assistant/conversation").status_code == 204
     assert not Conversation.objects.exists()
@@ -366,7 +426,7 @@ def test_every_reading_tool_answers(model):
         user=user, category=None, month=date(2026, 3, 1), limit_amount=Decimal("900")
     )
     model.replies = [_say("Recebi.")]
-    _send(client, file=SimpleUploadedFile("marco.csv", CSV))
+    _decide(client, _attach(client))
     calls = [
         ("get_month_summary", {"month": "2026-03"}),
         ("search_transactions", {"text": "mercado", "start_date": "2026-03-01"}),

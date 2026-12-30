@@ -10,6 +10,8 @@ import { GhostButton } from '../GhostButton';
 import { PrimaryButton } from '../PrimaryButton';
 
 const PREVIEW_LINES = 5;
+// A statement shows its whole header and some movements before "Ver mais".
+const STATEMENT_LINES = 11;
 
 const OUTCOME: Record<Exclude<ActionStatus, 'PENDING'>, string> = {
   DONE: 'Feito, já está no seu Nexa.',
@@ -28,15 +30,18 @@ type ActionCardProps = {
 export function ActionCard({ action, busy, onDecide }: ActionCardProps) {
   const colors = useColors();
   const [showAll, setShowAll] = useState(false);
-  const lines = showAll ? action.lines : action.lines.slice(0, PREVIEW_LINES);
+  const statement = action.kind === 'IMPORT_STATEMENT';
+  const preview = statement ? STATEMENT_LINES : PREVIEW_LINES;
+  const lines = showAll ? action.lines : action.lines.slice(0, preview);
   const hidden = action.lines.length - lines.length;
   const done = action.status === 'DONE';
 
   return (
     <Card style={styles.card}>
       <Text style={[styles.title, { color: colors.text }]}>{action.title}</Text>
-      {lines.map((line) => (
-        <Text key={line} style={[styles.line, { color: colors.textSecondary }]}>
+      {lines.map((line, index) => (
+        // Two identical purchases make two identical lines.
+        <Text key={`${index}-${line}`} style={[styles.line, { color: colors.textSecondary }]}>
           {line}
         </Text>
       ))}
@@ -70,7 +75,9 @@ export function ActionCard({ action, busy, onDecide }: ActionCardProps) {
             color={done ? colors.success : colors.muted}
           />
           <Text style={[styles.line, { color: done ? colors.success : colors.muted }]}>
-            {OUTCOME[action.status]}
+            {statement && (action.status === 'EXPIRED' || action.status === 'FAILED')
+              ? 'Essa leitura não vale mais. Anexe o arquivo de novo.'
+              : OUTCOME[action.status]}
           </Text>
         </View>
       )}

@@ -61,6 +61,7 @@ class ActionKind(models.TextChoices):
     SET_CATEGORIES = "SET_CATEGORIES", "Organizar categorias"
     SET_BUDGETS = "SET_BUDGETS", "Definir limites"
     UPDATE_PROFILE = "UPDATE_PROFILE", "Atualizar perfil"
+    IMPORT_STATEMENT = "IMPORT_STATEMENT", "Gravar extrato"
 
 
 class ActionStatus(models.TextChoices):

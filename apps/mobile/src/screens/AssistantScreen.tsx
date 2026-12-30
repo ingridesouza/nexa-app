@@ -198,8 +198,8 @@ export function AssistantScreen() {
             {showDetails ? (
               <Text style={[styles.consentText, { color: colors.textSecondary }]}>
                 {data.consent_text}
-                {'\n\n'}As movimentações de um extrato entram assim que você o anexa. Qualquer outra
-                mudança eu só gravo quando você permitir. Dá para retirar a permissão quando quiser.
+                {'\n\n'}Nada entra no seu Nexa sem você conferir e permitir. Dá para retirar a permissão
+                quando quiser.
               </Text>
             ) : null}
             <Pressable

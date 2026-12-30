@@ -1,5 +1,6 @@
 import hashlib
 import re
+from collections import Counter
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
@@ -68,28 +69,36 @@ def _find_or_create_account(user, info: StatementInfo) -> Account:
     return account
 
 
-def import_statement(user, raw: bytes, filename: str) -> Import:
-    """Imports a file the user only attached: type, bank and account are
-    read from the file itself. Raises ReaderError when it cannot be read.
-    """
-    # Checked first: reading may cost an AI call.
-    if (
-        Import.objects.filter(user=user, file_hash=compute_file_hash(raw))
+def _already_imported(user, file_hash: str) -> bool:
+    return (
+        Import.objects.filter(user=user, file_hash=file_hash)
         .exclude(status=ImportStatus.FAILED)
         .exists()
-    ):
+    )
+
+
+def read_new_statement(user, raw: bytes, filename: str):
+    """Reads a file the user only attached, saving nothing: type, bank and
+    account come from the file itself. Raises ReaderError when it cannot.
+    """
+    file_hash = compute_file_hash(raw)
+    # Checked first: reading may cost an AI call.
+    if _already_imported(user, file_hash):
         raise DuplicateImport
-
-    # Read before creating anything, so a bad file leaves no empty account.
     info, result = read_statement(raw, filename, ai.allowed_provider(user))
+    return info, result, file_hash
 
+
+def save_statement(user, info: StatementInfo, result, file_hash: str) -> Import:
     with db_transaction.atomic():
+        if _already_imported(user, file_hash):
+            raise DuplicateImport
         account = _find_or_create_account(user, info)
         import_batch = Import.objects.create(
             user=user,
             account=account,
             source_type=info.source_type,
-            file_hash=compute_file_hash(raw),
+            file_hash=file_hash,
             status=ImportStatus.PROCESSING,
             bank_name=info.bank_name[:60],
             holder_name=info.holder_name[:120],
@@ -105,6 +114,61 @@ def import_statement(user, raw: bytes, filename: str) -> Import:
             import_batch.period_end = info.period_end
             import_batch.save(update_fields=["period_start", "period_end"])
     return import_batch
+
+
+def import_statement(user, raw: bytes, filename: str) -> Import:
+    return save_statement(user, *read_new_statement(user, raw, filename))
+
+
+def preview_movements(user, info: StatementInfo, result) -> list[dict]:
+    """What saving would bring, without creating anything."""
+    account = Account.objects.filter(
+        user=user,
+        institution=info.bank_name,
+        type=info.account_type,
+        external_ref=info.account_suffix,
+    ).first()
+    categorizer = Categorizer(user)
+    movements = []
+    for raw_txn, dedup_hash in _with_hashes(
+        account and account.id, result.transactions
+    ):
+        kind = CategoryKind.INCOME if raw_txn.amount >= 0 else CategoryKind.EXPENSE
+        category = categorizer.guess(raw_txn.description, kind)
+        movements.append(
+            {
+                "date": raw_txn.occurred_at,
+                "description": raw_txn.description,
+                "amount": raw_txn.amount,
+                "category": category.name if category else None,
+                "known": bool(account)
+                and Transaction.objects.filter(
+                    account=account, dedup_hash=dedup_hash
+                ).exists(),
+            }
+        )
+    return movements
+
+
+def _with_hashes(account_id, raw_transactions):
+    """Pairs each line with the key that recognizes it in a later file.
+
+    Two identical purchases on one day are two movements, so each repeat gets
+    its own key. A bank's own identifier already tells them apart.
+    """
+    seen: Counter = Counter()
+    for raw_txn in raw_transactions:
+        key = _dedup_hash(
+            account_id,
+            raw_txn.external_id,
+            raw_txn.occurred_at,
+            raw_txn.amount,
+            raw_txn.description,
+        )
+        seen[key] += 1
+        if seen[key] > 1 and not raw_txn.external_id:
+            key = hashlib.sha256(f"{key}|{seen[key]}".encode()).hexdigest()
+        yield raw_txn, key
 
 
 def create_import(user, account: Account, source_type: str, raw: bytes) -> Import:
@@ -174,14 +238,7 @@ def _save_transactions(import_batch: Import, raw_transactions) -> list[Transacti
     account = import_batch.account
     categorizer = Categorizer(account.user)
     created: list[Transaction] = []
-    for raw_txn in raw_transactions:
-        dedup_hash = _dedup_hash(
-            account.id,
-            raw_txn.external_id,
-            raw_txn.occurred_at,
-            raw_txn.amount,
-            raw_txn.description,
-        )
+    for raw_txn, dedup_hash in _with_hashes(account.id, raw_transactions):
         if Transaction.objects.filter(account=account, dedup_hash=dedup_hash).exists():
             continue
 

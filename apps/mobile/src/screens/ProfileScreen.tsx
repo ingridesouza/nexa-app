@@ -375,12 +375,12 @@ export function ProfileScreen() {
         <Pressable
           onPress={() => navigation.navigate('Import')}
           accessibilityRole="button"
-          accessibilityLabel="Importar extratos"
+          accessibilityLabel="Arquivos importados"
           style={({ pressed }) => [styles.actionRow, pressed ? styles.actionPressed : null]}
         >
           <View style={styles.actionLeft}>
             <MaterialIcons name="file-upload" size={18} color={colors.primary} />
-            <Text style={[styles.actionText, { color: colors.text }]}>Importar extratos</Text>
+            <Text style={[styles.actionText, { color: colors.text }]}>Arquivos importados</Text>
           </View>
           <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
         </Pressable>

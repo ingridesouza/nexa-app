@@ -103,14 +103,19 @@
   (`ProposedAction`). Confirmar e um endpoint separado, fora do modelo, que
   executa uma unica vez, expira em 24 h e reconfere o dono dos dados. O
   modelo nunca recebe nem escolhe `user_id`.
-- **Anexar ja importa** o extrato (fluxo 3.5). Comprovante de um pagamento
-  vira cartao para confirmar.
+- **Anexar so le** (decisao de 30/12/2026, substitui o fluxo 3.5): o cartao
+  mostra banco, titular, periodo, totais e cada movimentacao, e nada e gravado
+  antes de "Permitir". Guardamos so a leitura, nunca o arquivo, e ela e apagada
+  quando o usuario decide ou depois de 24 h. Anexar de novo substitui o cartao
+  que esperava. A tela de arquivos importados leva o envio para o Nilo. O
+  endpoint `POST /api/v1/imports` continua gravando direto e o app nao o usa.
+- Duas linhas identicas no mesmo arquivo sao duas movimentacoes; antes eram
+  contadas uma vez. Importar de novo o mesmo periodo continua sem duplicar.
 - **Historico so cresce** e e reenviado como foi recebido. Trocar de provedor
   comeca um historico novo.
 - **Permissao explicita** antes do primeiro envio, presa ao provedor informado
   na tela (`assistant_consent_provider`): mudar de provedor pede de novo. Sem
-  permissao, anexos sao lidos apenas pelos leitores locais. Isso vale tambem
-  para a tela de importacao.
+  permissao, anexos sao lidos apenas pelos leitores locais.
 - **Limites:** 60 mensagens por hora, 8 passos por resposta, uma resposta por
   vez por conversa. `AgentRun` guarda modelo, tokens e ferramentas, sem
   conteudo.

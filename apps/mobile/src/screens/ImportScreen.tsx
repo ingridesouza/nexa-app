@@ -6,21 +6,19 @@ import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '../components/Card';
-import { ImportResultCard } from '../components/ImportResultCard';
+import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { SectionHeader } from '../components/SectionHeader';
 import { useColors } from '../contexts/ThemeContext';
-import { useStatementUpload } from '../hooks/useStatementUpload';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchImports } from '../services/imports';
-import { radius, spacing, withAlpha } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 import { formatPeriod } from '../utils/formatDate';
 
 export function ImportScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const colors = useColors();
   const importsQuery = useQuery({ queryKey: ['imports'], queryFn: fetchImports });
-  const { formats, pickAndUpload, isUploading, error, result } = useStatementUpload();
 
   const history = (importsQuery.data ?? []).filter((item) => item.status === 'DONE');
   const openReview = (importId: string) => navigation.navigate('ImportReview', { importId });
@@ -28,59 +26,26 @@ export function ImportScreen() {
   return (
     <Screen scroll contentStyle={styles.container}>
       <SectionHeader
-        title="Importar extrato"
-        subtitle="Anexe o arquivo. O banco, o titular e o período são identificados sozinhos."
+        title="Arquivos importados"
+        subtitle="Para enviar outro, fale com o Nilo. Ele mostra o que leu antes de gravar."
       />
 
-      <Pressable
-        onPress={pickAndUpload}
-        disabled={isUploading || !formats.data}
-        accessibilityRole="button"
-        accessibilityLabel="Anexar extrato ou fatura"
-        style={({ pressed }) => [
-          styles.dropArea,
-          { borderColor: withAlpha(colors.primary, 0.4), backgroundColor: colors.surface },
-          pressed ? styles.pressed : null,
-        ]}
-      >
-        <View style={[styles.dropIcon, { backgroundColor: withAlpha(colors.primary, 0.1) }]}>
-          {isUploading ? (
-            <ActivityIndicator color={colors.primary} />
-          ) : (
-            <MaterialIcons name="upload-file" size={28} color={colors.primary} />
-          )}
-        </View>
-        <Text style={[styles.dropTitle, { color: colors.text }]}>
-          {isUploading ? 'Lendo seu arquivo...' : 'Anexar extrato ou fatura'}
-        </Text>
-        <Text style={[styles.dropHint, { color: colors.muted }]}>
-          {isUploading && formats.data?.uses_ai
-            ? 'Isso pode levar alguns minutos.'
-            : formats.data?.description ?? ''}
-        </Text>
-      </Pressable>
+      <PrimaryButton
+        label="Anexar pelo Nilo"
+        onPress={() => navigation.navigate('Tabs', { screen: 'Assistant' })}
+      />
 
-      {formats.isError ? (
-        <Pressable onPress={() => formats.refetch()} accessibilityRole="button">
+      {importsQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+      {importsQuery.isError ? (
+        <Pressable onPress={() => void importsQuery.refetch()} accessibilityRole="button">
           <Text style={{ color: colors.danger }}>
-            Não foi possível preparar o envio. Toque para tentar de novo.
+            Não foi possível carregar. Toque para tentar de novo.
           </Text>
         </Pressable>
       ) : null}
-
-      {formats.data?.uses_ai ? (
-        <Text style={[styles.privacy, { color: colors.muted }]}>
-          Se for preciso, o arquivo é lido por um serviço de inteligência artificial. Ele não fica guardado no Nexa.
-        </Text>
+      {importsQuery.isSuccess && history.length === 0 ? (
+        <Text style={{ color: colors.muted }}>Nenhum arquivo importado ainda.</Text>
       ) : null}
-
-      {error ? (
-        <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-          {error}
-        </Text>
-      ) : null}
-
-      {result ? <ImportResultCard result={result} onReview={() => openReview(result.id)} /> : null}
 
       {history.length > 0 ? (
         <Card style={styles.history}>
@@ -112,37 +77,6 @@ export function ImportScreen() {
 const styles = StyleSheet.create({
   container: {
     gap: spacing.lg,
-  },
-  dropArea: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.xl,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderRadius: radius.xl,
-  },
-  pressed: {
-    transform: [{ scale: 0.98 }],
-  },
-  dropIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dropTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  dropHint: {
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  privacy: {
-    fontSize: 12,
-    textAlign: 'center',
   },
   history: {
     gap: spacing.sm,
