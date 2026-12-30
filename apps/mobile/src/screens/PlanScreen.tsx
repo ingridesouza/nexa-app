@@ -1,557 +1,366 @@
-import { MaterialIcons } from '@expo/vector-icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useState } from 'react';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { BudgetCategoryCard } from '../components/BudgetCategoryCard';
-import { BudgetGradientCard } from '../components/BudgetGradientCard';
-import { DismissKeyboardView } from '../components/DismissKeyboardView';
+import { FirstSteps } from '../components/insights/FirstSteps';
+import { HeroBand, onBand } from '../components/insights/HeroBand';
+import { ListRow } from '../components/insights/ListRow';
+import { Panel } from '../components/insights/Panel';
+import { LimitSheet, type LimitDraft } from '../components/LimitSheet';
 import { PageHeader } from '../components/PageHeader';
-import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
-import { TipCard } from '../components/TipCard';
 import { useColors } from '../contexts/ThemeContext';
 import { useBudgetProgress } from '../hooks/useBudgetProgress';
+import { useInsights } from '../hooks/useInsights';
+import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchCategories, upsertBudget } from '../services/finance';
-import { upsertOfflineBudget } from '../storage/budgets';
-import type { BudgetCategoryProgress, Category } from '../types/finance';
-import { contentFrame, radius, shadow, spacing, withAlpha } from '../theme/tokens';
-import {
-  formatCurrencyBRL,
-  formatCurrencyBRLFromCents,
-  parseDigitsToCents,
-} from '../utils/formatCurrencyBRL';
+import { contentFrame, radius, spacing, withAlpha } from '../theme/tokens';
+import type { CategorySpending } from '../types/insights';
+import { categoryColor } from '../utils/categoryColor';
+import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
+import { currentMonth, monthName } from '../utils/month';
 
-const fallbackCategories: Category[] = [
-  { id: 'housing', name: 'Moradia', kind: 'EXPENSE', is_default: true },
-  { id: 'food', name: 'Alimentação', kind: 'EXPENSE', is_default: true },
-  { id: 'transport', name: 'Transporte', kind: 'EXPENSE', is_default: true },
-];
+const SUGGESTIONS = 4;
 
-const tips = [
-  'Defina limites realistas e ajuste no fim da semana.',
-  'Categorias pequenas também merecem atenção. Somadas, fazem diferença.',
-  'Use o planejado como guia, não como pressão.',
-];
-
-const toNumber = (value?: string | number) => {
-  const parsed = typeof value === 'string' ? Number(value) : Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
+/** A round limit a little above what is usually spent. */
+const suggestedLimit = (item: CategorySpending) => {
+  // A category that is new this month has no usual value to go back to.
+  const usual = Number(item.average ?? 0);
+  return Math.ceil((usual > 0 ? usual : Number(item.spent)) / 10) * 10;
 };
-
-const clampPercent = (value?: number) => {
-  const numeric = Number(value ?? 0);
-  if (!Number.isFinite(numeric)) {
-    return 0;
-  }
-  return Math.max(0, Math.min(Math.round(numeric), 100));
-};
-
-const getDailyTip = () => {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), 0, 0);
-  const diff = now.getTime() - start.getTime();
-  const day = Math.floor(diff / (1000 * 60 * 60 * 24));
-  return tips[day % tips.length];
-};
-
-const getCategoryStyle = (category: BudgetCategoryProgress, index: number) => {
-  const normalized = category.name.toLowerCase();
-  if (normalized.includes('moradia')) {
-    return { accent: '#2563eb', icon: 'home' as const };
-  }
-  if (normalized.includes('aliment')) {
-    return { accent: '#F59E0B', icon: 'restaurant' as const };
-  }
-  if (normalized.includes('transp')) {
-    return { accent: '#16a34a', icon: 'directions-car' as const };
-  }
-  const palette = ['#0F766E', '#1E3A8A', '#F59E0B', '#059669'];
-  return { accent: palette[index % palette.length], icon: 'category' as const };
-};
-
-function getCurrentMonth(): string {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  return `${today.getFullYear()}-${month}`;
-}
 
 export function PlanScreen() {
-  const queryClient = useQueryClient();
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const colors = useColors();
-  const [showAll, setShowAll] = useState(false);
-  const [showLimitModal, setShowLimitModal] = useState(false);
-  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
-  const [limitCents, setLimitCents] = useState(0);
-  const [modalError, setModalError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const month = getCurrentMonth();
+  const queryClient = useQueryClient();
+  const month = currentMonth();
+  const [draft, setDraft] = useState<LimitDraft | null>(null);
 
-  const progressQuery = useBudgetProgress(month);
-  const categoriesQuery = useQuery({
+  const insights = useInsights();
+  const budgets = useBudgetProgress(month);
+  const categories = useQuery({
     queryKey: ['categories', 'EXPENSE'],
-    queryFn: async () => {
-      try {
-        return await fetchCategories('EXPENSE');
-      } catch {
-        return fallbackCategories;
-      }
+    queryFn: () => fetchCategories('EXPENSE'),
+  });
+
+  const save = useMutation({
+    mutationFn: ({ categoryId, cents }: { categoryId: string; cents: number }) =>
+      upsertBudget({ category_id: categoryId, month, limit_amount: (cents / 100).toFixed(2) }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['budgets-progress'] });
+      setDraft(null);
     },
   });
 
-  const data = progressQuery.data;
-  const categories = data?.categories ?? [];
-  const sortedCategories = useMemo(
-    () =>
-      [...categories].sort((a, b) => {
-        const percentDiff = toNumber(b.percent_used) - toNumber(a.percent_used);
-        if (percentDiff !== 0) {
-          return percentDiff;
-        }
-        return toNumber(b.spent) - toNumber(a.spent);
-      }),
-    [categories],
-  );
-  const visibleCategories = showAll ? sortedCategories : sortedCategories.slice(0, 3);
+  const data = insights.data;
+  const hasData = !!data && data.months.length > 0;
+  const limits = budgets.data?.categories ?? [];
+  const planned = limits.reduce((sum, item) => sum + Number(item.limit), 0);
+  const used = limits.reduce((sum, item) => sum + Number(item.spent), 0);
+  const left = planned - used;
 
-  const totalLimit = toNumber(data?.totals.limit);
-  const totalSpent = toNumber(data?.totals.spent);
-  const percentUsed = clampPercent(totalLimit > 0 ? (totalSpent / totalLimit) * 100 : 0);
-  const totalSpentLabel = formatCurrencyBRL(totalSpent);
-  const totalLimitLabel = formatCurrencyBRL(totalLimit);
+  const limited = new Set(limits.map((item) => item.category_id));
+  const suggestions = (data?.categories ?? [])
+    .filter((item) => item.category_id && !limited.has(item.category_id))
+    .slice(0, SUGGESTIONS);
 
-  const dailyTip = useMemo(() => getDailyTip(), []);
-  const availableCategories = categoriesQuery.data ?? fallbackCategories;
-  const formattedLimit = formatCurrencyBRLFromCents(limitCents);
+  const usualMonth = Number(data?.average_expense ?? data?.expense_total ?? 0);
+  const repeating = (data?.recurring ?? []).reduce((sum, item) => sum + Number(item.amount), 0);
 
-  useEffect(() => {
-    if (showLimitModal && !selectedCategory && availableCategories.length > 0) {
-      setSelectedCategory(availableCategories[0]);
-    }
-  }, [availableCategories, selectedCategory, showLimitModal]);
-
-  const handleOpenModal = (category?: BudgetCategoryProgress) => {
-    setModalError('');
-    setShowCategoryPicker(false);
-
-    if (category) {
-      const matched = availableCategories.find((item) => item.id === category.category_id);
-      setSelectedCategory(
-        matched ?? {
-          id: category.category_id,
-          name: category.name,
-          kind: 'EXPENSE',
-          is_default: true,
-        },
-      );
-      setLimitCents(Math.round(toNumber(category.limit) * 100));
-    } else {
-      setSelectedCategory(null);
-      setLimitCents(0);
-    }
-
-    setShowLimitModal(true);
+  const open = (categoryId: string | null, value: number) => {
+    save.reset();
+    setDraft({ categoryId, cents: Math.round(value * 100) });
   };
 
-  const handleCloseModal = () => {
-    setShowLimitModal(false);
-    setShowCategoryPicker(false);
-    setModalError('');
-    setLimitCents(0);
-    setSelectedCategory(null);
-  };
-
-  const handleSaveLimit = async () => {
-    if (!selectedCategory) {
-      setModalError('Selecione uma categoria.');
-      return;
-    }
-    if (limitCents <= 0) {
-      setModalError('Digite um limite válido.');
-      return;
-    }
-    setSaving(true);
-    setModalError('');
-    const limitAmount = (limitCents / 100).toFixed(2);
-    let saved = false;
-    try {
-      await upsertBudget({
-        category_id: selectedCategory.id,
-        month,
-        limit_amount: limitAmount,
-      });
-      saved = true;
-    } catch {
-      try {
-        await upsertOfflineBudget({
-          category_id: selectedCategory.id,
-          category_name: selectedCategory.name,
-          month,
-          limit_amount: limitAmount,
-        });
-        saved = true;
-      } catch {
-        setModalError('Não foi possível salvar o limite.');
-      }
-    }
-    if (saved) {
-      await queryClient.invalidateQueries({ queryKey: ['budgets-progress', month] });
-      handleCloseModal();
-    }
-    setSaving(false);
+  const reload = () => {
+    void budgets.refetch();
+    void insights.refetch();
   };
 
   return (
     <>
       <Screen
         scroll
-        contentStyle={styles.container}
-        refreshControl={(
+        contentStyle={styles.screen}
+        refreshControl={
           <RefreshControl
-            refreshing={progressQuery.isFetching}
-            onRefresh={progressQuery.refetch}
+            refreshing={budgets.isRefetching}
+            onRefresh={reload}
             tintColor={colors.primary}
           />
-        )}
+        }
       >
-        <PageHeader title="Planejar" subtitle="Seu planejamento para o mês." />
+        <PageHeader title="Planejar" />
 
-        <TipCard title="Dica do dia" body={dailyTip} />
+        <HeroBand>
+          {planned > 0 ? (
+            <>
+              <Text style={[styles.bandLabel, { color: onBand.muted }]}>
+                {left < 0 ? 'Passou do planejado em' : 'Ainda cabe no plano de'} {monthName(month)}
+              </Text>
+              <Text style={[styles.bandValue, { color: onBand.text }]}>
+                {formatCurrencyBRL(Math.abs(left))}
+              </Text>
+              <View style={[styles.track, { backgroundColor: onBand.fill }]}>
+                <View
+                  style={[
+                    styles.fill,
+                    {
+                      width: `${Math.min(100, Math.round((used / planned) * 100))}%`,
+                      backgroundColor: left < 0 ? onBand.expense : onBand.income,
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={[styles.bandLabel, { color: onBand.muted }]}>
+                {formatCurrencyBRL(used)} de {formatCurrencyBRL(planned)}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.bandTitle, { color: onBand.text }]}>
+                Seu plano de {monthName(month)}
+              </Text>
+              <Text style={[styles.bandLabel, { color: onBand.muted }]}>
+                Escolha um limite por categoria e acompanhe quanto ainda cabe.
+              </Text>
+            </>
+          )}
+        </HeroBand>
 
-        {progressQuery.isLoading || totalLimit > 0 ? (
-          <BudgetGradientCard
-            percentUsed={percentUsed}
-            spentLabel={totalSpentLabel}
-            limitLabel={totalLimitLabel}
-            isLoading={progressQuery.isLoading}
-          />
+        {budgets.isError || insights.isError ? (
+          <Pressable onPress={reload} accessibilityRole="button">
+            <Text style={{ color: colors.danger }}>
+              Não foi possível carregar. Toque para tentar de novo.
+            </Text>
+          </Pressable>
         ) : null}
 
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Categorias</Text>
-            <Text style={[styles.sectionSubtitle, { color: colors.muted }]}>Seus limites por categoria.</Text>
-          </View>
-          {sortedCategories.length > 3 ? (
-            <Pressable
-              onPress={() => setShowAll((prev) => !prev)}
-              accessibilityRole="button"
-              accessibilityLabel="Ver todas as categorias"
-            >
-              <Text style={[styles.sectionAction, { color: colors.primary }]}>{showAll ? 'Ver menos' : 'Ver todas'}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        <View style={styles.categories}>
-          {progressQuery.isLoading ? (
-            Array.from({ length: 3 }).map((_, index) => (
-              <BudgetCategoryCard
-                key={`skeleton-${index}`}
-                name=""
-                percentUsed={0}
-                spentLabel=""
-                limitLabel=""
-                accentColor={colors.border}
-                isLoading
-              />
-            ))
-          ) : visibleCategories.length > 0 ? (
-            visibleCategories.map((category, index) => {
-              const style = getCategoryStyle(category, index);
+        {limits.length > 0 ? (
+          <Panel title="Seus limites" action={{ label: 'Novo', onPress: () => open(null, 0) }}>
+            {limits.map((item) => {
+              const over = Number(item.remaining) < 0;
               return (
-                <BudgetCategoryCard
-                  key={category.category_id}
-                  name={category.name}
-                  percentUsed={clampPercent(category.percent_used)}
-                  spentLabel={formatCurrencyBRL(toNumber(category.spent))}
-                  limitLabel={formatCurrencyBRL(toNumber(category.limit))}
-                  accentColor={style.accent}
-                  iconName={style.icon}
-                  onPress={() => handleOpenModal(category)}
-                />
+                <Pressable
+                  key={item.category_id}
+                  onPress={() => open(item.category_id, Number(item.limit))}
+                  accessibilityRole="button"
+                  style={styles.limit}
+                >
+                  <View style={styles.between}>
+                    <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
+                    <Text style={[styles.name, { color: over ? colors.danger : colors.text }]}>
+                      {over ? 'passou ' : 'sobram '}
+                      {formatCurrencyBRL(Math.abs(Number(item.remaining)))}
+                    </Text>
+                  </View>
+                  <View style={[styles.track, { backgroundColor: colors.borderLight }]}>
+                    <View
+                      style={[
+                        styles.fill,
+                        {
+                          width: `${Math.min(100, item.percent_used)}%`,
+                          backgroundColor: over ? colors.danger : categoryColor(item.name),
+                        },
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.detail, { color: colors.muted }]}>
+                    {formatCurrencyBRL(item.spent)} de {formatCurrencyBRL(item.limit)}
+                  </Text>
+                </Pressable>
               );
-            })
-          ) : (
-            <View style={[styles.emptyState, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.emptyText, { color: colors.muted }]}>
-                Ainda não tem planejamento definido. Comece com um limite simples.
-              </Text>
-              <PrimaryButton label="Definir um limite" onPress={() => handleOpenModal()} />
-            </View>
-          )}
-        </View>
+            })}
+          </Panel>
+        ) : null}
 
-        <Pressable
-          style={[
-            styles.addCard,
-            { backgroundColor: colors.surface, borderColor: withAlpha(colors.primary, 0.4) },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="Adicionar categoria"
-          onPress={() => handleOpenModal()}
-        >
-          <View style={[styles.addIcon, { backgroundColor: withAlpha(colors.primary, 0.12) }]}>
-            <MaterialIcons name="add" size={20} color={colors.primary} />
-          </View>
-          <View style={styles.addTexts}>
-            <Text style={[styles.addTitle, { color: colors.primary }]}>Adicionar Categoria</Text>
-            <Text style={[styles.addSubtitle, { color: colors.muted }]}>Crie um novo objetivo de gastos</Text>
-          </View>
-        </Pressable>
+        {hasData && suggestions.length > 0 ? (
+          <Panel title={`Pelo que você gastou em ${monthName(data.month)}`}>
+            {suggestions.map((item) => (
+              <View key={item.category_id} style={styles.suggestion}>
+                <View style={[styles.dot, { backgroundColor: categoryColor(item.name) }]} />
+                <View style={styles.grow}>
+                  <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
+                  <Text style={[styles.detail, { color: colors.muted }]}>
+                    Gastou {formatCurrencyBRL(item.spent)}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => open(item.category_id, suggestedLimit(item))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Definir limite de ${item.name}`}
+                  style={[styles.pill, { backgroundColor: withAlpha(colors.primary, 0.1) }]}
+                >
+                  <Text style={[styles.pillText, { color: colors.primary }]}>
+                    Limitar em {formatCurrencyBRL(suggestedLimit(item))}
+                  </Text>
+                </Pressable>
+              </View>
+            ))}
+          </Panel>
+        ) : null}
+
+        {hasData && data.recurring.length > 0 ? (
+          <Panel title="Compromissos que se repetem">
+            {data.recurring.map((item) => (
+              <ListRow
+                key={item.name}
+                title={item.name}
+                detail={`Por volta do dia ${item.day}`}
+                value={formatCurrencyBRL(item.amount)}
+                color={colors.accent}
+              />
+            ))}
+            <View style={[styles.between, styles.sum, { borderTopColor: colors.border }]}>
+              <Text style={[styles.name, { color: colors.text }]}>Total por mês</Text>
+              <Text style={[styles.name, { color: colors.text }]}>
+                {formatCurrencyBRL(repeating)}
+              </Text>
+            </View>
+          </Panel>
+        ) : null}
+
+        {hasData && usualMonth > 0 ? (
+          <Panel title="Reserva para imprevistos">
+            <Text style={[styles.detail, { color: colors.muted }]}>
+              Quanto guardar para passar alguns meses gastando como hoje.
+            </Text>
+            <View style={styles.reserves}>
+              {[3, 6].map((months) => (
+                <View
+                  key={months}
+                  style={[styles.reserve, { backgroundColor: withAlpha(colors.success, 0.12) }]}
+                >
+                  <Text style={[styles.detail, { color: colors.muted }]}>{months} meses</Text>
+                  <Text style={[styles.reserveValue, { color: colors.text }]}>
+                    {formatCurrencyBRL(usualMonth * months)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Panel>
+        ) : null}
+
+        {data && !hasData ? (
+          <FirstSteps onAttach={() => navigation.navigate('Tabs', { screen: 'Assistant' })} />
+        ) : null}
+
+        {limits.length === 0 ? (
+          <Pressable
+            onPress={() => open(null, 0)}
+            accessibilityRole="button"
+            style={[styles.add, { borderColor: withAlpha(colors.primary, 0.4) }]}
+          >
+            <Text style={[styles.pillText, { color: colors.primary }]}>
+              Definir um limite manualmente
+            </Text>
+          </Pressable>
+        ) : null}
       </Screen>
 
-      <Modal visible={showLimitModal} transparent animationType="slide">
-        <DismissKeyboardView>
-          <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-            <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={styles.modalContainer}
-            >
-              <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
-                <View style={styles.modalHeader}>
-                  <Text style={[styles.modalTitle, { color: colors.text }]}>Definir limite</Text>
-                  <Pressable
-                    onPress={handleCloseModal}
-                    accessibilityRole="button"
-                    accessibilityLabel="Fechar modal"
-                  >
-                    <MaterialIcons name="close" size={20} color={colors.muted} />
-                  </Pressable>
-                </View>
-
-                <Pressable
-                  style={[styles.select, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
-                  onPress={() => setShowCategoryPicker((prev) => !prev)}
-                >
-                  <Text style={[styles.selectLabel, { color: colors.muted }]}>Categoria</Text>
-                  <View style={styles.selectRow}>
-                    <Text style={[styles.selectValue, { color: colors.text }]}>
-                      {selectedCategory?.name ?? 'Selecione uma categoria'}
-                    </Text>
-                    <MaterialIcons name="expand-more" size={20} color={colors.muted} />
-                  </View>
-                </Pressable>
-
-                {showCategoryPicker ? (
-                  <View style={[styles.selectList, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-                    {availableCategories.map((category) => (
-                      <Pressable
-                        key={category.id}
-                        style={styles.selectItem}
-                        onPress={() => {
-                          setSelectedCategory(category);
-                          setShowCategoryPicker(false);
-                        }}
-                      >
-                        <Text style={[styles.selectItemText, { color: colors.text }]}>{category.name}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-
-                <Text style={[styles.inputLabel, { color: colors.muted }]}>Limite mensal</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground },
-                  ]}
-                  keyboardType="number-pad"
-                  value={formattedLimit}
-                  onChangeText={(value) => setLimitCents(parseDigitsToCents(value))}
-                  placeholder="R$ 0,00"
-                  placeholderTextColor={colors.muted}
-                />
-
-                {modalError ? <Text style={[styles.error, { color: colors.danger }]}>{modalError}</Text> : null}
-
-                <View style={styles.modalActions}>
-                  <Pressable
-                    style={styles.modalCancel}
-                    onPress={handleCloseModal}
-                    accessibilityRole="button"
-                  >
-                    <Text style={[styles.modalCancelText, { color: colors.muted }]}>Cancelar</Text>
-                  </Pressable>
-                  <Pressable
-                    style={[styles.modalSave, { backgroundColor: colors.primary }, saving && styles.modalSaveDisabled]}
-                    onPress={handleSaveLimit}
-                    disabled={saving}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.modalSaveText}>{saving ? 'Salvando...' : 'Salvar'}</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </KeyboardAvoidingView>
-          </View>
-        </DismissKeyboardView>
-      </Modal>
+      <LimitSheet
+        draft={draft}
+        categories={categories.data ?? []}
+        saving={save.isPending}
+        error={save.isError ? 'Não foi possível salvar o limite. Tente de novo.' : ''}
+        onSave={(categoryId, cents) => save.mutate({ categoryId, cents })}
+        onClose={() => setDraft(null)}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.lg,
-    paddingTop: spacing.sm,
+  screen: {
+    ...contentFrame,
+    gap: spacing.md,
     paddingBottom: spacing.xl,
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sectionTitle: {
-    fontSize: 18,
+  bandTitle: {
+    fontSize: 20,
     fontWeight: '700',
   },
-  sectionSubtitle: {
-    fontSize: 13,
-  },
-  sectionAction: {
-    fontWeight: '600',
-  },
-  categories: {
-    gap: spacing.md,
-  },
-  emptyState: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    ...shadow.card,
-  },
-  emptyText: {
+  bandLabel: {
     fontSize: 14,
   },
-  addCard: {
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+  bandValue: {
+    fontSize: 36,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
-  addIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
+  track: {
+    height: 10,
+    borderRadius: 5,
+    overflow: 'hidden',
   },
-  addTexts: {
-    flex: 1,
+  fill: {
+    height: '100%',
+    borderRadius: 5,
+  },
+  limit: {
     gap: spacing.xs,
   },
-  addTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  addSubtitle: {
-    fontSize: 13,
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    padding: spacing.lg,
-  },
-  modalCard: {
-    ...contentFrame,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.md,
-    ...shadow.card,
-  },
-  modalHeader: {
+  between: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  select: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  selectLabel: {
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  selectRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  selectValue: {
-    fontSize: 16,
-  },
-  selectList: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    maxHeight: 200,
-  },
-  selectItem: {
-    padding: spacing.md,
-  },
-  selectItemText: {
-    fontSize: 16,
-  },
-  inputLabel: {
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    fontSize: 18,
-  },
-  error: {
-    fontSize: 13,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
     gap: spacing.sm,
   },
-  modalCancel: {
+  name: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  detail: {
+    fontSize: 12,
+  },
+  suggestion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  grow: {
+    flex: 1,
+  },
+  pill: {
+    borderRadius: radius.full,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
-  modalCancelText: {
-    fontWeight: '600',
+  pillText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
-  modalSave: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
+  sum: {
+    borderTopWidth: 1,
+    paddingTop: spacing.sm,
   },
-  modalSaveDisabled: {
-    opacity: 0.7,
+  reserves: {
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
-  modalSaveText: {
-    color: '#fff',
-    fontWeight: '600',
+  reserve: {
+    flex: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+  },
+  reserveValue: {
+    fontSize: 18,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  add: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: radius.full,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

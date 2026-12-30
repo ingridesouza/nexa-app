@@ -65,7 +65,8 @@ export function Composer({ value, onChangeText, onSend, onAttach, busy, placehol
         placeholderTextColor={colors.placeholder}
         accessibilityLabel="Mensagem"
         multiline
-        numberOfLines={1}
+        // The browser does not grow the box by itself for longer text.
+        numberOfLines={Math.min(3, Math.max(1, Math.ceil(value.length / 30)))}
         maxLength={4000}
         style={[styles.input, { color: colors.text }, Platform.OS === 'web' ? styles.noOutline : null]}
       />

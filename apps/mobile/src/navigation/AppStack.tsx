@@ -9,6 +9,7 @@ import { EducationTopicsScreen } from '../screens/education/EducationTopicsScree
 import { DecisionScreen } from '../screens/DecisionScreen';
 import { ImportReviewScreen } from '../screens/ImportReviewScreen';
 import { ImportScreen } from '../screens/ImportScreen';
+import { MovementsScreen } from '../screens/MovementsScreen';
 import { SetBudgetScreen } from '../screens/SetBudgetScreen';
 
 export type AppStackParamList = {
@@ -20,6 +21,7 @@ export type AppStackParamList = {
   EducationArticle: { topicId: string };
   Import: undefined;
   ImportReview: { importId: string };
+  Movements: { month?: string; category?: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -53,6 +55,7 @@ export function AppStack() {
         component={EducationArticleScreen}
         options={{ headerShown: false }}
       />
+      <Stack.Screen name="Movements" component={MovementsScreen} options={{ headerShown: false }} />
       <Stack.Screen
         name="Import"
         component={ImportScreen}

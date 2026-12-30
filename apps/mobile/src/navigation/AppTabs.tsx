@@ -11,7 +11,8 @@ import { MainTabBar } from '../components/navigation/MainTabBar';
 export type AppTabsParamList = {
   Home: undefined;
   Plan: undefined;
-  Assistant: undefined;
+  /** A question to leave ready in the message box. */
+  Assistant: { prompt?: string } | undefined;
   Decision: undefined;
   Profile: undefined;
 };

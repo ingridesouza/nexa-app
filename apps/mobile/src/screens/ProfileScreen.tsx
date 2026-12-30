@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 
+import { ProfileSummary } from '../components/insights/ProfileSummary';
 import { LabeledField } from '../components/LabeledField';
 import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
@@ -260,6 +261,8 @@ export function ProfileScreen() {
           <Text style={[styles.statusText, { color: colors.text }]}>{statusMessage.text}</Text>
         </View>
       ) : null}
+
+      {isEditing ? null : <ProfileSummary user={profile} />}
 
       <SectionCard
         title="Informações pessoais"

@@ -3,14 +3,19 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Card } from '../components/Card';
+import { HeroBand, onBand } from '../components/insights/HeroBand';
 import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { useColors } from '../contexts/ThemeContext';
+import { useInsights } from '../hooks/useInsights';
 import { checkDecision, fetchCategories } from '../services/finance';
 import type { Category, DecisionResponse } from '../types/finance';
-import { contentFrame, radius, spacing } from '../theme/tokens';
+import { contentFrame, radius, spacing, withAlpha } from '../theme/tokens';
+import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
+import { monthName } from '../utils/month';
 
+const QUICK_AMOUNTS = [50, 100, 200, 500];
 
 export function DecisionScreen() {
   const colors = useColors();
@@ -19,6 +24,7 @@ export function DecisionScreen() {
   const [showModal, setShowModal] = useState(false);
   const [result, setResult] = useState<DecisionResponse | null>(null);
   const [error, setError] = useState('');
+  const insights = useInsights().data;
 
   const categoriesQuery = useQuery({
     queryKey: ['categories', 'EXPENSE'],
@@ -73,7 +79,21 @@ export function DecisionScreen() {
 
   return (
     <Screen scroll contentStyle={styles.container}>
-      <PageHeader title="Decisão" subtitle="Uma resposta direta para o que você quer fazer." />
+      <PageHeader title="Posso gastar?" />
+
+      {insights && insights.months.length > 0 ? (
+        <HeroBand>
+          <Text style={[styles.bandLabel, { color: onBand.muted }]}>
+            {Number(insights.net_total) < 0 ? 'Faltou' : 'Sobrou'} em {monthName(insights.month)}
+          </Text>
+          <Text style={[styles.bandValue, { color: onBand.text }]}>
+            {formatCurrencyBRL(Math.abs(Number(insights.net_total)))}
+          </Text>
+          <Text style={[styles.bandLabel, { color: onBand.muted }]}>
+            Saíram {formatCurrencyBRL(insights.expense_total)} no mês.
+          </Text>
+        </HeroBand>
+      ) : null}
 
       <Card style={styles.amountCard}>
         <Text style={[styles.amountLabel, { color: colors.muted }]}>Valor</Text>
@@ -85,7 +105,18 @@ export function DecisionScreen() {
           value={amount}
           onChangeText={setAmount}
         />
-        <Text style={[styles.amountHelp, { color: colors.muted }]}>Use ponto ou vírgula.</Text>
+        <View style={styles.quick}>
+          {QUICK_AMOUNTS.map((value) => (
+            <Pressable
+              key={value}
+              onPress={() => setAmount(String(value))}
+              accessibilityRole="button"
+              style={[styles.quickChip, { backgroundColor: withAlpha(colors.primary, 0.08) }]}
+            >
+              <Text style={[styles.quickText, { color: colors.primary }]}>R$ {value}</Text>
+            </Pressable>
+          ))}
+        </View>
       </Card>
 
       <Card style={styles.selectCard}>
@@ -135,6 +166,28 @@ export function DecisionScreen() {
 }
 
 const styles = StyleSheet.create({
+  bandLabel: {
+    fontSize: 14,
+  },
+  bandValue: {
+    fontSize: 32,
+    fontWeight: '800',
+  },
+  quick: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  quickChip: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
   container: {
     gap: spacing.lg,
   },

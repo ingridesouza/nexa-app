@@ -1,7 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '../components/Card';
@@ -17,6 +17,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useColors } from '../contexts/ThemeContext';
 import { useAssistant } from '../hooks/useAssistant';
 import type { AppStackParamList } from '../navigation/AppStack';
+import type { AppTabsParamList } from '../navigation/AppTabs';
 import { contentFrame, radius, spacing, withAlpha } from '../theme/tokens';
 import { pickAttachment } from '../utils/pickAttachment';
 
@@ -36,12 +37,22 @@ export function AssistantScreen() {
   const [consentDismissed, setConsentDismissed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const { params } = useRoute<RouteProp<AppTabsParamList, 'Assistant'>>();
   const scroll = useRef<ScrollView>(null);
 
   const data = state.data;
   const items = data?.items ?? [];
   const pending = send.isPending ? send.variables : undefined;
   const firstName = (user?.nickname || user?.full_name || '').trim().split(' ')[0];
+
+  // A question chosen on another screen waits in the box; the person sends it.
+  useEffect(() => {
+    if (params?.prompt) {
+      setDraft(params.prompt);
+      navigation.setParams({ prompt: undefined } as never);
+    }
+  }, [params?.prompt, navigation]);
 
   const submit = (text: string) => {
     if (send.isPending || !text.trim()) {
@@ -110,11 +121,35 @@ export function AssistantScreen() {
           </Pressable>
         ) : null}
 
-        {data && items.length === 0 ? (
-          <Bubble
-            role="ASSISTANT"
-            text={`Oi${firstName ? `, ${firstName}` : ''}. Anexe um extrato ou uma fatura que eu leio e registro suas movimentações.`}
-          />
+        {data && items.length === 0 && !send.isPending ? (
+          <View style={styles.welcome}>
+            <Text style={[styles.welcomeTitle, { color: colors.text }]}>
+              Oi{firstName ? `, ${firstName}` : ''}. Me manda seu extrato?
+            </Text>
+            <Pressable
+              onPress={attach}
+              accessibilityRole="button"
+              accessibilityLabel="Anexar extrato ou fatura"
+              style={({ pressed }) => [
+                styles.drop,
+                {
+                  backgroundColor: withAlpha(colors.primary, 0.06),
+                  borderColor: withAlpha(colors.primary, 0.45),
+                },
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <View style={[styles.dropIcon, { backgroundColor: colors.primary }]}>
+                <MaterialIcons name="upload-file" size={28} color={colors.surface} />
+              </View>
+              <Text style={[styles.dropTitle, { color: colors.primary }]}>
+                Anexar extrato ou fatura
+              </Text>
+              <Text style={[styles.consentText, { color: colors.muted }]}>
+                {data.formats.description}
+              </Text>
+            </Pressable>
+          </View>
         ) : null}
 
         {items.map((item) => (
@@ -155,16 +190,27 @@ export function AssistantScreen() {
 
         {askConsent && !consentDismissed ? (
           <Card style={styles.consent}>
-            <Text style={[styles.consentTitle, { color: colors.text }]}>
-              Posso ler e conversar sobre seus dados?
-            </Text>
+            <Text style={[styles.consentTitle, { color: colors.text }]}>Posso conversar?</Text>
             <Text style={[styles.consentText, { color: colors.textSecondary }]}>
-              {data.consent_text}
+              Para responder, envio o que você escrever e anexar, e seus dados, a um serviço fora
+              do Brasil.
             </Text>
-            <Text style={[styles.consentText, { color: colors.textSecondary }]}>
-              Nada muda no seu Nexa sem você permitir, e você pode retirar essa permissão quando
-              quiser.
-            </Text>
+            {showDetails ? (
+              <Text style={[styles.consentText, { color: colors.textSecondary }]}>
+                {data.consent_text}
+                {'\n\n'}As movimentações de um extrato entram assim que você o anexa. Qualquer outra
+                mudança eu só gravo quando você permitir. Dá para retirar a permissão quando quiser.
+              </Text>
+            ) : null}
+            <Pressable
+              onPress={() => setShowDetails((value) => !value)}
+              accessibilityRole="button"
+              hitSlop={8}
+            >
+              <Text style={[styles.more, { color: colors.accent }]}>
+                {showDetails ? 'Mostrar menos' : 'Saiba mais'}
+              </Text>
+            </Pressable>
             <PrimaryButton
               label="Permitir"
               onPress={() => consent.mutate(true)}
@@ -298,6 +344,38 @@ const styles = StyleSheet.create({
   },
   consent: {
     gap: spacing.sm,
+  },
+  more: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  welcome: {
+    gap: spacing.md,
+  },
+  welcomeTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  drop: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderRadius: radius.xl,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
+  },
+  dropIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropTitle: {
+    fontSize: 17,
+    fontWeight: '800',
   },
   consentTitle: {
     fontSize: 17,

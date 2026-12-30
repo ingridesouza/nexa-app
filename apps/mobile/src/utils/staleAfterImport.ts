@@ -2,6 +2,7 @@
 export const STALE_AFTER_IMPORT = [
   'imports',
   'summary',
+  'insights',
   'transactions',
   'accounts',
   'budgets-progress',

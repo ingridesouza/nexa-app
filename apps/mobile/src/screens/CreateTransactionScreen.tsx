@@ -44,6 +44,7 @@ export function CreateTransactionScreen() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['transactions'] });
       await queryClient.invalidateQueries({ queryKey: ['summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['insights'] });
       navigation.goBack();
     },
     onError: () => {
