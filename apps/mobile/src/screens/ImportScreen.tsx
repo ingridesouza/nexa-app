@@ -70,7 +70,7 @@ export function ImportScreen() {
 
       {formats.data?.uses_ai ? (
         <Text style={[styles.privacy, { color: colors.muted }]}>
-          O arquivo é lido por um serviço de inteligência artificial e não fica guardado no Nexa.
+          Se for preciso, o arquivo é lido por um serviço de inteligência artificial. Ele não fica guardado no Nexa.
         </Text>
       ) : null}
 

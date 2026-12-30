@@ -9,6 +9,8 @@ type FabButtonProps = {
   size?: number;
   accessibilityLabel?: string;
   style?: ViewStyle;
+  icon?: keyof typeof MaterialIcons.glyphMap;
+  selected?: boolean;
 };
 
 export function FabButton({
@@ -16,6 +18,8 @@ export function FabButton({
   size = 60,
   accessibilityLabel = 'Registrar',
   style,
+  icon = 'add',
+  selected,
 }: FabButtonProps) {
   const colors = useColors();
 
@@ -23,6 +27,7 @@ export function FabButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -38,7 +43,7 @@ export function FabButton({
       ]}
       hitSlop={10}
     >
-      <MaterialIcons name="add" size={28} color="#fff" />
+      <MaterialIcons name={icon} size={28} color="#fff" />
     </Pressable>
   );
 }

@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import * as DocumentPicker from 'expo-document-picker';
 import { useState } from 'react';
-import { Platform } from 'react-native';
 
 import { fetchImportFormats, uploadStatement } from '../services/imports';
 import type { Import } from '../types/imports';
+import { pickAttachment } from '../utils/pickAttachment';
+import { STALE_AFTER_IMPORT } from '../utils/staleAfterImport';
 
 type ApiError = {
   code?: string;
@@ -21,15 +21,6 @@ const describeError = (error: ApiError) => {
   return error.response?.data?.file?.[0] ?? 'Não foi possível importar o arquivo.';
 };
 
-/** Everything that changes once new movements arrive. */
-const STALE_AFTER_IMPORT = [
-  'imports',
-  'summary',
-  'transactions',
-  'accounts',
-  'budgets-progress',
-];
-
 export function useStatementUpload() {
   const queryClient = useQueryClient();
   const formats = useQuery({ queryKey: ['import-formats'], queryFn: fetchImportFormats });
@@ -41,22 +32,14 @@ export function useStatementUpload() {
     if (!formats.data) {
       return;
     }
-    const { extensions, mime_types: mimeTypes } = formats.data;
     setError('');
     setResult(null);
 
-    const picked = await DocumentPicker.getDocumentAsync({
-      copyToCacheDirectory: true,
-      // Browsers filter by extension; phones only understand file types.
-      type: Platform.OS === 'web' ? extensions : mimeTypes,
-    });
-    const asset = picked.canceled ? undefined : picked.assets?.[0];
-    if (!asset) {
-      return;
+    const { asset, error: pickError } = await pickAttachment(formats.data);
+    if (pickError) {
+      setError(pickError);
     }
-    // Pickers can be talked out of their filter, so check the name too.
-    if (!extensions.some((extension) => asset.name.toLowerCase().endsWith(extension))) {
-      setError(`Esse tipo de arquivo não é aceito. Envie ${extensions.join(', ')}.`);
+    if (!asset) {
       return;
     }
 

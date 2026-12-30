@@ -210,7 +210,7 @@ export function HomeScreen() {
       ) : null}
 
       <Pressable
-        onPress={() => navigation.navigate('Import')}
+        onPress={() => navigation.navigate('Tabs', { screen: 'Assistant' })}
         accessibilityRole="button"
         accessibilityLabel="Enviar extrato ou fatura"
         style={({ pressed }) => [

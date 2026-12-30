@@ -22,11 +22,9 @@ export async function fetchImportFormats(): Promise<ImportFormats> {
 }
 
 // Reading a long statement takes far longer than an ordinary request.
-const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+export const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 
-export async function uploadStatement(asset: DocumentPickerAsset): Promise<Import> {
-  const formData = new FormData();
-
+export function appendFile(formData: FormData, asset: DocumentPickerAsset) {
   if (Platform.OS === 'web' && asset.file) {
     formData.append('file', asset.file);
   } else {
@@ -38,6 +36,11 @@ export async function uploadStatement(asset: DocumentPickerAsset): Promise<Impor
       type: asset.mimeType ?? 'application/octet-stream',
     } as unknown as Blob);
   }
+}
+
+export async function uploadStatement(asset: DocumentPickerAsset): Promise<Import> {
+  const formData = new FormData();
+  appendFile(formData, asset);
 
   const response = await api.post<Import>('/api/v1/imports', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
