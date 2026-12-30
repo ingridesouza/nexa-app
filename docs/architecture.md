@@ -148,6 +148,12 @@ A DeepSeek entrou porque a autora ja tinha a chave.
   permissao diz isso. Antes de abrir o app a outras pessoas, rever o
   provedor e a LGPD (transferencia internacional) com um profissional.
 
+## Tabs
+
+Início, Movimentações, Nilo (center), Planejar, Perfil. "Posso gastar?" opens on
+top of the tabs from Início. A wealth tab (accounts, cards, investments, debts)
+is left for later, since we do not have that data yet.
+
 ## Categories, forecast and alerts (computed on our server)
 
 - Imported movements get a category from `finance/categorize.py`: first what the

@@ -65,7 +65,7 @@ export function ProfileSummary({ user }: { user?: User | null }) {
           ))}
         </View>
       ) : null}
-      <GhostButton label="Ver movimentações" onPress={() => navigation.navigate('Movements')} />
+      <GhostButton label="Ver movimentações" onPress={() => navigation.navigate('Tabs', { screen: 'Movements' })} />
     </Panel>
   );
 }

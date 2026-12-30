@@ -44,7 +44,7 @@ export function EducationArticleScreen() {
         navigation.navigate('Tabs', { screen: 'Plan' });
         return;
       case 'decision':
-        navigation.navigate('Tabs', { screen: 'Decision' });
+        navigation.navigate('Decision');
         return;
       default:
         return;

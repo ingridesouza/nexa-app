@@ -143,7 +143,14 @@ def pace(today: date, expenses, income, recurring, installments) -> dict | None:
         if lasts < days_left:
             runs_out_day = today.day + lasts
 
+    pending = [
+        item
+        for item in recurring
+        if item["day"] >= today.day and place_key(item["name"]) not in arrived
+    ]
+
     return {
+        "next_bill": min(pending, key=lambda item: item["day"], default=None),
         "through": through,
         "left": left,
         "per_day": max(left, ZERO) / days_left,

@@ -1,8 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -20,13 +19,14 @@ import {
 import { GhostButton } from '../components/GhostButton';
 import { ListRow } from '../components/insights/ListRow';
 import { MonthSwitcher } from '../components/insights/MonthSwitcher';
+import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { useColors } from '../contexts/ThemeContext';
 import { useDeleteTransactionMutation } from '../hooks/useDeleteTransactionMutation';
 import { useInsights } from '../hooks/useInsights';
 import { useTransactionsQuery, type TransactionsFilter } from '../hooks/useTransactionsQuery';
-import type { AppStackParamList } from '../navigation/AppStack';
+import type { AppTabsParamList } from '../navigation/AppTabs';
 import { fetchCategories, setTransactionCategory } from '../services/finance';
 import { contentFrame, radius, spacing, withAlpha } from '../theme/tokens';
 import type { Transaction } from '../types/finance';
@@ -77,8 +77,7 @@ function groupByDay(items: Transaction[]) {
 }
 
 export function MovementsScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { params } = useRoute<RouteProp<AppStackParamList, 'Movements'>>();
+  const { params } = useRoute<RouteProp<AppTabsParamList, 'Movements'>>();
   const colors = useColors();
   const [chosenMonth, setChosenMonth] = useState(params?.month);
   const [category, setCategory] = useState(params?.category);
@@ -86,6 +85,14 @@ export function MovementsScreen() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Transaction | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // The tab stays open, so a new request from another screen arrives here.
+  useEffect(() => {
+    if (params) {
+      setChosenMonth(params.month);
+      setCategory(params.category);
+    }
+  }, [params]);
 
   const insights = useInsights(chosenMonth);
   const month = chosenMonth ?? insights.data?.month;
@@ -146,20 +153,7 @@ export function MovementsScreen() {
 
   const header = (
     <View style={styles.header}>
-      <View style={styles.titleRow}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel="Voltar"
-          style={[styles.back, { backgroundColor: colors.surface }]}
-        >
-          <MaterialIcons name="chevron-left" size={24} color={colors.text} />
-        </Pressable>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          Movimentações
-        </Text>
-        <View style={styles.back} />
-      </View>
+      <PageHeader title="Movimentações" />
 
       {month ? (
         <MonthSwitcher
@@ -369,22 +363,6 @@ const styles = StyleSheet.create({
   header: {
     gap: spacing.sm,
     marginBottom: spacing.sm,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  back: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '800',
   },
   search: {
     flexDirection: 'row',

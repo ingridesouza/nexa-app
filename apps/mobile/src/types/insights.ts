@@ -52,6 +52,7 @@ export type Insights = {
     last_day: number;
     to_come: string;
     runs_out_day: number | null;
+    next_bill: { name: string; amount: string; day: number } | null;
   } | null;
   alerts: {
     type: 'duplicate' | 'increase';

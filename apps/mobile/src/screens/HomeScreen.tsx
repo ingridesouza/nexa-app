@@ -92,7 +92,10 @@ export function HomeScreen() {
   const askNilo = (prompt?: string) =>
     navigation.navigate('Tabs', { screen: 'Assistant', params: prompt ? { prompt } : undefined });
   const openMovements = (category?: string) =>
-    navigation.navigate('Movements', { month: data?.month, category });
+    navigation.navigate('Tabs', {
+      screen: 'Movements',
+      params: { month: data?.month, category },
+    });
 
   const shortcuts = (
     <Shortcuts
@@ -101,12 +104,7 @@ export function HomeScreen() {
         {
           label: 'Posso gastar?',
           icon: 'help-outline',
-          onPress: () => navigation.navigate('Tabs', { screen: 'Decision' }),
-        },
-        {
-          label: 'Movimentações',
-          icon: 'receipt-long',
-          onPress: () => openMovements(),
+          onPress: () => navigation.navigate('Decision'),
         },
         {
           label: 'Registrar',

@@ -35,6 +35,12 @@ export function TodayCard({ pace, month }: Props) {
           No ritmo atual, o dinheiro do mês acaba no dia {pace.runs_out_day}.
         </Text>
       ) : null}
+      {pace.next_bill ? (
+        <Text style={[styles.detail, { color: colors.textSecondary }]}>
+          Próxima conta esperada: {pace.next_bill.name}, dia {pace.next_bill.day},{' '}
+          {formatCurrencyBRL(pace.next_bill.amount)}.
+        </Text>
+      ) : null}
       <Text style={[styles.foot, { color: colors.muted }]}>
         Com base no que está aqui até {shortDay(pace.through)}.
       </Text>

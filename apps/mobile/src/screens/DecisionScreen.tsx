@@ -1,3 +1,4 @@
+import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -19,6 +20,7 @@ const QUICK_AMOUNTS = [50, 100, 200, 500];
 
 export function DecisionScreen() {
   const colors = useColors();
+  const navigation = useNavigation();
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<Category | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -79,7 +81,7 @@ export function DecisionScreen() {
 
   return (
     <Screen scroll contentStyle={styles.container}>
-      <PageHeader title="Posso gastar?" />
+      <PageHeader title="Posso gastar?" onBack={() => navigation.goBack()} />
 
       {insights && insights.months.length > 0 ? (
         <HeroBand>

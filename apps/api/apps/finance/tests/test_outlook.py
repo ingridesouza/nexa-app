@@ -149,11 +149,12 @@ def test_pace_sets_bills_aside_and_says_when_money_ends(user):
         add(user, "2026-03-03", "600.00", "Feira"),
         add(user, "2026-03-10", "400.00", "Cantina"),
     ]
-    bills = [{"name": "Aluguel", "amount": "1500.00"}]
+    bills = [{"name": "Aluguel", "amount": "1500.00", "day": 12}]
 
     result = pace(date(2026, 3, 10), rows, Decimal("3000.00"), bills, [])
 
     assert result["to_come"] == Decimal("1500.00")
+    assert result["next_bill"]["name"] == "Aluguel"
     assert result["left"] == Decimal("500.00")
     assert result["days_left"] == 22
     # 100 a day so far: 500 lasts five more days.

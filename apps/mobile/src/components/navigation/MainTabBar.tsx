@@ -16,9 +16,9 @@ type TabConfig = {
 
 const TAB_CONFIG: Record<string, TabConfig> = {
   Home: { label: 'Início', icon: 'home' },
+  Movements: { label: 'Movimentações', icon: 'receipt-long' },
   Plan: { label: 'Planejar', icon: 'show-chart' },
   Assistant: { label: 'Conversar com o Nilo', icon: 'auto-awesome' },
-  Decision: { label: 'Decisão', icon: 'track-changes' },
   Profile: { label: 'Perfil', icon: 'person-outline' },
 };
 
