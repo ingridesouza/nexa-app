@@ -1,10 +1,12 @@
 """Turns an attached file, with no hints from the user, into statement data."""
 
+from apps.core.ai import Provider
+
 from ..models import ImportSourceType
 from . import ai_reader
 from .base import ReaderError, ReadResult, check_file_size
 from .csv_reader import CSVReader
-from .identify import StatementInfo, identify
+from .identify import UNSUPPORTED, StatementInfo, identify
 from .itau_extrato import ItauExtratoReader
 from .nubank_extrato import NubankExtratoReader
 from .nubank_fatura import NubankFaturaReader
@@ -39,33 +41,62 @@ def _read_locally(raw: bytes, filename: str) -> tuple[StatementInfo, ReadResult]
     return info, READER_BY_SOURCE_TYPE[info.source_type]().read(raw)
 
 
-def read_statement(raw: bytes, filename: str) -> tuple[StatementInfo, ReadResult]:
+def read_statement(
+    raw: bytes, filename: str, provider: Provider | None = None
+) -> tuple[StatementInfo, ReadResult]:
     """OFX and CSV are already structured data, so code reads them exactly and
-    nothing leaves the server. PDFs and photos go to Claude when it is
-    configured; the local PDF readers cover its absence or an outage.
+    nothing leaves the server. PDFs and photos go to the AI service only when
+    one is given, which means the user allowed it.
     """
     check_file_size(raw)
     media_type = detect_media_type(raw)
-    is_image = bool(media_type) and media_type.startswith("image/")
 
-    if media_type and ai_reader.is_enabled():
+    if media_type and media_type.startswith("image/"):
+        if not provider:
+            raise ReaderError(
+                "Não consigo ler fotos por enquanto. Envie o PDF, OFX ou CSV."
+            )
         try:
-            return ai_reader.read_with_ai(raw, media_type)
+            return ai_reader.read_with_ai(provider, raw, media_type)
         except ai_reader.AIUnavailable as exc:
-            if is_image:
-                raise ReaderError(TRY_LATER) from exc
+            raise ReaderError(TRY_LATER) from exc
+
+    if media_type and provider:
+        if provider.is_anthropic:
+            # Claude reads the file itself; our readers cover an outage.
             try:
-                return _read_locally(raw, filename)
-            except ReaderError:
-                raise ReaderError(TRY_LATER) from exc
+                return ai_reader.read_with_ai(provider, raw, media_type)
+            except ai_reader.AIUnavailable as exc:
+                try:
+                    return _read_locally(raw, filename)
+                except ReaderError:
+                    raise ReaderError(TRY_LATER) from exc
+        # Otherwise our readers go first, so a layout they can read is never
+        # sent out. Finding no movement counts as not having read it.
+        try:
+            info, result = _read_locally(raw, filename)
+            if result.transactions:
+                return info, result
+        except ReaderError:
+            pass
+        try:
+            return ai_reader.read_pdf_text_with_ai(provider, raw)
+        except ai_reader.AIUnavailable as exc:
+            raise ReaderError(TRY_LATER) from exc
 
-    if is_image:
-        raise ReaderError("Ainda não consigo ler fotos. Envie o PDF, OFX ou CSV.")
-    return _read_locally(raw, filename)
+    try:
+        return _read_locally(raw, filename)
+    except ReaderError as exc:
+        # The stock message names only the banks we read ourselves.
+        if provider and str(exc) == UNSUPPORTED:
+            raise ReaderError(
+                "Não reconheci esse arquivo. Envie PDF, foto, OFX ou CSV."
+            ) from exc
+        raise
 
 
-def accepted_formats() -> dict:
-    """What the app may offer to attach, given how the server is configured."""
+def accepted_formats(provider: Provider | None = None) -> dict:
+    """What the app may offer to attach."""
     extensions = [".pdf", ".ofx", ".csv"]
     mime_types = [
         "application/pdf",
@@ -77,11 +108,11 @@ def accepted_formats() -> dict:
         # Android often reports OFX and CSV as generic files.
         "application/octet-stream",
     ]
-    if ai_reader.is_enabled():
+    if provider:
         extensions += [".jpg", ".jpeg", ".png", ".webp"]
         mime_types += ["image/jpeg", "image/png", "image/webp"]
         description = (
-            "PDF ou foto do extrato ou da fatura, de qualquer banco. "
+            "Extrato, fatura ou comprovante, em PDF ou foto, de qualquer banco. "
             "Também OFX e CSV."
         )
     else:
@@ -93,5 +124,5 @@ def accepted_formats() -> dict:
         "extensions": extensions,
         "mime_types": mime_types,
         "description": description,
-        "uses_ai": ai_reader.is_enabled(),
+        "uses_ai": provider is not None,
     }

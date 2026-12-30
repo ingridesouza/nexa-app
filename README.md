@@ -227,6 +227,25 @@ Regras de negócio ficam fora das views, em services/use cases.
 
 ---
 
+## Assistente (Nilo)
+
+A conversa é a primeira tela do app. O usuário conversa e anexa extratos,
+faturas e comprovantes; o Nilo lê, responde com base nos dados dele e sugere
+registros, categorias, limites e dados de perfil. **Nada é alterado sem o
+toque em "Permitir".**
+
+Para ligar, defina no `.env` uma das chaves e suba a API:
+
+```
+ANTHROPIC_API_KEY=   # Claude
+DEEPSEEK_API_KEY=    # DeepSeek
+```
+
+Depois de atualizar o código: `docker compose build api`, `docker compose up -d`
+e as migrações (`manage.py migrate`). A conta do provedor precisa ter saldo.
+
+---
+
 ## Segurança e Privacidade
 
 - Dados financeiros tratados como sensíveis

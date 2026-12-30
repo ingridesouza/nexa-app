@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.db import transaction as db_transaction
 from django.utils import timezone
 
+from apps.core import ai
 from apps.finance.models import Account, CategoryKind, Transaction, TransactionNature
 
 from .models import BalanceCheckpoint, Import, ImportStatus
@@ -73,7 +74,7 @@ def import_statement(user, raw: bytes, filename: str) -> Import:
         raise DuplicateImport
 
     # Read before creating anything, so a bad file leaves no empty account.
-    info, result = read_statement(raw, filename)
+    info, result = read_statement(raw, filename, ai.allowed_provider(user))
 
     with db_transaction.atomic():
         account = _find_or_create_account(user, info)

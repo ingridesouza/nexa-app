@@ -90,3 +90,46 @@
     producao com tempo limite (ex.: gunicorn), mover para fila (Celery).
 - **Web/PWA**: o token em cookie HttpOnly (troca do expo-secure-store na
   web, pendente da fase 0) continua em aberto - nao foi feito ainda.
+
+## Agente de conversa (Nilo)
+
+**Decisao de 30/12/2026.** A conversa com anexos e a primeira tela do app
+(`apps/assistant`, `screens/AssistantScreen.tsx`).
+
+- **Laco proprio sobre a Messages API**, e nao um agente hospedado: cada
+  escrita exige confirmacao do usuario, as ferramentas rodam sobre o nosso
+  banco e o historico financeiro fica no Nexa (secoes 6 e 9 do spec).
+- **Ferramentas de leitura rodam na hora; de escrita so criam um cartao**
+  (`ProposedAction`). Confirmar e um endpoint separado, fora do modelo, que
+  executa uma unica vez, expira em 24 h e reconfere o dono dos dados. O
+  modelo nunca recebe nem escolhe `user_id`.
+- **Anexar ja importa** o extrato (fluxo 3.5). Comprovante de um pagamento
+  vira cartao para confirmar.
+- **Historico so cresce** e e reenviado como foi recebido. Trocar de provedor
+  comeca um historico novo.
+- **Permissao explicita** antes do primeiro envio, presa ao provedor informado
+  na tela (`assistant_consent_provider`): mudar de provedor pede de novo. Sem
+  permissao, anexos sao lidos apenas pelos leitores locais. Isso vale tambem
+  para a tela de importacao.
+- **Limites:** 60 mensagens por hora, 8 passos por resposta, uma resposta por
+  vez por conversa. `AgentRun` guarda modelo, tokens e ferramentas, sem
+  conteudo.
+- **Ainda fora:** resposta em fluxo (SSE), memorias, checagem automatica de
+  numeros citados, cota mensal de custo, comparacao entre meses e as
+  ferramentas de metas e recorrencias do spec.
+
+### Dois provedores (30/12/2026)
+
+`apps/core/ai.py` escolhe pelo que esta no ambiente: `ANTHROPIC_API_KEY`
+(`claude-opus-5-6`) tem preferencia; senao `DEEPSEEK_API_KEY`
+(`deepseek-flash`), pelo endpoint compativel com a Anthropic, com o mesmo SDK.
+A DeepSeek entrou porque a autora ja tinha a chave.
+
+- A DeepSeek nao recebe o PDF na requisicao. Os leitores locais tentam
+  primeiro; so se nao reconhecerem o layout, ou nao acharem movimentacao, o
+  texto e enviado, com CPF e conta ocultados (`apps/core/redact.py`). Fotos
+  vao como estao.
+- **Risco aceito para esta fase:** os dados vao para servidores na China e a
+  politica da empresa permite usa-los para treinar modelos. A tela de
+  permissao diz isso. Antes de abrir o app a outras pessoas, rever o
+  provedor e a LGPD (transferencia internacional) com um profissional.

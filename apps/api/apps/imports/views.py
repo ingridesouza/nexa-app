@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
+from apps.core import ai
 from apps.finance.models import Transaction
 
 from .models import Import
@@ -29,7 +30,7 @@ class StatementUploadThrottle(UserRateThrottle):
 
 class ImportFormatsView(APIView):
     def get(self, request):
-        return Response(accepted_formats())
+        return Response(accepted_formats(ai.allowed_provider(request.user)))
 
 
 class ImportListCreateView(APIView):

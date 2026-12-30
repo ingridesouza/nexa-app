@@ -79,6 +79,10 @@ class User(AbstractBaseUser, PermissionsMixin):
         max_length=20, choices=ReminderFrequency.choices, blank=True
     )
     briefing_completed_at = models.DateTimeField(null=True, blank=True)
+    # Permission to send data to the assistant, tied to the company that was
+    # named when the user gave it.
+    assistant_consent_at = models.DateTimeField(null=True, blank=True)
+    assistant_consent_provider = models.CharField(max_length=20, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

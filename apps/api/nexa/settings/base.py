@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.decision",
     "apps.education",
     "apps.imports",
+    "apps.assistant",
 ]
 
 
@@ -139,8 +140,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "users.User"
 
 
-# Reading PDFs and photos of statements with Claude. Empty turns it off.
+# The assistant and the reading of attachments need one of these keys. With
+# both set, Claude is used. Empty turns them off.
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+DEEPSEEK_API_KEY = env("DEEPSEEK_API_KEY", default="")
+DEEPSEEK_BASE_URL = env(
+    "DEEPSEEK_BASE_URL", default="https://api.deepseek.com/anthropic"
+)
 
 
 REST_FRAMEWORK = {

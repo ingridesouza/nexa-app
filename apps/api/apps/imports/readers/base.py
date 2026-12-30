@@ -36,6 +36,17 @@ class ReaderError(Exception):
     """Raised when a reader cannot make sense of the given content."""
 
 
+class ReceiptFound(ReaderError):
+    """A single payment receipt: something to record, not a statement."""
+
+    def __init__(self, transactions: list[RawTransaction]):
+        super().__init__(
+            "Esse arquivo é um comprovante. Envie pela conversa com o Nilo "
+            "para registrar."
+        )
+        self.transactions = transactions
+
+
 def check_file_size(raw: bytes) -> None:
     """Rejects an upload before any parsing work is spent on it."""
     if len(raw) > MAX_FILE_SIZE_BYTES:
