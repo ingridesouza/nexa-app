@@ -125,6 +125,13 @@
 (`deepseek-flash`), pelo endpoint compativel com a Anthropic, com o mesmo SDK.
 A DeepSeek entrou porque a autora ja tinha a chave.
 
+- **Telas com conteudo (30/12/2026):** Inicio, Planejar, Perfil, "Posso
+  gastar?" e Movimentacoes leem `GET /api/v1/summary/insights`, calculado no
+  servidor a partir das movimentacoes do usuario. Sem mes informado, abre no
+  ultimo mes com dados, porque extratos costumam ser de meses anteriores.
+  Transferencias e pagamentos de fatura nao contam como entrada nem gasto.
+  Nenhuma tela mostra valor de exemplo: sem dados, diz o que vai aparecer.
+
 - **Modelo do Claude (30/12/2026):** `claude-haiku-5-5`, na conversa e na
   leitura de anexos, a pedido da autora, pelo custo (US$ 0,10 / 0,50 por
   milhao de tokens ate 100 mil tokens de entrada; cinco vezes isso acima).

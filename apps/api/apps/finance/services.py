@@ -4,7 +4,14 @@ from decimal import Decimal
 from django.db.models import Q, Sum
 from django.utils import timezone
 
-from .models import Account, Budget, Category, CategoryKind, Transaction
+from .models import (
+    Account,
+    Budget,
+    Category,
+    CategoryKind,
+    Transaction,
+    TransactionNature,
+)
 
 
 class InvalidCategory(Exception):
@@ -13,6 +20,12 @@ class InvalidCategory(Exception):
 
 class InvalidMonth(Exception):
     pass
+
+
+def real_movements(queryset):
+    """Money moved between the user's own accounts, or used to pay a card
+    bill, is neither income nor spending."""
+    return queryset.filter(nature=TransactionNature.NORMAL)
 
 
 def list_accounts(user):
@@ -117,8 +130,7 @@ def get_month_summary(user, start: date | None = None, end: date | None = None):
         start = start or default_start
         end = end or default_end
 
-    base_queryset = Transaction.objects.filter(
-        user=user,
+    base_queryset = real_movements(Transaction.objects.filter(user=user)).filter(
         occurred_at__date__gte=start,
         occurred_at__date__lte=end,
     )
@@ -159,8 +171,8 @@ def get_budget_progress(user, month: date):
     budget_by_category = {budget.category_id: budget for budget in budgets}
 
     expenses = (
-        Transaction.objects.filter(
-            user=user,
+        real_movements(Transaction.objects.filter(user=user))
+        .filter(
             kind=CategoryKind.EXPENSE,
             occurred_at__date__gte=start,
             occurred_at__date__lte=end,

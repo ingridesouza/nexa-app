@@ -1,0 +1,204 @@
+"""What the screens show about a month, computed from the user's own movements."""
+
+import re
+from collections import defaultdict
+from datetime import date
+from decimal import Decimal
+from statistics import median
+
+from django.utils import timezone
+
+from .models import CategoryKind, Transaction
+from .services import month_bounds, real_movements
+
+ZERO = Decimal("0.00")
+SERIES_MONTHS = 6
+AVERAGE_MONTHS = 3
+TOP_PLACES = 5
+RECENT_COUNT = 5
+# A charge "repeats" when its value stays this close to the usual one.
+RECURRING_TOLERANCE = Decimal("0.10")
+UNCATEGORIZED = "Sem categoria"
+
+
+def get_insights(user, month: date | None = None) -> dict:
+    months = list(
+        real_movements(Transaction.objects.filter(user=user)).dates(
+            "occurred_at", "month", order="DESC"
+        )
+    )
+    selected = month or _default_month(months)
+
+    first = _shift(selected, -(SERIES_MONTHS - 1))
+    _, last_day = month_bounds(selected)
+    rows = list(
+        real_movements(Transaction.objects.filter(user=user))
+        .filter(occurred_at__date__gte=first, occurred_at__date__lte=last_day)
+        .select_related("category")
+        .order_by("-occurred_at", "-created_at")
+    )
+
+    by_month: dict[date, list] = defaultdict(list)
+    for row in rows:
+        by_month[row.occurred_at.date().replace(day=1)].append(row)
+
+    current = by_month.get(selected, [])
+    expenses = [r for r in current if r.kind == CategoryKind.EXPENSE]
+    income_total = _total(r for r in current if r.kind == CategoryKind.INCOME)
+    expense_total = _total(expenses)
+
+    # Earlier months with spending, the base for "above your usual".
+    earlier = [
+        [r for r in by_month[m] if r.kind == CategoryKind.EXPENSE]
+        for m in (_shift(selected, -i) for i in range(1, AVERAGE_MONTHS + 1))
+        if m in by_month
+    ]
+    earlier = [rows_of_month for rows_of_month in earlier if rows_of_month]
+
+    biggest = max(expenses, key=lambda r: r.amount, default=None)
+
+    return {
+        "month": _label(selected),
+        "months": [_label(m) for m in months],
+        "count": len(current),
+        "uncategorized_count": sum(1 for r in current if r.category_id is None),
+        "income_total": _money(income_total),
+        "expense_total": _money(expense_total),
+        "net_total": _money(income_total - expense_total),
+        "average_expense": (
+            _money(sum((_total(m) for m in earlier), ZERO) / len(earlier))
+            if earlier
+            else None
+        ),
+        "series": [
+            {
+                "month": _label(m),
+                "income": _money(
+                    _total(r for r in by_month[m] if r.kind == CategoryKind.INCOME)
+                ),
+                "expense": _money(
+                    _total(r for r in by_month[m] if r.kind == CategoryKind.EXPENSE)
+                ),
+            }
+            for m in (_shift(first, i) for i in range(SERIES_MONTHS))
+        ],
+        "categories": _categories(expenses, earlier),
+        "places": _places(expenses),
+        "recurring": _recurring(by_month, selected),
+        "biggest": _movement(biggest) if biggest else None,
+        "recent": [_movement(r) for r in current[:RECENT_COUNT]],
+    }
+
+
+def _default_month(months: list[date]) -> date:
+    """The latest month that has movements: statements are usually of past months."""
+    this_month = timezone.localdate().replace(day=1)
+    past = [m for m in months if m <= this_month]
+    return past[0] if past else this_month
+
+
+def _categories(expenses, earlier) -> list[dict]:
+    grouped: dict = defaultdict(list)
+    for row in expenses:
+        grouped[row.category_id].append(row)
+
+    result = []
+    for category_id, rows in grouped.items():
+        average = None
+        if earlier and category_id is not None:
+            average = sum(
+                (_total(r for r in m if r.category_id == category_id) for m in earlier),
+                ZERO,
+            ) / len(earlier)
+        result.append(
+            {
+                "category_id": str(category_id) if category_id else None,
+                "name": rows[0].category.name if category_id else UNCATEGORIZED,
+                "spent": _money(_total(rows)),
+                "count": len(rows),
+                "average": _money(average) if average is not None else None,
+            }
+        )
+    return sorted(result, key=lambda item: Decimal(item["spent"]), reverse=True)
+
+
+def _places(expenses) -> list[dict]:
+    grouped: dict = defaultdict(list)
+    for row in expenses:
+        grouped[_place_key(row)].append(row)
+    ordered = sorted(grouped.values(), key=_total, reverse=True)
+    return [
+        {"name": _title(rows[0]), "total": _money(_total(rows)), "count": len(rows)}
+        for rows in ordered[:TOP_PLACES]
+    ]
+
+
+def _recurring(by_month, selected: date) -> list[dict]:
+    """Charges seen in at least two of the last three months at a similar value."""
+    grouped: dict = defaultdict(lambda: defaultdict(list))
+    for offset in range(AVERAGE_MONTHS):
+        m = _shift(selected, -offset)
+        for row in by_month.get(m, []):
+            if row.kind == CategoryKind.EXPENSE:
+                grouped[_place_key(row)][m].append(row)
+
+    result = []
+    for per_month in grouped.values():
+        # Frequent purchases at the same shop are not a commitment.
+        if len(per_month) < 2 or any(len(rows) > 1 for rows in per_month.values()):
+            continue
+        rows = [month_rows[0] for month_rows in per_month.values()]
+        usual = median(r.amount for r in rows)
+        if any(abs(r.amount - usual) > usual * RECURRING_TOLERANCE for r in rows):
+            continue
+        latest = max(rows, key=lambda r: r.occurred_at)
+        result.append(
+            {
+                "name": _title(latest),
+                "amount": _money(latest.amount),
+                "months": len(per_month),
+                "day": latest.occurred_at.day,
+            }
+        )
+    return sorted(result, key=lambda item: Decimal(item["amount"]), reverse=True)
+
+
+def _movement(row) -> dict:
+    return {
+        "id": str(row.id),
+        "title": _title(row),
+        "category": row.category.name if row.category_id else None,
+        "kind": row.kind,
+        "amount": _money(row.amount),
+        "date": row.occurred_at.date().isoformat(),
+    }
+
+
+def _title(row) -> str:
+    return (
+        row.note.strip()
+        or row.original_description.strip()
+        or (row.category.name if row.category_id else "Movimentação")
+    )
+
+
+def _place_key(row) -> str:
+    """Same shop with a different order number or date still groups together."""
+    return re.sub(r"[\d\W_]+", " ", _title(row).casefold()).strip() or str(row.id)
+
+
+def _total(rows) -> Decimal:
+    return sum((r.amount for r in rows), ZERO)
+
+
+def _money(value: Decimal) -> str:
+    return f"{value:.2f}"
+
+
+def _label(month: date) -> str:
+    return month.strftime("%Y-%m")
+
+
+def _shift(month: date, delta: int) -> date:
+    index = month.year * 12 + month.month - 1 + delta
+    return date(index // 12, index % 12 + 1, 1)

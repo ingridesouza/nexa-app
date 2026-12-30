@@ -8,6 +8,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .insights import get_insights
 from .models import Account, Budget, Category, CategoryKind, Transaction
 from .serializers import (
     AccountCreateUpdateSerializer,
@@ -32,6 +33,7 @@ from .services import (
     list_budgets,
     list_categories,
     list_transactions,
+    month_bounds,
     normalize_month,
     upsert_budget,
 )
@@ -151,6 +153,9 @@ class TransactionListCreateView(APIView):
         kind = parse_kind_param(request.query_params.get("kind"))
         start = parse_date_param(request.query_params.get("start"), "start")
         end = parse_date_param(request.query_params.get("end"), "end")
+        month = request.query_params.get("month")
+        if month:
+            start, end = month_bounds(parse_month_param(month))
         transactions = list_transactions(request.user, start=start, end=end, kind=kind)
         return Response(TransactionSerializer(transactions, many=True).data)
 
@@ -198,6 +203,14 @@ class MonthSummaryView(APIView):
         end = parse_date_param(request.query_params.get("end"), "end")
         summary = get_month_summary(request.user, start=start, end=end)
         return Response(summary)
+
+
+class InsightsView(APIView):
+    def get(self, request):
+        month = request.query_params.get("month")
+        return Response(
+            get_insights(request.user, parse_month_param(month) if month else None)
+        )
 
 
 class BudgetListCreateView(APIView):
