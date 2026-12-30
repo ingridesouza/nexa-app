@@ -130,8 +130,6 @@ def _ask(provider: Provider, block: dict) -> AIStatement:
     try:
         if provider.is_anthropic:
             with client.beta.messages.stream(
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
                 output_config={"effort": "medium"},
                 output_format=AIStatement,
                 **request,

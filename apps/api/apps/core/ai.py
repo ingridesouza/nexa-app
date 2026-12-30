@@ -36,7 +36,7 @@ def active_provider() -> Provider | None:
     if settings.ANTHROPIC_API_KEY:
         return Provider(
             name="anthropic",
-            model="claude-opus-5-6",
+            model="claude-haiku-5-5",
             api_key=settings.ANTHROPIC_API_KEY,
         )
     if settings.DEEPSEEK_API_KEY:

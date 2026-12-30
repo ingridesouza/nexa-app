@@ -30,12 +30,10 @@ def _as_history(block) -> dict:
 
 
 def _stream_claude(client, request: dict, tools: list):
+    # No "fallbacks": this model has no server-side one, so a refusal is
+    # handled by the caller.
     return client.beta.messages.stream(
-        betas=[
-            "server-side-fallback-2026-07-01",
-            "thinking-binding-controls-2026-08-01",
-        ],
-        fallbacks="default",
+        betas=["thinking-binding-controls-2026-08-01"],
         # Conversations are stored and replayed. If a deploy changes the
         # prompt or tools, drop old reasoning instead of failing the chat.
         thinking={

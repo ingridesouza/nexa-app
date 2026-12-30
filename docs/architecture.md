@@ -121,9 +121,16 @@
 ### Dois provedores (30/12/2026)
 
 `apps/core/ai.py` escolhe pelo que esta no ambiente: `ANTHROPIC_API_KEY`
-(`claude-opus-5-6`) tem preferencia; senao `DEEPSEEK_API_KEY`
+(`claude-haiku-5-5`) tem preferencia; senao `DEEPSEEK_API_KEY`
 (`deepseek-flash`), pelo endpoint compativel com a Anthropic, com o mesmo SDK.
 A DeepSeek entrou porque a autora ja tinha a chave.
+
+- **Modelo do Claude (30/12/2026):** `claude-haiku-5-5`, na conversa e na
+  leitura de anexos, a pedido da autora, pelo custo (US$ 0,10 / 0,50 por
+  milhao de tokens ate 100 mil tokens de entrada; cinco vezes isso acima).
+  Substitui o `claude-opus-5-6` citado na decisao de 29/12. Nao tem modelo
+  reserva no servidor: uma recusa vira aviso ao usuario. A qualidade ainda
+  precisa ser medida com a chave real.
 
 - A DeepSeek nao recebe o PDF na requisicao. Os leitores locais tentam
   primeiro; so se nao reconhecerem o layout, ou nao acharem movimentacao, o
