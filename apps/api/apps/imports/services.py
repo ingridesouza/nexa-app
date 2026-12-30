@@ -7,7 +7,14 @@ from django.db import transaction as db_transaction
 from django.utils import timezone
 
 from apps.core import ai
-from apps.finance.models import Account, CategoryKind, Transaction, TransactionNature
+from apps.finance.categorize import Categorizer
+from apps.finance.models import (
+    Account,
+    AccountType,
+    CategoryKind,
+    Transaction,
+    TransactionNature,
+)
 
 from .models import BalanceCheckpoint, Import, ImportStatus
 from .readers.base import ReaderError
@@ -147,6 +154,7 @@ def _save_result(import_batch: Import, result) -> None:
     with db_transaction.atomic():
         new_transactions = _save_transactions(import_batch, result.transactions)
         _detect_transfers(import_batch.account.user, new_transactions)
+        _mark_card_payments(import_batch.account, new_transactions)
         needs_review = _check_balance(import_batch, result, new_transactions)
 
         import_batch.status = ImportStatus.DONE
@@ -164,6 +172,7 @@ def _save_result(import_batch: Import, result) -> None:
 
 def _save_transactions(import_batch: Import, raw_transactions) -> list[Transaction]:
     account = import_batch.account
+    categorizer = Categorizer(account.user)
     created: list[Transaction] = []
     for raw_txn in raw_transactions:
         dedup_hash = _dedup_hash(
@@ -176,14 +185,14 @@ def _save_transactions(import_batch: Import, raw_transactions) -> list[Transacti
         if Transaction.objects.filter(account=account, dedup_hash=dedup_hash).exists():
             continue
 
+        kind = CategoryKind.INCOME if raw_txn.amount >= 0 else CategoryKind.EXPENSE
         created.append(
             Transaction.objects.create(
                 user=account.user,
                 account=account,
                 import_batch=import_batch,
-                kind=(
-                    CategoryKind.INCOME if raw_txn.amount >= 0 else CategoryKind.EXPENSE
-                ),
+                kind=kind,
+                category=categorizer.guess(raw_txn.description, kind),
                 amount=abs(raw_txn.amount),
                 occurred_at=timezone.make_aware(
                     datetime.combine(raw_txn.occurred_at, time.min)
@@ -195,6 +204,20 @@ def _save_transactions(import_batch: Import, raw_transactions) -> list[Transacti
             )
         )
     return created
+
+
+def _mark_card_payments(account, new_transactions: list[Transaction]) -> None:
+    """Paying a card bill shows on the card as money coming in; it is not income."""
+    if account.type != AccountType.CREDIT_CARD:
+        return
+    for txn in new_transactions:
+        if (
+            txn.nature == TransactionNature.NORMAL
+            and txn.kind == CategoryKind.INCOME
+            and "pagamento" in txn.original_description.casefold()
+        ):
+            txn.nature = TransactionNature.BILL_PAYMENT
+            txn.save(update_fields=["nature", "updated_at"])
 
 
 def _signed_amount(transaction: Transaction) -> Decimal:

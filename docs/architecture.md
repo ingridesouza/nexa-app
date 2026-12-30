@@ -147,3 +147,21 @@ A DeepSeek entrou porque a autora ja tinha a chave.
   politica da empresa permite usa-los para treinar modelos. A tela de
   permissao diz isso. Antes de abrir o app a outras pessoas, rever o
   provedor e a LGPD (transferencia internacional) com um profissional.
+
+## Categories, forecast and alerts (computed on our server)
+
+- Imported movements get a category from `finance/categorize.py`: first what the
+  person already chose for the same place, then common Brazilian merchant words.
+  No outside service is involved, so it works without Nilo's permission.
+  Unknown places stay without category instead of being guessed.
+- A correction can be applied to every movement of the same place, and later
+  imports learn from it.
+- `finance/outlook.py` reads installments ("Parcela 2/10") from descriptions and
+  adds them to repeating charges to show what next month already has spoken for.
+  It is a floor, not a full forecast: everyday spending is not predicted.
+- Alerts are limited to two checks that can be explained: the same place and
+  amount twice on one day, and a single monthly charge that went up.
+- Receiving a card bill payment on the card is not income.
+- "Today you can spend" exists only for the running month, sets aside usual bills
+  not yet charged, and always shows the date of the last movement, because
+  imported data can be days old. It does not know account balances.

@@ -8,6 +8,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .categorize import set_category
 from .insights import get_insights
 from .models import Account, Budget, Category, CategoryKind, Transaction
 from .serializers import (
@@ -18,6 +19,7 @@ from .serializers import (
     CategoryCreateSerializer,
     CategorySerializer,
     CategoryUpdateSerializer,
+    TransactionCategorySerializer,
     TransactionCreateUpdateSerializer,
     TransactionSerializer,
 )
@@ -211,6 +213,27 @@ class InsightsView(APIView):
         return Response(
             get_insights(request.user, parse_month_param(month) if month else None)
         )
+
+
+class TransactionCategoryView(APIView):
+    def post(self, request, pk):
+        transaction = get_object_or_404(Transaction, pk=pk, user=request.user)
+        serializer = TransactionCategorySerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        category = serializer.validated_data["category"]
+        if category.kind != transaction.kind:
+            raise ValidationError(
+                {"category": _("Categoria de outro tipo de movimentacao.")}
+            )
+        updated = set_category(
+            request.user,
+            transaction,
+            category,
+            serializer.validated_data["apply_to_similar"],
+        )
+        return Response({"updated": updated})
 
 
 class BudgetListCreateView(APIView):

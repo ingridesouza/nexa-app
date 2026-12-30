@@ -10,6 +10,7 @@ from .views import (
     CategoryListCreateView,
     InsightsView,
     MonthSummaryView,
+    TransactionCategoryView,
     TransactionDetailView,
     TransactionListCreateView,
 )
@@ -24,6 +25,11 @@ urlpatterns = [
         "transactions/<uuid:pk>",
         TransactionDetailView.as_view(),
         name="transaction-detail",
+    ),
+    path(
+        "transactions/<uuid:pk>/category",
+        TransactionCategoryView.as_view(),
+        name="transaction-category",
     ),
     path("summary/month", MonthSummaryView.as_view(), name="summary-month"),
     path("summary/insights", InsightsView.as_view(), name="summary-insights"),

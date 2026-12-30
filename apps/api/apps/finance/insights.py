@@ -1,6 +1,5 @@
 """What the screens show about a month, computed from the user's own movements."""
 
-import re
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
@@ -8,8 +7,10 @@ from statistics import median
 
 from django.utils import timezone
 
+from . import outlook
 from .models import CategoryKind, Transaction
 from .services import month_bounds, real_movements
+from .text import installment, place_key
 
 ZERO = Decimal("0.00")
 SERIES_MONTHS = 6
@@ -34,7 +35,7 @@ def get_insights(user, month: date | None = None) -> dict:
     rows = list(
         real_movements(Transaction.objects.filter(user=user))
         .filter(occurred_at__date__gte=first, occurred_at__date__lte=last_day)
-        .select_related("category")
+        .select_related("category", "account")
         .order_by("-occurred_at", "-created_at")
     )
 
@@ -56,6 +57,15 @@ def get_insights(user, month: date | None = None) -> dict:
     earlier = [rows_of_month for rows_of_month in earlier if rows_of_month]
 
     biggest = max(expenses, key=lambda r: r.amount, default=None)
+    previous = by_month.get(_shift(selected, -1), [])
+    recurring = _recurring(by_month, selected)
+    installments = outlook.open_installments(previous + current)
+
+    today = timezone.localdate()
+    pace = None
+    if selected == today.replace(day=1):
+        income, _source = _expected_income(user, selected, by_month)
+        pace = outlook.pace(today, expenses, income, recurring, installments)
 
     return {
         "month": _label(selected),
@@ -84,10 +94,71 @@ def get_insights(user, month: date | None = None) -> dict:
         ],
         "categories": _categories(expenses, earlier),
         "places": _places(expenses),
-        "recurring": _recurring(by_month, selected),
+        "recurring": recurring,
+        "installments": [
+            {**item, "amount": _money(item["amount"])} for item in installments
+        ],
+        "upcoming": _upcoming(user, selected, by_month, recurring, installments),
+        "pace": pace
+        and {
+            **pace,
+            "through": pace["through"].isoformat(),
+            "left": _money(pace["left"]),
+            "per_day": _money(pace["per_day"]),
+            "to_come": _money(pace["to_come"]),
+        },
+        "alerts": [
+            {
+                **item,
+                "amount": _money(item["amount"]),
+                "previous": _money(item["previous"]) if item["previous"] else None,
+                "date": item["date"].isoformat(),
+            }
+            for item in outlook.alerts(current, previous)
+        ],
+        "weeks": [
+            {**item, "spent": _money(item["spent"])} for item in outlook.weeks(expenses)
+        ],
+        "accounts": [
+            {**item, "spent": _money(item["spent"])}
+            for item in outlook.by_account(current)
+        ],
         "biggest": _movement(biggest) if biggest else None,
         "recent": [_movement(r) for r in current[:RECENT_COUNT]],
     }
+
+
+def _upcoming(user, selected, by_month, recurring, installments) -> dict:
+    """What is already spoken for next month, against what usually comes in."""
+    repeating = sum((Decimal(item["amount"]) for item in recurring), ZERO)
+    parts = sum((item["amount"] for item in installments), ZERO)
+
+    income, source = _expected_income(user, selected, by_month)
+    committed = repeating + parts
+    return {
+        "month": _label(outlook.next_month(selected)),
+        "recurring_total": _money(repeating),
+        "installments_total": _money(parts),
+        "committed": _money(committed),
+        "income": _money(income) if income else None,
+        "income_source": source,
+        "free": _money(income - committed) if income else None,
+    }
+
+
+def _expected_income(user, selected, by_month):
+    """(value, where it came from): what the person said, else what came in."""
+    if user.monthly_income:
+        return user.monthly_income, "declared"
+    incomes = [
+        _total(r for r in by_month[m] if r.kind == CategoryKind.INCOME)
+        for m in (_shift(selected, -i) for i in range(AVERAGE_MONTHS))
+        if m in by_month
+    ]
+    incomes = [value for value in incomes if value > 0]
+    if not incomes:
+        return None, None
+    return sum(incomes, ZERO) / len(incomes), "average"
 
 
 def _default_month(months: list[date]) -> date:
@@ -139,7 +210,8 @@ def _recurring(by_month, selected: date) -> list[dict]:
     for offset in range(AVERAGE_MONTHS):
         m = _shift(selected, -offset)
         for row in by_month.get(m, []):
-            if row.kind == CategoryKind.EXPENSE:
+            # Purchases in parts end; they are listed apart.
+            if row.kind == CategoryKind.EXPENSE and not installment(_title(row)):
                 grouped[_place_key(row)][m].append(row)
 
     result = []
@@ -183,8 +255,7 @@ def _title(row) -> str:
 
 
 def _place_key(row) -> str:
-    """Same shop with a different order number or date still groups together."""
-    return re.sub(r"[\d\W_]+", " ", _title(row).casefold()).strip() or str(row.id)
+    return place_key(_title(row)) or str(row.id)
 
 
 def _total(rows) -> Decimal:

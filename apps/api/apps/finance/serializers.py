@@ -182,3 +182,15 @@ class BudgetUpsertSerializer(serializers.Serializer):
         if value <= 0:
             raise serializers.ValidationError(_("Informe um limite maior que zero."))
         return value
+
+
+class TransactionCategorySerializer(serializers.Serializer):
+    category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.none())
+    apply_to_similar = serializers.BooleanField(default=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        user = self.context["request"].user
+        self.fields["category"].queryset = Category.objects.filter(
+            Q(user=user) | Q(user__isnull=True, is_default=True)
+        )
