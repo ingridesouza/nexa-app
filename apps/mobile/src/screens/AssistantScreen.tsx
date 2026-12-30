@@ -2,7 +2,15 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { Card } from '../components/Card';
 import { ActionCard } from '../components/chat/ActionCard';
@@ -31,7 +39,7 @@ export function AssistantScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const colors = useColors();
   const { user } = useAuth();
-  const { state, send, decide, consent, clear, sendError } = useAssistant();
+  const { state, send, decide, consent, clear, sendError, choiceError } = useAssistant();
   const [draft, setDraft] = useState('');
   const [pickError, setPickError] = useState('');
   const [consentDismissed, setConsentDismissed] = useState(false);
@@ -192,14 +200,14 @@ export function AssistantScreen() {
           <Card style={styles.consent}>
             <Text style={[styles.consentTitle, { color: colors.text }]}>Posso conversar?</Text>
             <Text style={[styles.consentText, { color: colors.textSecondary }]}>
-              Para responder, envio o que você escrever e anexar, e seus dados, a um serviço fora
-              do Brasil.
+              Para responder, envio o que você escrever e anexar, e seus dados, a um serviço fora do
+              Brasil.
             </Text>
             {showDetails ? (
               <Text style={[styles.consentText, { color: colors.textSecondary }]}>
                 {data.consent_text}
-                {'\n\n'}Nada entra no seu Nexa sem você conferir e permitir. Dá para retirar a permissão
-                quando quiser.
+                {'\n\n'}Nada entra no seu Nexa sem você conferir e permitir. Dá para retirar a
+                permissão quando quiser.
               </Text>
             ) : null}
             <Pressable
@@ -236,9 +244,9 @@ export function AssistantScreen() {
         ) : null}
       </ScrollView>
 
-      {pickError || sendError ? (
+      {pickError || sendError || choiceError ? (
         <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-          {pickError || sendError}
+          {pickError || sendError || choiceError}
         </Text>
       ) : null}
 
@@ -272,7 +280,10 @@ export function AssistantScreen() {
       />
 
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={closeMenu}>
-        <Pressable style={[styles.overlay, { backgroundColor: colors.overlay }]} onPress={closeMenu}>
+        <Pressable
+          style={[styles.overlay, { backgroundColor: colors.overlay }]}
+          onPress={closeMenu}
+        >
           <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]}>
             <GhostButton
               label="Arquivos já importados"

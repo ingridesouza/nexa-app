@@ -1,5 +1,7 @@
-import axios, { AxiosRequestHeaders } from 'axios';
+import axios, { AxiosRequestHeaders, type AxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
+
+import { getStoredTokens, storeTokens } from '../storage/token';
 
 const fallbackBaseUrl = Platform.select({
   android: 'http://10.0.2.2:8000',
@@ -42,19 +44,86 @@ export function setCsrfToken(token: string | null) {
 }
 
 const UNSAFE_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+/** These start or renew a session, so they neither need nor repair one. */
+const SESSION_ROUTES = /\/auth\/(login|register|refresh|csrf)/;
 
-api.interceptors.request.use((config) => {
+let csrfRequest: Promise<void> | null = null;
+let refreshRequest: Promise<boolean> | null = null;
+
+/** One request at a time, however many are waiting for it. */
+function fetchCsrfToken(): Promise<void> {
+  csrfRequest ??= api
+    .get<{ csrfToken: string }>('/api/v1/auth/csrf')
+    .then((response) => setCsrfToken(response.data.csrfToken))
+    .finally(() => {
+      csrfRequest = null;
+    });
+  return csrfRequest;
+}
+
+/** The access token is short-lived; the refresh token gets a new one. */
+function refreshSession(): Promise<boolean> {
+  refreshRequest ??= (async () => {
+    const { refreshToken } = await getStoredTokens();
+    if (!isWeb && !refreshToken) {
+      return false;
+    }
+    // On web the refresh token travels in its HttpOnly cookie.
+    const response = await api.post<{ access: string }>(
+      '/api/v1/auth/refresh',
+      isWeb ? {} : { refresh: refreshToken },
+    );
+    if (refreshToken) {
+      await storeTokens(response.data.access, refreshToken);
+    }
+    setAuthToken(response.data.access);
+    return true;
+  })()
+    .catch(() => false)
+    .finally(() => {
+      refreshRequest = null;
+    });
+  return refreshRequest;
+}
+
+api.interceptors.request.use(async (config) => {
   if (authToken) {
     config.headers = {
       ...config.headers,
       Authorization: `Bearer ${authToken}`,
     } as AxiosRequestHeaders;
   }
-  if (isWeb && csrfToken && config.method && UNSAFE_METHODS.has(config.method)) {
-    config.headers = {
-      ...config.headers,
-      'X-CSRFToken': csrfToken,
-    } as unknown as AxiosRequestHeaders;
+  if (isWeb && config.method && UNSAFE_METHODS.has(config.method)) {
+    if (!csrfToken && !SESSION_ROUTES.test(config.url ?? '')) {
+      await fetchCsrfToken().catch(() => undefined);
+    }
+    if (csrfToken) {
+      config.headers = {
+        ...config.headers,
+        'X-CSRFToken': csrfToken,
+      } as unknown as AxiosRequestHeaders;
+    }
   }
   return config;
+});
+
+type RetriableConfig = AxiosRequestConfig & { retried?: boolean };
+
+// A request refused for an old session or an old CSRF token is repaired and
+// sent once more, so the person's tap is not lost.
+api.interceptors.response.use(undefined, async (error) => {
+  const config = error.config as RetriableConfig | undefined;
+  if (!config || config.retried || SESSION_ROUTES.test(config.url ?? '')) {
+    throw error;
+  }
+  const status = error.response?.status;
+  const retry: RetriableConfig = { ...config, retried: true };
+  if (status === 401 && (await refreshSession())) {
+    return api.request(retry);
+  }
+  if (isWeb && status === 403 && String(error.response?.data?.detail).includes('CSRF')) {
+    setCsrfToken(null);
+    return api.request(retry);
+  }
+  throw error;
 });

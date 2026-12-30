@@ -136,3 +136,17 @@ def test_header_auth_still_works_unchanged():
     response = client.get("/api/v1/me", HTTP_AUTHORIZATION=f"Bearer {access}")
 
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_an_expired_cookie_does_not_block_getting_in_again():
+    client = APIClient(enforce_csrf_checks=True)
+    client.cookies["nexa_access"] = "expired"
+
+    assert client.get("/api/v1/auth/csrf").status_code == 200
+    response = client.post(
+        "/api/v1/auth/register",
+        {"email": "nova@nexa.com", "password": "Senha-forte-123", "full_name": "Nova"},
+        format="json",
+    )
+    assert response.status_code == 201

@@ -79,5 +79,10 @@ export function useAssistant() {
     consent,
     clear,
     sendError: send.error ? describeError(send.error as ApiError) : '',
+    // A tap that did nothing must say so.
+    choiceError:
+      consent.isError || decide.isError
+        ? 'Não foi possível registrar sua escolha. Tente de novo.'
+        : '',
   };
 }

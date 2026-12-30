@@ -15,6 +15,8 @@ from .serializers import MeSerializer, MeUpdateSerializer, RegisterSerializer
 
 
 class RegisterView(generics.CreateAPIView):
+    # An old session cookie in the browser must not get in the way.
+    authentication_classes = []
     permission_classes = [AllowAny]
     serializer_class = RegisterSerializer
 
@@ -99,6 +101,9 @@ class CsrfTokenView(APIView):
     back as X-CSRFToken on every mutating request authenticated via the
     cookie (see CookieJWTAuthentication)."""
 
+    # An expired session cookie would otherwise answer 401 here, leaving the
+    # app without the token and every later change refused.
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def get(self, request):

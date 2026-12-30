@@ -91,6 +91,15 @@
 - **Web/PWA**: o token em cookie HttpOnly (troca do expo-secure-store na
   web, pendente da fase 0) continua em aberto - nao foi feito ainda.
 
+## Sessao no app
+
+O token de acesso vale 15 minutos. Quando um pedido volta com 401, o app renova
+a sessao com o token de renovacao (7 dias; cookie HttpOnly na web) e repete o
+pedido uma vez. Na web, o token CSRF e buscado sempre que faltar antes de uma
+gravacao; sem isso, um cookie vencido no carregamento da pagina fazia todas as
+gravacoes serem recusadas. As rotas de CSRF e de cadastro ignoram cookies de
+sessao.
+
 ## Agente de conversa (Nilo)
 
 **Decisao de 30/12/2026.** A conversa com anexos e a primeira tela do app
