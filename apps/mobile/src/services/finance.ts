@@ -68,6 +68,18 @@ export async function createTransaction(payload: CreateTransactionPayload): Prom
   return response.data;
 }
 
+export async function setTransactionCategory(
+  transactionId: string,
+  categoryId: string,
+  applyToSimilar: boolean,
+): Promise<{ updated: number }> {
+  const response = await api.post<{ updated: number }>(
+    `/api/v1/transactions/${transactionId}/category`,
+    { category: categoryId, apply_to_similar: applyToSimilar },
+  );
+  return response.data;
+}
+
 export async function deleteTransaction(transactionId: string): Promise<void> {
   await api.delete(`/api/v1/transactions/${transactionId}`);
 }

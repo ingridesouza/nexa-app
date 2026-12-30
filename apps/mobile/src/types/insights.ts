@@ -32,6 +32,37 @@ export type Insights = {
   categories: CategorySpending[];
   places: { name: string; total: string; count: number }[];
   recurring: { name: string; amount: string; months: number; day: number }[];
+  /** Purchases still being paid in parts. */
+  installments: { name: string; amount: string; current: number; total: number }[];
+  upcoming: {
+    month: string;
+    recurring_total: string;
+    installments_total: string;
+    committed: string;
+    income: string | null;
+    income_source: 'declared' | 'average' | null;
+    free: string | null;
+  };
+  /** Only for the month that is running. */
+  pace: {
+    through: string;
+    left: string;
+    per_day: string;
+    days_left: number;
+    last_day: number;
+    to_come: string;
+    runs_out_day: number | null;
+  } | null;
+  alerts: {
+    type: 'duplicate' | 'increase';
+    name: string;
+    amount: string;
+    previous: string | null;
+    times: number;
+    date: string;
+  }[];
+  weeks: { label: string; spent: string }[];
+  accounts: { name: string; type: string; spent: string; count: number }[];
   biggest: MovementSummary | null;
   recent: MovementSummary[];
 };

@@ -3,14 +3,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { CategoryBreakdown } from '../components/insights/CategoryBreakdown';
+import { SpendingTab } from '../components/home/SpendingTab';
+import { SummaryTab } from '../components/home/SummaryTab';
+import { TodayCard } from '../components/home/TodayCard';
+import { UpcomingTab } from '../components/home/UpcomingTab';
 import { FirstSteps } from '../components/insights/FirstSteps';
 import { HeroBand, onBand } from '../components/insights/HeroBand';
-import { ListRow } from '../components/insights/ListRow';
-import { MonthBars } from '../components/insights/MonthBars';
 import { MonthSwitcher } from '../components/insights/MonthSwitcher';
-import { NiloCard } from '../components/insights/NiloCard';
-import { Panel } from '../components/insights/Panel';
 import { Shortcuts } from '../components/insights/Shortcuts';
 import { Screen } from '../components/Screen';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,10 +18,16 @@ import { useInsights } from '../hooks/useInsights';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { contentFrame, spacing } from '../theme/tokens';
 import type { Insights } from '../types/insights';
-import { categoryColor } from '../utils/categoryColor';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
-import { buildHighlights } from '../utils/highlights';
-import { monthName, shortDay } from '../utils/month';
+import { monthName } from '../utils/month';
+
+type Tab = 'summary' | 'spending' | 'upcoming';
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'summary', label: 'Resumo' },
+  { value: 'spending', label: 'Gastos' },
+  { value: 'upcoming', label: 'Próximo mês' },
+];
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -49,7 +54,9 @@ function BandSummary({ data }: { data: Insights }) {
         {formatCurrencyBRL(Math.abs(net))}
       </Text>
       {difference !== null && Math.abs(difference) >= 1 ? (
-        <Text style={[styles.bandLabel, { color: difference > 0 ? onBand.expense : onBand.income }]}>
+        <Text
+          style={[styles.bandLabel, { color: difference > 0 ? onBand.expense : onBand.income }]}
+        >
           Você gastou {formatCurrencyBRL(Math.abs(difference))}{' '}
           {difference > 0 ? 'a mais' : 'a menos'} que o seu costume.
         </Text>
@@ -76,6 +83,7 @@ export function HomeScreen() {
   const { user } = useAuth();
   const colors = useColors();
   const [month, setMonth] = useState<string>();
+  const [tab, setTab] = useState<Tab>('summary');
   const query = useInsights(month);
   const data = query.data;
   const hasData = !!data && data.months.length > 0;
@@ -85,6 +93,29 @@ export function HomeScreen() {
     navigation.navigate('Tabs', { screen: 'Assistant', params: prompt ? { prompt } : undefined });
   const openMovements = (category?: string) =>
     navigation.navigate('Movements', { month: data?.month, category });
+
+  const shortcuts = (
+    <Shortcuts
+      items={[
+        { label: 'Anexar', icon: 'upload-file', onPress: () => askNilo() },
+        {
+          label: 'Posso gastar?',
+          icon: 'help-outline',
+          onPress: () => navigation.navigate('Tabs', { screen: 'Decision' }),
+        },
+        {
+          label: 'Movimentações',
+          icon: 'receipt-long',
+          onPress: () => openMovements(),
+        },
+        {
+          label: 'Registrar',
+          icon: 'add',
+          onPress: () => navigation.navigate('CreateTransaction'),
+        },
+      ]}
+    />
+  );
 
   return (
     <Screen
@@ -122,26 +153,7 @@ export function HomeScreen() {
         )}
       </HeroBand>
 
-      <Shortcuts
-        items={[
-          { label: 'Anexar', icon: 'upload-file', onPress: () => askNilo() },
-          {
-            label: 'Posso gastar?',
-            icon: 'help-outline',
-            onPress: () => navigation.navigate('Tabs', { screen: 'Decision' }),
-          },
-          {
-            label: 'Movimentações',
-            icon: 'receipt-long',
-            onPress: () => openMovements(),
-          },
-          {
-            label: 'Registrar',
-            icon: 'add',
-            onPress: () => navigation.navigate('CreateTransaction'),
-          },
-        ]}
-      />
+      {hasData ? null : shortcuts}
 
       {query.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
       {query.isError ? (
@@ -156,71 +168,34 @@ export function HomeScreen() {
 
       {hasData ? (
         <>
-          {buildHighlights(data).map((item) => (
-            <NiloCard key={item.id} text={item.text} onPress={() => askNilo(item.prompt)} />
-          ))}
+          <View style={[styles.tabs, { backgroundColor: colors.borderLight }]}>
+            {TABS.map((item) => {
+              const active = tab === item.value;
+              return (
+                <Pressable
+                  key={item.value}
+                  onPress={() => setTab(item.value)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  style={[styles.tab, active && { backgroundColor: colors.surface }]}
+                >
+                  <Text style={[styles.tabText, { color: active ? colors.text : colors.muted }]}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
-          {data.categories.length > 0 ? (
-            <Panel title="Para onde foi o dinheiro">
-              <CategoryBreakdown
-                categories={data.categories}
-                total={data.expense_total}
-                onSelect={(item) => openMovements(item.name)}
-              />
-            </Panel>
+          {tab === 'summary' ? (
+            <>
+              {data.pace ? <TodayCard pace={data.pace} month={data.month} /> : null}
+              {shortcuts}
+              <SummaryTab data={data} onAskNilo={askNilo} onOpenMovements={openMovements} />
+            </>
           ) : null}
-
-          {data.months.length > 1 ? (
-            <Panel title="Últimos 6 meses">
-              <MonthBars series={data.series} selected={data.month} onSelect={setMonth} />
-            </Panel>
-          ) : null}
-
-          {data.recurring.length > 0 ? (
-            <Panel title="Se repete todo mês">
-              {data.recurring.slice(0, 5).map((item) => (
-                <ListRow
-                  key={item.name}
-                  title={item.name}
-                  detail={`Por volta do dia ${item.day}`}
-                  value={formatCurrencyBRL(item.amount)}
-                  color={colors.accent}
-                />
-              ))}
-            </Panel>
-          ) : null}
-
-          {data.places.length > 1 ? (
-            <Panel title="Onde você mais gastou">
-              {data.places.map((item) => (
-                <ListRow
-                  key={item.name}
-                  title={item.name}
-                  detail={`${item.count} ${item.count > 1 ? 'compras' : 'compra'}`}
-                  value={formatCurrencyBRL(item.total)}
-                  color={colors.warning}
-                />
-              ))}
-            </Panel>
-          ) : null}
-
-          {data.recent.length > 0 ? (
-            <Panel
-              title="Últimas movimentações"
-              action={{ label: 'Ver todas', onPress: () => openMovements() }}
-            >
-              {data.recent.map((item) => (
-                <ListRow
-                  key={item.id}
-                  title={item.title}
-                  detail={`${item.category ?? 'Sem categoria'} · ${shortDay(item.date)}`}
-                  value={`${item.kind === 'EXPENSE' ? '−' : '+'} ${formatCurrencyBRL(item.amount)}`}
-                  valueColor={item.kind === 'INCOME' ? colors.income : colors.text}
-                  color={categoryColor(item.category)}
-                />
-              ))}
-            </Panel>
-          ) : null}
+          {tab === 'spending' ? <SpendingTab data={data} onSelectMonth={setMonth} /> : null}
+          {tab === 'upcoming' ? <UpcomingTab data={data} onAskNilo={askNilo} /> : null}
         </>
       ) : null}
     </Screen>
@@ -232,6 +207,22 @@ const styles = StyleSheet.create({
     ...contentFrame,
     gap: spacing.md,
     paddingBottom: spacing.xl,
+  },
+  tabs: {
+    flexDirection: 'row',
+    borderRadius: 999,
+    padding: 4,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   greeting: {
     fontSize: 18,
