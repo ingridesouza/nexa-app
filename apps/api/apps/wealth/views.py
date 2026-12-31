@@ -11,7 +11,7 @@ from apps.finance.views import parse_month_param
 from . import services
 from .banks import bank_detail
 from .models import Investment, InvestmentMove
-from .overview import get_overview
+from .overview import get_overview, investment_detail
 from .serializers import (
     InvestmentSerializer,
     LineSerializer,
@@ -25,9 +25,9 @@ def _month(request):
     return parse_month_param(month) if month else None
 
 
-def _overview(request, code=status.HTTP_200_OK):
+def _overview(request, code=status.HTTP_200_OK, **extra):
     """Every change answers with the new totals, so the screen never guesses."""
-    return Response(get_overview(request.user), status=code)
+    return Response({**get_overview(request.user), **extra}, status=code)
 
 
 class OverviewView(APIView):
@@ -49,7 +49,9 @@ class InvestmentListView(APIView):
     def post(self, request):
         serializer = InvestmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        services.create_investment(request.user, serializer.validated_data)
+        data = dict(serializer.validated_data)
+        data.pop("correction", None)
+        services.create_investment(request.user, data)
         return _overview(request, status.HTTP_201_CREATED)
 
 
@@ -57,11 +59,16 @@ class InvestmentDetailView(APIView):
     def _get(self, request, pk):
         return get_object_or_404(Investment, pk=pk, user=request.user)
 
+    def get(self, request, pk):
+        return Response(investment_detail(self._get(request, pk)))
+
     def patch(self, request, pk):
         investment = self._get(request, pk)
-        serializer = InvestmentSerializer(data=request.data, partial=True)
+        serializer = InvestmentSerializer(investment, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        services.update_investment(investment, serializer.validated_data)
+        data = dict(serializer.validated_data)
+        correction = data.pop("correction", False)
+        services.update_investment(investment, data, correction)
         return _overview(request)
 
     def delete(self, request, pk):
@@ -76,7 +83,7 @@ class MoveListView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         try:
-            services.register_move(
+            move = services.register_move(
                 request.user,
                 investment,
                 data["kind"],
@@ -90,7 +97,8 @@ class MoveListView(APIView):
             raise ValidationError(
                 {"amount": f"Você tem R$ {value} guardados aqui."}
             ) from exc
-        return _overview(request, status.HTTP_201_CREATED)
+        # False when the balance given already included this day.
+        return _overview(request, status.HTTP_201_CREATED, applied=bool(move.effect))
 
 
 class MoveDetailView(APIView):
@@ -108,7 +116,7 @@ class LineView(APIView):
         serializer = LineSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         try:
-            services.explain_line(
+            move = services.explain_line(
                 request.user,
                 line,
                 serializer.validated_data["investment"],
@@ -122,7 +130,7 @@ class LineView(APIView):
             raise ValidationError(
                 {"detail": "Essa movimentação já foi informada."}
             ) from exc
-        return _overview(request, status.HTTP_201_CREATED)
+        return _overview(request, status.HTTP_201_CREATED, applied=bool(move.effect))
 
 
 class ReserveGoalView(APIView):

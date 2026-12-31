@@ -1,4 +1,10 @@
-import type { BankDetail, InvestmentInput, MoveKind, Wealth } from '../types/wealth';
+import type {
+  BankDetail,
+  InvestmentDetail,
+  InvestmentInput,
+  MoveKind,
+  Wealth,
+} from '../types/wealth';
 import { api } from './api';
 
 const BASE = '/api/v1/wealth';
@@ -12,6 +18,11 @@ export async function fetchBank(name: string, month?: string): Promise<BankDetai
   const response = await api.get<BankDetail>(`${BASE}/bank`, {
     params: month ? { name, month } : { name },
   });
+  return response.data;
+}
+
+export async function fetchInvestment(id: string): Promise<InvestmentDetail> {
+  const response = await api.get<InvestmentDetail>(`${BASE}/investments/${id}`);
   return response.data;
 }
 

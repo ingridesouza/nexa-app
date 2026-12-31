@@ -4,6 +4,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Switch, View } from 'react-native';
+import { useToast } from '../contexts/ToastContext';
 import { Text, TextInput } from '../components/Text';
 
 import { GhostButton } from '../components/GhostButton';
@@ -98,6 +99,7 @@ export function MovementsScreen() {
     queryFn: () => fetchCategories(selected?.kind),
     enabled: !!selected,
   });
+  const toast = useToast();
   const changeCategory = useMutation({
     mutationFn: ({ id, categoryId }: { id: string; categoryId: string }) =>
       setTransactionCategory(id, categoryId, applyToSimilar),
@@ -106,6 +108,7 @@ export function MovementsScreen() {
         STALE_AFTER_IMPORT.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       );
       close();
+      toast('Categoria alterada.');
     },
   });
 
@@ -139,6 +142,7 @@ export function MovementsScreen() {
     try {
       await remove.mutateAsync(selected.id);
       close();
+      toast('Movimentação excluída.');
     } catch {
       setConfirmDelete(false);
     }

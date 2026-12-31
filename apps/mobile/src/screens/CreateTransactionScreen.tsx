@@ -12,6 +12,7 @@ import type { AppStackParamList } from '../navigation/AppStack';
 import { createTransaction, fetchCategories } from '../services/finance';
 import type { Category } from '../types/finance';
 import { contentFrame, radius, spacing } from '../theme/tokens';
+import { useToast } from '../contexts/ToastContext';
 
 
 type RouteParams = AppStackParamList['CreateTransaction'];
@@ -40,12 +41,14 @@ export function CreateTransactionScreen() {
 
   const selectedCategoryLabel = category?.name ?? 'Sem categoria';
 
+  const toast = useToast();
   const mutation = useMutation({
     mutationFn: createTransaction,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['transactions'] });
       await queryClient.invalidateQueries({ queryKey: ['summary'] });
       await queryClient.invalidateQueries({ queryKey: ['insights'] });
+      toast('Movimentação registrada.');
       navigation.goBack();
     },
     onError: () => {

@@ -25,6 +25,14 @@ class MoveKind(models.TextChoices):
     WITHDRAWAL = "WITHDRAWAL", "Resgate"
 
 
+class Access(models.TextChoices):
+    """How soon the money can be used, which matters for an emergency."""
+
+    NOW = "NOW", "Na hora"
+    DAYS = "DAYS", "Em alguns dias"
+    LOCKED = "LOCKED", "Só no vencimento"
+
+
 class TimestampedModel(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -47,6 +55,12 @@ class Investment(TimestampedModel):
     balance = models.DecimalField(max_digits=12, decimal_places=2)
     # Moves before this day are already inside the balance the person gave.
     balance_on = models.DateField(default=timezone.localdate)
+    # Blank means the person has not said.
+    access = models.CharField(max_length=6, choices=Access.choices, blank=True)
+    goal_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    goal_on = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ("institution", "name")
@@ -92,6 +106,30 @@ class InvestmentMove(TimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.kind} {self.amount}"
+
+
+class BalanceRecord(TimestampedModel):
+    """A balance the person gave on a day, and what it had gained since before."""
+
+    investment = models.ForeignKey(
+        Investment, on_delete=models.CASCADE, related_name="records"
+    )
+    day = models.DateField()
+    balance = models.DecimalField(max_digits=12, decimal_places=2)
+    earned = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Moves registered after this moment are not inside the balance.
+    informed_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ("day",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("investment", "day"), name="one_balance_per_day"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.day} {self.balance}"
 
 
 class ReserveGoal(TimestampedModel):

@@ -181,10 +181,7 @@ export function BankScreen() {
               action={{
                 label: data.investments.length > 0 ? 'Ver tudo' : 'Informar',
                 onPress: () =>
-                  navigation.navigate('Savings', {
-                    tab: 'investments',
-                    add: data.investments.length === 0,
-                  }),
+                  navigation.navigate('Savings', { add: data.investments.length === 0 }),
               }}
             >
               {data.investments.length > 0 ? (
@@ -196,7 +193,12 @@ export function BankScreen() {
                     parts={[...byType].map(([name, total]) => ({ name, total }))}
                   />
                   {data.investments.map((item) => (
-                    <View key={item.id} style={styles.row}>
+                    <Pressable
+                      key={item.id}
+                      onPress={() => navigation.navigate('Investment', { id: item.id })}
+                      accessibilityRole="button"
+                      style={styles.row}
+                    >
                       <View style={styles.grow}>
                         <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
                         <Text style={[styles.small, { color: colors.muted }]}>
@@ -207,7 +209,8 @@ export function BankScreen() {
                       <Text style={[styles.name, { color: colors.text }]}>
                         {formatCurrencyBRL(item.balance)}
                       </Text>
-                    </View>
+                      <Feather name="chevron-right" size={16} color={colors.placeholder} />
+                    </Pressable>
                   ))}
                 </>
               ) : (

@@ -20,7 +20,7 @@ from apps.finance.services import (
 )
 from apps.imports.models import Import, ImportStatus
 from apps.users.models import BRAZIL_STATES, FinancialGoal, ReminderFrequency
-from apps.wealth.models import InvestmentType, MoveKind
+from apps.wealth.models import Access, InvestmentType, MoveKind
 
 from . import proposals, savings, validation
 from .errors import ToolError
@@ -248,8 +248,9 @@ TOOLS = [
     _read_tool("list_imports", "Statements and invoices already brought in."),
     _read_tool(
         "get_savings",
-        "Money the user keeps invested, by bank, the emergency reserve (target, "
-        "how much is missing, withdrawals by category) and statement lines of "
+        "Money the user keeps invested, by bank, with gains and goals, the "
+        "emergency reserve (target, how much is missing, monthly plan, money not "
+        "available at once, withdrawals by category) and statement lines of "
         "money saved or taken back that are not tied to a place yet.",
     ),
     _write_tool(
@@ -340,6 +341,11 @@ TOOLS = [
             "type": {"type": "string", "enum": list(InvestmentType.values)},
             "balance": {"type": "string", "description": "What is there now."},
             "is_reserve": _nullable({"type": "boolean"}),
+            "access": {
+                "type": "string",
+                "enum": [*Access.values, "UNKNOWN"],
+                "description": "How soon it can be taken out. UNKNOWN if not said.",
+            },
         },
     ),
     _write_tool(
