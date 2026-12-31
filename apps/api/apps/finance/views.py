@@ -158,9 +158,13 @@ class TransactionListCreateView(APIView):
         start = parse_date_param(request.query_params.get("start"), "start")
         end = parse_date_param(request.query_params.get("end"), "end")
         month = request.query_params.get("month")
-        if month:
+        # "all" is for the list grouped by month.
+        everything = month == "all"
+        if month and not everything:
             start, end = month_bounds(parse_month_param(month))
-        transactions = list_transactions(request.user, start=start, end=end, kind=kind)
+        transactions = list_transactions(
+            request.user, start=start, end=end, kind=kind, everything=everything
+        )
         return Response(TransactionSerializer(transactions, many=True).data)
 
     def post(self, request):

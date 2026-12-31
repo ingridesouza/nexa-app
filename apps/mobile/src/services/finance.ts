@@ -82,6 +82,13 @@ export async function setTransactionCategory(
   return response.data;
 }
 
+export async function updateTransaction(
+  id: string,
+  payload: { note?: string; amount?: string; occurred_at?: string },
+): Promise<void> {
+  await api.patch(`/api/v1/transactions/${id}`, payload);
+}
+
 export async function deleteTransaction(transactionId: string): Promise<void> {
   await api.delete(`/api/v1/transactions/${transactionId}`);
 }

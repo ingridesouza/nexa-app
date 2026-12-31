@@ -44,7 +44,11 @@ export function ReserveScreen() {
 
   const reserve = data?.reserve;
   const kept = data?.investments.filter((item) => item.is_reserve) ?? [];
-  const goal = reserve?.target_source === 'chosen' ? OWN_VALUE : String(reserve?.months ?? '6');
+  // Once a goal is met, the next size is the one being worked on.
+  const goal =
+    reserve?.target_source === 'chosen' && !reserve.advanced
+      ? OWN_VALUE
+      : String(reserve?.active_months ?? reserve?.months ?? '6');
   const notAtOnce = Number(reserve?.not_at_once ?? 0);
   const open = (id: string) => navigation.navigate('Investment', { id });
 

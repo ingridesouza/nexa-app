@@ -10,6 +10,10 @@ export type InvestmentGoal = {
   missing: string;
   percent: number;
   reached: boolean;
+  /** The goal reached before this one. */
+  previous: string | null;
+  /** Sizes to offer once this one is reached. */
+  next: string[];
   overdue: boolean;
   monthly: string | null;
 };
@@ -80,6 +84,11 @@ export type Reserve = {
   missing: string | null;
   percent: number | null;
   reached: boolean;
+  /** Goals already met, smallest first; `months` is null for a value of one's own. */
+  achieved: { months: number | null; amount: string }[];
+  /** The chosen goal was met and `target` is already the next size. */
+  advanced: boolean;
+  active_months: number | null;
   covers_months: string | null;
   places: number;
   withdrawn_12m: string;

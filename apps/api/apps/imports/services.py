@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from apps.core import ai
 from apps.finance.categorize import Categorizer
-from apps.finance.duplicates import Incoming, Matcher, is_typed
+from apps.finance.duplicates import Incoming, Matcher, is_planned, is_typed
 from apps.finance.models import (
     Account,
     AccountType,
@@ -151,7 +151,10 @@ def preview_movements(user, info: StatementInfo, result) -> list[dict]:
                 "description": title,
                 "amount": raw_txn.amount,
                 "category": category.name if category else None,
-                "known": existing is not None,
+                # A plan is not there yet as far as the bank goes: saving
+                # confirms it, with the real date.
+                "known": existing is not None and not is_planned(existing),
+                "planned": existing is not None and is_planned(existing),
                 "typed": (
                     existing.note
                     if existing is not None and is_typed(existing)

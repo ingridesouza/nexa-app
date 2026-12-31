@@ -54,7 +54,12 @@ def draft_statement(
     lines.append(count)
     for m in movements:
         # Said one by one: the person can tell if it was a different purchase.
-        if m["typed"] is not None:
+        if m["planned"]:
+            lines.append(
+                f"Confirma o que você anotou: {m['typed'][:40]} · "
+                f"{brl(abs(m['amount']))}"
+            )
+        elif m["typed"] is not None:
             lines.append(
                 f"Você já tinha registrado: {br_date(m['date'])[:5]} · "
                 f"{m['typed'][:40] or m['description'][:40]} · {brl(abs(m['amount']))}"

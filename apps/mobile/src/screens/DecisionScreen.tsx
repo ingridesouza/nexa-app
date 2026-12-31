@@ -1,10 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../components/Text';
 
 import { Card } from '../components/Card';
+import { Verdict } from '../components/decision/Verdict';
 import { HeroBand, useOnBand } from '../components/insights/HeroBand';
 import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
@@ -29,6 +30,7 @@ export function DecisionScreen() {
   const [result, setResult] = useState<DecisionResponse | null>(null);
   const [error, setError] = useState('');
   const insights = useInsights().data;
+  const [checked, setChecked] = useState('0');
 
   const categoriesQuery = useQuery({
     queryKey: ['categories', 'EXPENSE'],
@@ -39,13 +41,16 @@ export function DecisionScreen() {
 
   const mutation = useMutation({
     mutationFn: checkDecision,
-    onSuccess: (data) => {
+    onSuccess: (data, sent) => {
+      setChecked(sent.amount);
       setResult(data);
     },
     onError: () => {
       setError('Não foi possível verificar agora.');
     },
   });
+
+  useEffect(() => setResult(null), [amount, category]);
 
   const handleCheck = () => {
     setError('');
@@ -62,10 +67,16 @@ export function DecisionScreen() {
 
   const modalContent = useMemo(() => {
     if (categoriesQuery.isLoading) {
-      return <Text style={[styles.modalText, { color: colors.text }]}>Carregando categorias...</Text>;
+      return (
+        <Text style={[styles.modalText, { color: colors.text }]}>Carregando categorias...</Text>
+      );
     }
     if (categories.length === 0) {
-      return <Text style={[styles.modalText, { color: colors.text }]}>Nenhuma categoria encontrada.</Text>;
+      return (
+        <Text style={[styles.modalText, { color: colors.text }]}>
+          Nenhuma categoria encontrada.
+        </Text>
+      );
     }
     return categories.map((item) => (
       <Pressable
@@ -85,16 +96,16 @@ export function DecisionScreen() {
     <Screen scroll contentStyle={styles.container}>
       <PageHeader title="Cabe no mês?" onBack={() => navigation.goBack()} />
 
-      {insights && insights.months.length > 0 ? (
+      {insights?.pace ? (
         <HeroBand>
           <Text style={[styles.bandLabel, { color: onBand.muted }]}>
-            {Number(insights.net_total) < 0 ? 'Faltou' : 'Sobrou'} em {monthName(insights.month)}
+            Livre até o fim de {monthName(insights.month)}
           </Text>
           <Text style={[styles.bandValue, { color: onBand.text }]}>
-            {formatCurrencyBRL(Math.abs(Number(insights.net_total)))}
+            {formatCurrencyBRL(insights.pace.left)}
           </Text>
           <Text style={[styles.bandLabel, { color: onBand.muted }]}>
-            Saíram {formatCurrencyBRL(insights.expense_total)} no mês.
+            {formatCurrencyBRL(insights.pace.per_day)} por dia.
           </Text>
         </HeroBand>
       ) : null}
@@ -125,11 +136,16 @@ export function DecisionScreen() {
 
       <Card style={styles.selectCard}>
         <Pressable
-          style={[styles.select, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
+          style={[
+            styles.select,
+            { borderColor: colors.border, backgroundColor: colors.inputBackground },
+          ]}
           onPress={() => setShowModal(true)}
         >
           <Text style={[styles.selectLabel, { color: colors.muted }]}>Categoria (opcional)</Text>
-          <Text style={[styles.selectValue, { color: colors.text }]}>{category?.name ?? 'Sem categoria'}</Text>
+          <Text style={[styles.selectValue, { color: colors.text }]}>
+            {category?.name ?? 'Sem categoria'}
+          </Text>
         </Pressable>
       </Card>
 
@@ -137,13 +153,7 @@ export function DecisionScreen() {
 
       <PrimaryButton label="Verificar" onPress={handleCheck} disabled={mutation.isPending} />
 
-      {result ? (
-        <Card style={styles.resultCard}>
-          <Text style={[styles.resultTitle, { color: colors.text }]}>{result.title}</Text>
-          <Text style={[styles.resultMessage, { color: colors.muted }]}>{result.message}</Text>
-          <Text style={[styles.resultContext, { color: colors.muted }]}>Valor analisado: R$ {amount || '0,00'}</Text>
-        </Card>
-      ) : null}
+      {result ? <Verdict result={result} amount={checked} /> : null}
 
       <Modal visible={showModal} transparent animationType="fade">
         <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
@@ -231,19 +241,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   error: {},
-  resultCard: {
-    gap: spacing.sm,
-  },
-  resultTitle: {
-    fontSize: 26,
-    fontWeight: '700',
-  },
-  resultMessage: {
-    fontSize: 16,
-  },
-  resultContext: {
-    fontSize: 13,
-  },
   modalOverlay: {
     flex: 1,
     justifyContent: 'center',

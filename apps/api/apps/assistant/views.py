@@ -62,6 +62,11 @@ class AssistantView(APIView):
         return Response(_state(request.user))
 
 
+class ProgressView(APIView):
+    def get(self, request):
+        return Response({"steps": services.current_step(request.user)})
+
+
 class ConsentView(APIView):
     def post(self, request):
         serializer = ConsentSerializer(data=request.data)

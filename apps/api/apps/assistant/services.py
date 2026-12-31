@@ -14,7 +14,7 @@ from apps.core.redact import redact
 from apps.imports.readers.base import ReaderError, ReceiptFound
 from apps.imports.services import DuplicateImport, read_new_statement
 
-from . import llm, proposals, tools
+from . import llm, progress, proposals, tools
 from .errors import ToolError
 from .models import (
     ActionKind,
@@ -105,6 +105,18 @@ def _acquire(conversation) -> None:
         busy_until=now + BUSY_FOR
     ):
         raise Busy
+
+
+def _tell(conversation, phrases: list[str]) -> None:
+    Conversation.objects.filter(id=conversation.id).update(progress=phrases)
+
+
+def current_step(user) -> list[str]:
+    conversation = current_conversation(user)
+    busy = conversation and conversation.busy_until
+    if not busy or busy < timezone.now():
+        return []
+    return conversation.progress
 
 
 def _handle_attachment(conversation, user, raw: bytes, name: str):
@@ -215,6 +227,7 @@ def send_message(user, text: str, uploads=()) -> list[ChatItem]:
         notes = []
         for number, upload in enumerate(uploads, start=1):
             # Read one at a time, so ten large files are never all in memory.
+            _tell(conversation, progress.reading_file(number, len(uploads)))
             _item, told = _handle_attachment(
                 conversation, user, upload.read(), upload.name
             )
@@ -232,7 +245,9 @@ def send_message(user, text: str, uploads=()) -> list[ChatItem]:
             )
         return list(conversation.items.filter(position__gte=first.position))
     finally:
-        Conversation.objects.filter(id=conversation.id).update(busy_until=None)
+        Conversation.objects.filter(id=conversation.id).update(
+            busy_until=None, progress=[]
+        )
 
 
 def _run_tool(user, block: dict, drafts: list) -> dict:
@@ -283,6 +298,7 @@ def _reply(conversation, user, provider, text: str, attachment_note) -> None:
     started = time.monotonic()
     drafts: list = []
     try:
+        _tell(conversation, progress.READING_MESSAGE)
         for _step in range(MAX_STEPS):
             reply = llm.complete(provider, messages, tools.TOOLS, SYSTEM_PROMPT)
             run.steps += 1
@@ -294,6 +310,7 @@ def _reply(conversation, user, provider, text: str, attachment_note) -> None:
                 break
             calls = [b for b in reply.content if b["type"] == "tool_use"]
             run.tools += [call["name"] for call in calls]
+            _tell(conversation, progress.after_tools(calls))
             messages.append(
                 {
                     "role": "user",

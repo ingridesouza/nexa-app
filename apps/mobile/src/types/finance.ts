@@ -28,6 +28,12 @@ export type Transaction = {
   channel?: string;
   occurred_at: string;
   note?: string;
+  /** Moves between the person's own money are not spending. */
+  nature?: string;
+  /** Said to be going to savings or to another account of theirs. */
+  set_aside?: boolean;
+  /** It is a statement line, not something written down by hand. */
+  from_bank?: boolean;
 };
 
 export type MonthSummary = {
@@ -74,6 +80,18 @@ export type BudgetProgressResponse = BudgetProgress;
 
 export type DecisionResponse = {
   can_spend: boolean;
+  verdict: 'fits' | 'tight' | 'no' | 'unknown';
+  /** What the answer is made of; missing when the income is not known. */
+  basis: {
+    income: string;
+    income_source: 'declared' | 'average';
+    spent: string;
+    to_come: string;
+    free: string;
+    after: string;
+    days_left: number;
+    per_day_after: string;
+  } | null;
   title: string;
   message: string;
   details?: {

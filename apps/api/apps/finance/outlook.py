@@ -107,7 +107,9 @@ def by_account(rows) -> list[dict]:
 MIN_DAYS_FOR_PACE = 7
 
 
-def pace(today: date, expenses, income, recurring, installments) -> dict | None:
+def pace(
+    today: date, expenses, income, recurring, installments, planned=()
+) -> dict | None:
     """How much can still be spent per day in the month that is running.
 
     Bills that usually arrive and have not yet are set aside first. The result
@@ -121,7 +123,11 @@ def pace(today: date, expenses, income, recurring, installments) -> dict | None:
     for item in [*recurring, *installments]:
         expected[place_key(item["name"])] = Decimal(item["amount"])
     arrived = {place_key(row.note or row.original_description) for row in spent}
+    # What was written down for later, or to be set aside, is spoken for.
+    for name, _amount in planned:
+        expected.pop(place_key(name), None)
     to_come = sum((v for key, v in expected.items() if key not in arrived), ZERO)
+    to_come += sum((amount for _name, amount in planned), ZERO)
 
     total = sum((row.amount for row in spent), ZERO)
     left = income - total - to_come

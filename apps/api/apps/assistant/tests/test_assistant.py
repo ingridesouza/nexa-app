@@ -1,7 +1,7 @@
 """The model is always faked here. All names and numbers are invented."""
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -510,3 +510,110 @@ def test_no_more_than_ten_files_at_once(model):
     assert response.status_code == 400
     assert "no máximo 10" in str(response.data)
     assert not model.requests
+
+
+def _next_month_day(day: int) -> str:
+    today = timezone.localdate()
+    first = date(today.year + today.month // 12, today.month % 12 + 1, 1)
+    return first.replace(day=day).isoformat()
+
+
+def _plan(model, client, items):
+    model.replies = [
+        _call("propose_transactions", {"items": items}),
+        _say("Posso anotar?"),
+    ]
+    _decide(client, _send(client, "anota para o mês que vem").data["items"][-1])
+
+
+@pytest.mark.django_db
+def test_planned_spending_and_saving_show_in_the_next_month(model):
+    user = _user()
+    client = _client(user)
+    day = _next_month_day(5)
+
+    _plan(
+        model,
+        client,
+        [
+            _expense(date=day, amount="87.00", description="MEI"),
+            _expense(
+                date=day,
+                amount="960.00",
+                description="Reserva",
+                kind="SET_ASIDE",
+                category=None,
+            ),
+        ],
+    )
+
+    upcoming = client.get("/api/v1/summary/insights").data["upcoming"]
+    assert [(p["name"], p["set_aside"]) for p in upcoming["planned"]] == [
+        ("MEI", False),
+        ("Reserva", True),
+    ]
+    assert Decimal(upcoming["committed"]) == Decimal("1047.00")
+    saved = Transaction.objects.get(user=user, set_aside=True)
+    assert saved.nature == "TRANSFER" and saved.category is None
+
+
+@pytest.mark.django_db
+def test_the_bank_line_replaces_a_plan_paid_on_another_day(model):
+    user = _user()
+    client = _client(user)
+    _plan(
+        model,
+        client,
+        [_expense(date=_next_month_day(1), amount="87.00", description="MEI")],
+    )
+    paid = _next_month_day(20)
+    csv = f"date,description,amount\n{paid},PAGAMENTO DAS,-87.00\n".encode()
+    model.replies = [_say("Posso gravar?")]
+
+    items = _send(client, file=SimpleUploadedFile("extrato.csv", csv)).data["items"]
+    for item in items:
+        if item["actions"]:
+            _decide(client, item)
+
+    movement = Transaction.objects.get(user=user)
+    assert movement.note == "MEI"
+    assert timezone.localtime(movement.occurred_at).date().isoformat() == paid
+
+
+@pytest.mark.django_db
+def test_the_wait_is_told_from_the_real_steps(model, monkeypatch):
+    user = _user()
+    client = _client(user)
+    seen = []
+
+    def complete(provider, messages, tools, system):
+        seen.append(client.get("/api/v1/assistant/progress").data["steps"])
+        return model.replies.pop(0)
+
+    monkeypatch.setattr(llm, "complete", complete)
+    model.replies = [
+        _call("get_month_summary", {"month": "2026-03"}),
+        _say("Pronto."),
+    ]
+
+    _send(client, "como foi março?")
+
+    assert seen[0][0] == "Lendo o que você escreveu"
+    assert seen[1][0] == "Olhando os números de março"
+    assert client.get("/api/v1/assistant/progress").data["steps"] == []
+
+
+@pytest.mark.django_db
+def test_the_grouped_list_brings_every_month(model):
+    user = _user()
+    client = _client(user)
+    for day in (date(2025, 1, 10), timezone.localdate()):
+        Transaction.objects.create(
+            user=user,
+            kind=CategoryKind.EXPENSE,
+            amount=Decimal("10.00"),
+            occurred_at=timezone.make_aware(datetime(day.year, day.month, day.day, 12)),
+        )
+
+    assert len(client.get("/api/v1/transactions").data) == 1
+    assert len(client.get("/api/v1/transactions?month=all").data) == 2

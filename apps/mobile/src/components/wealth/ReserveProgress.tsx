@@ -1,3 +1,4 @@
+import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,9 +14,27 @@ export function ReserveProgress({ reserve, hidden }: { reserve: Reserve; hidden?
   const money = (value: string) => (hidden ? 'R$ ••••' : formatCurrencyBRL(value));
   const tone = reserve.reached ? colors.success : colors.accent;
   const status = reserve.reached ? 'Meta alcançada' : `${reserve.percent ?? 0}% da meta`;
+  const achieved = reserve.achieved;
+  const goalName = (item: Reserve['achieved'][number]) =>
+    item.months ? `${item.months} meses` : money(item.amount);
 
   return (
     <View style={styles.wrap}>
+      {achieved.length > 0 ? (
+        <View style={styles.done}>
+          {achieved.map((item) => (
+            <View
+              key={`${item.months}-${item.amount}`}
+              style={[styles.badge, { backgroundColor: withAlpha(colors.success, 0.14) }]}
+            >
+              <Feather name="check" size={14} color={colors.success} />
+              <Text style={[styles.tagText, { color: colors.success }]}>
+                Meta de {goalName(item)} batida
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.top}>
         <Text style={[styles.saved, { color: colors.text }]}>{money(reserve.saved)}</Text>
         {reserve.target ? (
@@ -33,7 +52,10 @@ export function ReserveProgress({ reserve, hidden }: { reserve: Reserve; hidden?
           </View>
           <View style={styles.top}>
             <Text style={[styles.detail, { color: colors.textSecondary }]}>
-              Meta {money(reserve.target)}
+              {achieved.length > 0 && !reserve.reached
+                ? `Próxima meta${reserve.active_months ? `, ${reserve.active_months} meses:` : ':'} `
+                : 'Meta '}
+              {money(reserve.target)}
             </Text>
             {reserve.reached ? null : (
               <Text style={[styles.missing, { color: colors.text }]}>
@@ -59,6 +81,19 @@ export function ReserveProgress({ reserve, hidden }: { reserve: Reserve; hidden?
 const styles = StyleSheet.create({
   wrap: {
     gap: spacing.sm,
+  },
+  done: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs,
   },
   top: {
     flexDirection: 'row',

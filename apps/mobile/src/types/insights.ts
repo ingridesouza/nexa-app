@@ -42,6 +42,14 @@ export type Insights = {
     income: string | null;
     income_source: 'declared' | 'average' | null;
     free: string | null;
+    /** Already written down for that month; counted in `committed`. */
+    planned: {
+      id: string;
+      name: string;
+      amount: string;
+      date: string;
+      set_aside: boolean;
+    }[];
   };
   /** Only for the month that is running. */
   pace: {

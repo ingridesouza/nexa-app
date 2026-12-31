@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal
 
 from django.db import transaction as db_transaction
 from django.db.models import Sum
@@ -63,6 +63,10 @@ def update_investment(
 ) -> Investment:
     """A new balance counts as gain or loss unless it corrects a typing mistake."""
     before = investment.balance
+    old_goal = investment.goal_amount
+    replaced = "goal_amount" in data and data["goal_amount"] != old_goal
+    if replaced and old_goal and max(before, data.get("balance", before)) >= old_goal:
+        investment.goal_reached_amount = old_goal
     for field, value in data.items():
         setattr(investment, field, value)
     if "balance" in data:
@@ -208,6 +212,18 @@ def set_reserve_goal(user, months: int | None, amount: Decimal | None) -> Reserv
     return goal
 
 
+GOAL_STEPS = (3, 6, 12)
+
+
+def _next_goals(target: Decimal) -> list[str]:
+    """Round amounts to offer once a goal is reached."""
+    hundred = Decimal("100")
+    return [
+        money((target * factor / hundred).to_integral_value(ROUND_UP) * hundred)
+        for factor in (Decimal("1.5"), Decimal("2"))
+    ]
+
+
 def reserve_status(user, investments: list[Investment]) -> dict:
     goal = ReserveGoal.objects.filter(user=user).first()
     months = goal.months if goal else DEFAULT_MONTHS
@@ -236,6 +252,20 @@ def reserve_status(user, investments: list[Investment]) -> dict:
         entry[0] += move.amount
         entry[1] += 1
 
+    # A reached goal gives way to the next size, and stays listed as done.
+    sizes = set(GOAL_STEPS) | ({months} if source == "months" else set())
+    steps = [(size, expense * size) for size in sorted(sizes)] if expense else []
+    achieved = [(size, value) for size, value in steps if saved >= value]
+    active_months = months if source == "months" else None
+    advanced = False
+    if target and saved >= target:
+        if source == "chosen":
+            achieved = sorted([*achieved, (None, target)], key=lambda item: item[1])
+        above = [step for step in steps if step[1] > saved]
+        if above:
+            active_months, target = above[0]
+            advanced = True
+
     missing = max(ZERO, target - saved) if target else None
     not_at_once = sum(
         (i.balance for i in kept if i.access in (Access.DAYS, Access.LOCKED)), ZERO
@@ -246,6 +276,11 @@ def reserve_status(user, investments: list[Investment]) -> dict:
         "not_at_once": money(not_at_once),
         "unknown_access": sum(1 for i in kept if not i.access),
         "months": months,
+        "active_months": active_months,
+        "advanced": advanced,
+        "achieved": [
+            {"months": size, "amount": money(value)} for size, value in achieved
+        ],
         "target": money(target) if target else None,
         "target_source": source,
         "monthly_expense": money(expense) if expense else None,
@@ -282,6 +317,12 @@ def _goal_data(investment: Investment) -> dict | None:
         "missing": money(missing),
         "percent": min(100, int(investment.balance * 100 / target)),
         "reached": missing == 0,
+        "previous": (
+            money(investment.goal_reached_amount)
+            if investment.goal_reached_amount
+            else None
+        ),
+        "next": _next_goals(target) if missing == 0 else [],
         "overdue": bool(day) and not ahead and missing > 0,
         "monthly": (
             money(monthly_to_reach(missing, months_until(day)))

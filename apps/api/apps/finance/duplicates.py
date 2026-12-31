@@ -5,6 +5,7 @@ received. One existing movement can stand for only one incoming line, so two
 real coffees on the same day stay two.
 """
 
+from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -42,8 +43,13 @@ class Matcher:
         self.used: set = set()
         if incoming:
             days = [item.day for item in incoming]
-            start = datetime.combine(min(days) - TYPED_DAY_SLACK, time.min)
-            end = datetime.combine(max(days) + TYPED_DAY_SLACK, time.max)
+            # Whole months, where something planned ahead may be waiting.
+            first, last = min(days), max(days)
+            month_end = last.replace(day=monthrange(last.year, last.month)[1])
+            start = datetime.combine(
+                min(first - TYPED_DAY_SLACK, first.replace(day=1)), time.min
+            )
+            end = datetime.combine(max(last + TYPED_DAY_SLACK, month_end), time.max)
             self.rows = list(
                 Transaction.objects.filter(
                     user=user,
@@ -84,6 +90,14 @@ def is_typed(row) -> bool:
     return not row.original_description
 
 
+def is_planned(row) -> bool:
+    """Written down before it happened, such as next month's rent."""
+    if not is_typed(row) or row.created_at is None:
+        return False
+    written = timezone.localtime(row.created_at).date()
+    return timezone.localtime(row.occurred_at).date() > written
+
+
 def _rank(row: Transaction, item: Incoming) -> tuple | None:
     """None when they are different movements; lower ranks are closer."""
     if row.kind != item.kind or row.amount != item.amount:
@@ -91,6 +105,10 @@ def _rank(row: Transaction, item: Incoming) -> tuple | None:
     local = timezone.localtime(row.occurred_at)
     apart = abs((local.date() - item.day).days)
     typed = is_typed(row) or not item.from_bank
+    # A plan is for the month: the real line may come on any day of it.
+    day = local.date()
+    if is_planned(row) and (day.year, day.month) == (item.day.year, item.day.month):
+        return (apart, True) if _same_place_kept(row, item) else None
     if apart > (TYPED_DAY_SLACK.days if typed else 0):
         return None
     if not typed and not _times_agree(local.time(), item.at):

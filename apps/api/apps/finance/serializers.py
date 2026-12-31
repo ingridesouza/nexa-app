@@ -91,6 +91,7 @@ class CategoryUpdateSerializer(serializers.ModelSerializer):
 class TransactionSerializer(serializers.ModelSerializer):
     category_name = serializers.SerializerMethodField()
     channel = serializers.SerializerMethodField()
+    from_bank = serializers.SerializerMethodField()
 
     class Meta:
         model = Transaction
@@ -103,9 +104,15 @@ class TransactionSerializer(serializers.ModelSerializer):
             "channel",
             "occurred_at",
             "note",
+            "nature",
+            "set_aside",
+            "from_bank",
             "created_at",
             "updated_at",
         )
+
+    def get_from_bank(self, obj) -> bool:
+        return bool(obj.original_description)
 
     def get_channel(self, obj):
         return describe(obj.original_description)[1]

@@ -26,6 +26,8 @@ class Conversation(TimestampedModel):
     provider = models.CharField(max_length=20, blank=True)
     # Set while a reply is being written, so two messages never interleave.
     busy_until = models.DateTimeField(null=True, blank=True)
+    # Short phrases about the step being done, shown while the person waits.
+    progress = models.JSONField(default=list, blank=True)
 
 
 class ItemRole(models.TextChoices):

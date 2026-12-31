@@ -3,20 +3,26 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Switch, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  SectionList,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 import { useToast } from '../contexts/ToastContext';
 import { Text, TextInput } from '../components/Text';
 
-import { GhostButton } from '../components/GhostButton';
+import { EditMovementSheet } from '../components/EditMovementSheet';
 import { CategorizeCard } from '../components/insights/CategorizeCard';
 import { ListRow } from '../components/insights/ListRow';
-import { MonthSwitcher } from '../components/insights/MonthSwitcher';
 import { PageHeader } from '../components/PageHeader';
 import { Pills } from '../components/Pills';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { useColors } from '../contexts/ThemeContext';
-import { useDeleteTransactionMutation } from '../hooks/useDeleteTransactionMutation';
 import { useInsights } from '../hooks/useInsights';
 import { useTransactionsQuery, type TransactionsFilter } from '../hooks/useTransactionsQuery';
 import type { AppTabsParamList } from '../navigation/AppTabs';
@@ -26,6 +32,7 @@ import type { Transaction } from '../types/finance';
 import { categoryColor } from '../utils/categoryColor';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
 import { formatIsoDate } from '../utils/formatDate';
+import { monthTitle } from '../utils/month';
 import { STALE_AFTER_IMPORT } from '../utils/staleAfterImport';
 
 const NO_CATEGORY = 'Sem categoria';
@@ -54,7 +61,26 @@ const dayLabel = (day: string) => {
   return `${formatIsoDate(day).slice(0, 5)}, ${WEEKDAYS[new Date(year, month - 1, date).getDay()]}`;
 };
 
-function groupByDay(items: Transaction[]) {
+type Row =
+  | { type: 'day'; key: string; day: string; spent: number }
+  | { type: 'movement'; key: string; item: Transaction };
+
+/** Today as written in the data, in the person's own time zone. */
+const today = () => {
+  const now = new Date();
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+};
+
+/** Money moved between one's own accounts is neither income nor spending. */
+const sumOf = (items: Transaction[], kind: Transaction['kind']) =>
+  items.reduce(
+    (sum, t) => sum + (t.kind === kind && t.nature !== 'TRANSFER' ? Number(t.amount) : 0),
+    0,
+  );
+
+/** A list of one month: a line for each day, then what happened on it. */
+function rowsOf(items: Transaction[]): Row[] {
   const days = new Map<string, Transaction[]>();
   items.forEach((item) => {
     const day = item.occurred_at.slice(0, 10);
@@ -62,36 +88,45 @@ function groupByDay(items: Transaction[]) {
   });
   return Array.from(days.entries())
     .sort(([a], [b]) => b.localeCompare(a))
-    .map(([day, data]) => ({
-      day,
-      data,
-      spent: data.reduce((sum, t) => sum + (t.kind === 'EXPENSE' ? Number(t.amount) : 0), 0),
-    }));
+    .flatMap(([day, ofDay]): Row[] => [
+      { type: 'day', key: day, day, spent: sumOf(ofDay, 'EXPENSE') },
+      ...ofDay.map((item): Row => ({ type: 'movement', key: item.id, item })),
+    ]);
+}
+
+function groupByMonth(items: Transaction[]) {
+  const months = new Map<string, Transaction[]>();
+  items.forEach((item) => {
+    const month = item.occurred_at.slice(0, 7);
+    months.set(month, [...(months.get(month) ?? []), item]);
+  });
+  return Array.from(months.entries()).sort(([a], [b]) => b.localeCompare(a));
 }
 
 export function MovementsScreen() {
   const { params } = useRoute<RouteProp<AppTabsParamList, 'Movements'>>();
   const colors = useColors();
   const navigation = useNavigation<BottomTabNavigationProp<AppTabsParamList>>();
-  const [chosenMonth, setChosenMonth] = useState(params?.month);
+  // Months the person opened or closed; the others follow the default.
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const [asked, setAsked] = useState(params?.month);
   const [category, setCategory] = useState(params?.category);
   const [filter, setFilter] = useState<TransactionsFilter>('ALL');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Transaction | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // The tab stays open, so a new request from another screen arrives here.
   useEffect(() => {
     if (params) {
-      setChosenMonth(params.month);
+      setAsked(params.month);
+      setOpened({});
       setCategory(params.category);
     }
   }, [params]);
 
-  const insights = useInsights(chosenMonth);
-  const month = chosenMonth ?? insights.data?.month;
-  const query = useTransactionsQuery(month ?? '', filter);
-  const remove = useDeleteTransactionMutation();
+  const insights = useInsights();
+  // Every month at once: the list is grouped here.
+  const query = useTransactionsQuery('all', filter);
   const [applyToSimilar, setApplyToSimilar] = useState(true);
   const queryClient = useQueryClient();
   const categories = useQuery({
@@ -119,47 +154,31 @@ export function MovementsScreen() {
       (!wanted ||
         normalize(`${titleOf(item)} ${item.category_name ?? ''} ${item.amount}`).includes(wanted)),
   );
-  const total = filtered.reduce(
-    (sum, item) => sum + (item.kind === 'INCOME' ? 1 : -1) * Number(item.amount),
-    0,
-  );
+  const months = groupByMonth(filtered);
+  const current = today().slice(0, 7);
+  const latestPast = months.find(([month]) => month <= current)?.[0];
+  const searching = !!wanted || !!category;
+  // Open: what is being looked for, the month asked for, or this month and ahead.
+  const isOpen = (month: string) =>
+    opened[month] ??
+    (searching || (asked ? month === asked : month >= current || month === latestPast));
+  const sections = months.map(([month, items]) => ({
+    month,
+    income: sumOf(items, 'INCOME'),
+    expense: sumOf(items, 'EXPENSE'),
+    count: items.length,
+    open: isOpen(month),
+    data: isOpen(month) ? rowsOf(items) : [],
+  }));
 
   const close = () => {
     setSelected(null);
-    setConfirmDelete(false);
-    remove.reset();
     changeCategory.reset();
-  };
-
-  const deleteSelected = async () => {
-    if (!selected) {
-      return;
-    }
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-    try {
-      await remove.mutateAsync(selected.id);
-      close();
-      toast('Movimentação excluída.');
-    } catch {
-      setConfirmDelete(false);
-    }
   };
 
   const header = (
     <View style={styles.header}>
       <PageHeader title="Movimentações" />
-
-      {month ? (
-        <MonthSwitcher
-          month={month}
-          months={insights.data?.months ?? []}
-          onChange={setChosenMonth}
-          color={colors.text}
-        />
-      ) : null}
 
       <View
         style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.surface }]}
@@ -197,34 +216,26 @@ export function MovementsScreen() {
           onAskNilo={(prompt) => navigation.navigate('Assistant', { prompt })}
         />
       ) : null}
-
-      {filtered.length > 0 ? (
-        <Text style={[styles.count, { color: colors.muted }]}>
-          {filtered.length} {filtered.length > 1 ? 'movimentações' : 'movimentação'} · saldo{' '}
-          {total < 0 ? '−' : '+'} {formatCurrencyBRL(Math.abs(total))}
-        </Text>
-      ) : null}
     </View>
   );
 
-  const empty =
-    query.isLoading || insights.isLoading ? (
-      <ActivityIndicator color={colors.primary} />
-    ) : query.isError ? (
-      <PrimaryButton label="Tentar carregar de novo" onPress={query.refetch} />
-    ) : (
-      <Text style={[styles.empty, { color: colors.muted }]}>
-        {wanted || category || filter !== 'ALL'
-          ? 'Nada encontrado com esses filtros.'
-          : 'Nenhuma movimentação neste mês.'}
-      </Text>
-    );
+  const empty = query.isLoading ? (
+    <ActivityIndicator color={colors.primary} />
+  ) : query.isError ? (
+    <PrimaryButton label="Tentar carregar de novo" onPress={query.refetch} />
+  ) : (
+    <Text style={[styles.empty, { color: colors.muted }]}>
+      {wanted || category || filter !== 'ALL'
+        ? 'Nada encontrado com esses filtros.'
+        : 'Nenhuma movimentação ainda.'}
+    </Text>
+  );
 
   return (
     <Screen contentStyle={styles.screen}>
       <SectionList
-        sections={groupByDay(filtered)}
-        keyExtractor={(item) => item.id}
+        sections={sections}
+        keyExtractor={(row) => row.key}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         stickySectionHeadersEnabled={false}
@@ -238,108 +249,129 @@ export function MovementsScreen() {
           />
         }
         renderSectionHeader={({ section }) => (
-          <View style={styles.dayRow}>
-            <Text style={[styles.day, { color: colors.muted }]}>{dayLabel(section.day)}</Text>
-            {section.spent > 0 ? (
-              <Text style={[styles.day, { color: colors.muted }]}>
-                saiu {formatCurrencyBRL(section.spent)}
-              </Text>
-            ) : null}
-          </View>
-        )}
-        renderItem={({ item }) => (
           <Pressable
-            onPress={() => setSelected(item)}
+            onPress={() => setOpened((all) => ({ ...all, [section.month]: !section.open }))}
             accessibilityRole="button"
-            style={styles.item}
+            accessibilityState={{ expanded: section.open }}
+            accessibilityLabel={monthTitle(section.month)}
+            style={[styles.month, { backgroundColor: colors.surface }]}
           >
-            <ListRow
-              boxed
-              title={titleOf(item)}
-              detail={[item.channel, item.category_name || NO_CATEGORY]
-                .filter(Boolean)
-                .join(' · ')}
-              value={amountOf(item)}
-              valueColor={item.kind === 'INCOME' ? colors.income : colors.text}
-              category={item.category_name}
+            <View style={styles.monthText}>
+              <Text style={[styles.monthName, { color: colors.text }]}>
+                {monthTitle(section.month)}
+                {section.month > current ? ' · previsto' : ''}
+              </Text>
+              <Text style={[styles.monthTotals, { color: colors.muted }]}>
+                {section.count} {section.count > 1 ? 'movimentações' : 'movimentação'}
+              </Text>
+              <Text style={[styles.monthTotals, { color: colors.textSecondary }]}>
+                {section.income > 0 ? `Entrou ${formatCurrencyBRL(section.income)} · ` : ''}
+                Saiu {formatCurrencyBRL(section.expense)}
+              </Text>
+            </View>
+            <MaterialIcons
+              name={section.open ? 'expand-less' : 'expand-more'}
+              size={24}
+              color={colors.muted}
             />
           </Pressable>
         )}
+        renderItem={({ item: row }) =>
+          row.type === 'day' ? (
+            <View style={styles.dayRow}>
+              <Text style={[styles.day, { color: colors.muted }]}>{dayLabel(row.day)}</Text>
+              {row.spent > 0 ? (
+                <Text style={[styles.day, { color: colors.muted }]}>
+                  saiu {formatCurrencyBRL(row.spent)}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => setSelected(row.item)}
+              accessibilityRole="button"
+              style={styles.item}
+            >
+              <ListRow
+                boxed
+                title={titleOf(row.item)}
+                detail={[
+                  row.item.occurred_at.slice(0, 10) > today() ? 'Previsto' : '',
+                  row.item.set_aside ? 'Para guardar' : '',
+                  row.item.channel,
+                  row.item.set_aside ? '' : row.item.category_name || NO_CATEGORY,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                value={amountOf(row.item)}
+                valueColor={row.item.kind === 'INCOME' ? colors.income : colors.text}
+                category={row.item.category_name}
+              />
+            </Pressable>
+          )
+        }
       />
 
-      <Modal visible={!!selected} transparent animationType="slide" onRequestClose={close}>
-        <Pressable style={[styles.overlay, { backgroundColor: colors.overlay }]} onPress={close}>
-          <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]}>
-            {selected ? (
-              <>
-                <Text style={[styles.sheetTitle, { color: colors.text }]}>{titleOf(selected)}</Text>
-                <Text
-                  style={[
-                    styles.sheetAmount,
-                    { color: selected.kind === 'INCOME' ? colors.income : colors.text },
-                  ]}
-                >
-                  {amountOf(selected)}
+      {selected ? (
+        <EditMovementSheet
+          key={selected.id}
+          movement={{
+            id: selected.id,
+            name: titleOf(selected),
+            amount: selected.amount,
+            day: selected.occurred_at.slice(0, 10),
+            fromBank: selected.from_bank,
+          }}
+          onClose={close}
+        >
+          {selected.set_aside ? null : (
+            <>
+              <Text style={[styles.pickTitle, { color: colors.text }]}>Categoria</Text>
+              <View style={styles.pick}>
+                {(categories.data ?? []).map((item) => {
+                  const active = item.id === selected.category;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() =>
+                        changeCategory.mutate({ id: selected.id, categoryId: item.id })
+                      }
+                      disabled={changeCategory.isPending}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      style={[
+                        styles.option,
+                        {
+                          backgroundColor: withAlpha(categoryColor(item.name), 0.22),
+                          borderColor: active ? colors.primary : 'transparent',
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.filterText, { color: colors.text }]}>{item.name}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={styles.similar}>
+                <Text style={[styles.similarText, { color: colors.textSecondary }]}>
+                  Usar também nas outras deste lugar
                 </Text>
-                <Text style={{ color: colors.muted }}>{formatIsoDate(selected.occurred_at)}</Text>
-                <Text style={[styles.pickTitle, { color: colors.text }]}>Categoria</Text>
-                <ScrollView style={styles.pickList} contentContainerStyle={styles.pick}>
-                  {(categories.data ?? []).map((item) => {
-                    const active = item.id === selected.category;
-                    return (
-                      <Pressable
-                        key={item.id}
-                        onPress={() =>
-                          changeCategory.mutate({ id: selected.id, categoryId: item.id })
-                        }
-                        disabled={changeCategory.isPending}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        style={[
-                          styles.option,
-                          {
-                            backgroundColor: withAlpha(categoryColor(item.name), 0.22),
-                            borderColor: active ? colors.primary : 'transparent',
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.filterText, { color: colors.text }]}>{item.name}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-                <View style={styles.similar}>
-                  <Text style={[styles.similarText, { color: colors.textSecondary }]}>
-                    Usar também nas outras deste lugar
-                  </Text>
-                  <Switch
-                    value={applyToSimilar}
-                    onValueChange={setApplyToSimilar}
-                    accessibilityLabel="Usar também nas outras deste lugar"
-                    trackColor={{ false: colors.border, true: colors.primary }}
-                  />
-                </View>
-                {changeCategory.isError ? (
-                  <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-                    Não foi possível mudar a categoria. Tente de novo.
-                  </Text>
-                ) : null}
-                {remove.isError ? (
-                  <Text accessibilityRole="alert" style={{ color: colors.danger }}>
-                    Não foi possível excluir. Tente de novo.
-                  </Text>
-                ) : null}
-                <GhostButton
-                  label={confirmDelete ? 'Toque de novo para excluir' : 'Excluir'}
-                  onPress={deleteSelected}
-                  disabled={remove.isPending}
+                <Switch
+                  value={applyToSimilar}
+                  onValueChange={setApplyToSimilar}
+                  accessibilityLabel="Usar também nas outras deste lugar"
+                  trackColor={{ false: colors.border, true: colors.primary }}
                 />
-                <GhostButton label="Fechar" tone="muted" onPress={close} />
-              </>
-            ) : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
+              </View>
+              {changeCategory.isError ? (
+                <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+                  Não foi possível mudar a categoria. Tente de novo.
+                </Text>
+              ) : null}
+            </>
+          )}
+        </EditMovementSheet>
+      ) : null}
     </Screen>
   );
 }
@@ -382,7 +414,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     minHeight: 36,
   },
-  count: {
+  month: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginTop: spacing.sm,
+  },
+  monthText: {
+    flex: 1,
+    gap: 2,
+  },
+  monthName: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  monthTotals: {
     fontSize: 13,
   },
   empty: {
@@ -402,28 +450,10 @@ const styles = StyleSheet.create({
   item: {
     marginBottom: spacing.sm - 2,
   },
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    padding: spacing.lg,
-  },
-  sheet: {
-    ...contentFrame,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
   pickTitle: {
     fontSize: 14,
     fontWeight: '700',
     marginTop: spacing.sm,
-  },
-  pickList: {
-    maxHeight: 150,
   },
   pick: {
     flexDirection: 'row',
@@ -446,9 +476,5 @@ const styles = StyleSheet.create({
   similarText: {
     flex: 1,
     fontSize: 13,
-  },
-  sheetAmount: {
-    fontSize: 28,
-    fontWeight: '800',
   },
 });

@@ -94,7 +94,17 @@ export function InvestmentScreen() {
 
           {item.goal ? (
             <Panel title="Meta">
-              <GoalBar goal={item.goal} />
+              <GoalBar
+                goal={item.goal}
+                onNext={(amount) =>
+                  savings.run({
+                    type: 'update',
+                    id: item.id,
+                    data: { goal_amount: amount, goal_on: null },
+                  })
+                }
+                onOther={() => savings.edit(item)}
+              />
             </Panel>
           ) : null}
           {!item.goal && !item.is_reserve ? (
