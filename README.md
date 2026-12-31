@@ -301,3 +301,7 @@ Este repositório representa a **base técnica inicial** do produto e será expa
 Este é um software proprietário.
 Todo o código, marca e conceito pertencem ao projeto Nexa.
 Uso, cópia ou distribuição sem autorização não são permitidos.
+
+## Como contribuir
+
+Todo trabalho entra por branch e pull request: veja [CONTRIBUTING.md](CONTRIBUTING.md).
