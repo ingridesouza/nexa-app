@@ -1,0 +1,313 @@
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.assistant import proposals
+from apps.assistant.errors import ToolError
+from apps.finance.models import (
+    Account,
+    AccountType,
+    Category,
+    CategoryKind,
+    Transaction,
+    TransactionNature,
+)
+from apps.users.models import User
+from apps.wealth import services
+from apps.wealth.models import Investment, InvestmentMove, MoveKind
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def user():
+    return User.objects.create_user(email="guarda@nexa.com", password="12345678")
+
+
+def client_for(user) -> APIClient:
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+def kept(user, balance="1000.00", name="Emergência", bank="Banco Sol", reserve=True):
+    return Investment.objects.create(
+        user=user,
+        name=name,
+        institution=bank,
+        type="PIGGY",
+        is_reserve=reserve,
+        balance=Decimal(balance),
+    )
+
+
+def account(user, bank="Banco Sol", kind=AccountType.CHECKING, ending="1111"):
+    return Account.objects.create(
+        user=user, name=bank, institution=bank, type=kind, external_ref=ending
+    )
+
+
+def movement(user, amount, months_ago=1, **extra):
+    first = timezone.localdate().replace(day=1)
+    day = first
+    for _ in range(months_ago):
+        day = (day - timedelta(days=1)).replace(day=1)
+    return Transaction.objects.create(
+        user=user,
+        kind=extra.pop("kind", CategoryKind.EXPENSE),
+        amount=Decimal(amount),
+        occurred_at=timezone.make_aware(datetime.combine(day, datetime.min.time())),
+        **extra,
+    )
+
+
+def health():
+    return Category.objects.get_or_create(
+        name="Saúde",
+        kind=CategoryKind.EXPENSE,
+        user=None,
+        defaults={"is_default": True},
+    )[0]
+
+
+def test_requires_login():
+    assert APIClient().get("/api/v1/wealth").status_code == 401
+
+
+def test_reserve_target_comes_from_what_a_month_costs(user):
+    movement(user, "1000.00", months_ago=1)
+    movement(user, "2000.00", months_ago=2)
+    # Saving money is not a cost of living.
+    movement(user, "900.00", months_ago=1, nature=TransactionNature.TRANSFER)
+    kept(user, "4500.00")
+    kept(user, "800.00", name="Viagem", reserve=False)
+
+    reserve = client_for(user).get("/api/v1/wealth").data["reserve"]
+
+    assert reserve["target"] == "9000.00"  # 6 months of 1500
+    assert reserve["saved"] == "4500.00"
+    assert reserve["missing"] == "4500.00"
+    assert reserve["percent"] == 50
+    assert reserve["covers_months"] == "3.0"
+    assert reserve["reached"] is False
+
+
+def test_a_chosen_value_wins_and_months_bring_back_the_calculation(user):
+    movement(user, "1000.00")
+    kept(user, "3000.00")
+    client = client_for(user)
+
+    chosen = client.put("/api/v1/wealth/reserve-goal", {"amount": "2500"})
+    assert chosen.data["reserve"]["reached"] is True
+    assert chosen.data["reserve"]["missing"] == "0.00"
+
+    by_months = client.put("/api/v1/wealth/reserve-goal", {"months": 12})
+    assert by_months.data["reserve"]["target"] == "12000.00"
+    assert client.put("/api/v1/wealth/reserve-goal", {}).status_code == 400
+
+
+def test_without_any_spending_the_target_is_unknown(user):
+    reserve = client_for(user).get("/api/v1/wealth").data["reserve"]
+
+    assert reserve["target"] is None
+    assert reserve["reached"] is False
+
+
+def test_a_withdrawal_lowers_the_balance_and_keeps_what_it_was_for(user):
+    investment = kept(user, "1000.00")
+    client = client_for(user)
+
+    response = client.post(
+        f"/api/v1/wealth/investments/{investment.id}/moves",
+        {"kind": "WITHDRAWAL", "amount": "300.00", "category": str(health().id)},
+        format="json",
+    )
+
+    assert response.status_code == 201
+    reserve = response.data["reserve"]
+    assert reserve["saved"] == "700.00"
+    assert reserve["withdrawn_12m"] == "300.00"
+    assert reserve["withdrawals_by_category"] == [
+        {"name": "Saúde", "total": "300.00", "count": 1}
+    ]
+
+    move = InvestmentMove.objects.get()
+    undone = client.delete(f"/api/v1/wealth/moves/{move.id}")
+    assert undone.data["reserve"]["saved"] == "1000.00"
+
+
+def test_cannot_take_out_more_than_is_there(user):
+    investment = kept(user, "100.00")
+
+    response = client_for(user).post(
+        f"/api/v1/wealth/investments/{investment.id}/moves",
+        {"kind": "WITHDRAWAL", "amount": "200.00"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "R$ 100,00" in str(response.data)
+    assert not InvestmentMove.objects.exists()
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"kind": "DEPOSIT", "amount": "0"},
+        {"kind": "DEPOSIT", "amount": "-5"},
+        {"kind": "OTHER", "amount": "10"},
+        {"kind": "DEPOSIT", "amount": "10", "date": "2999-01-01"},
+    ],
+)
+def test_bad_moves_are_refused(user, data):
+    investment = kept(user)
+
+    response = client_for(user).post(
+        f"/api/v1/wealth/investments/{investment.id}/moves", data, format="json"
+    )
+
+    assert response.status_code == 400
+
+
+def test_statement_lines_wait_to_be_told_where_they_went(user):
+    investment = kept(user, "1000.00")
+    bank = account(user)
+    line = Transaction.objects.create(
+        user=user,
+        account=bank,
+        kind=CategoryKind.INCOME,
+        amount=Decimal("250.00"),
+        nature=TransactionNature.TRANSFER,
+        original_description="Resgate RDB",
+        occurred_at=timezone.now(),
+    )
+    client = client_for(user)
+    assert client.get("/api/v1/wealth").data["pending_lines"][0]["kind"] == (
+        "WITHDRAWAL"
+    )
+
+    url = f"/api/v1/wealth/lines/{line.id}"
+    body = {"investment": str(investment.id), "category": str(health().id)}
+    response = client.post(url, body, format="json")
+
+    assert response.status_code == 201
+    assert response.data["pending_count"] == 0
+    assert response.data["reserve"]["saved"] == "750.00"
+    assert client.post(url, body, format="json").status_code == 400
+
+
+def test_a_line_older_than_the_balance_given_is_only_history(user):
+    investment = kept(user, "1000.00")
+
+    services.register_move(
+        user,
+        investment,
+        MoveKind.DEPOSIT,
+        Decimal("500.00"),
+        timezone.localdate() - timedelta(days=40),
+    )
+
+    investment.refresh_from_db()
+    assert investment.balance == Decimal("1000.00")
+
+
+def test_a_bank_shows_its_account_cards_investments_and_movements(user):
+    checking = account(user)
+    card = account(user, bank="banco  sol", kind=AccountType.CREDIT_CARD, ending="2222")
+    other = account(user, bank="Banco Lua", ending="3333")
+    movement(user, "40.00", account=checking, note="Padaria")
+    movement(user, "60.00", account=card, note="Livraria")
+    movement(user, "99.00", account=other, note="Outra")
+    kept(user, "1500.00")
+
+    response = client_for(user).get("/api/v1/wealth/bank", {"name": "BANCO SOL"})
+
+    assert response.status_code == 200
+    assert [a["type"] for a in response.data["accounts"]] == [
+        "CHECKING",
+        "CREDIT_CARD",
+    ]
+    assert [a["spent"] for a in response.data["accounts"]] == ["40.00", "60.00"]
+    assert sorted(m["title"] for m in response.data["movements"]) == [
+        "Livraria",
+        "Padaria",
+    ]
+    assert response.data["invested"] == "1500.00"
+
+
+def test_one_person_cannot_reach_anothers_money(user):
+    other = User.objects.create_user(email="outra@nexa.com", password="12345678")
+    investment = kept(other)
+    account(other, bank="Banco Secreto")
+    line = movement(other, "10.00", original_description="Resgate RDB")
+    client = client_for(user)
+
+    assert client.get("/api/v1/wealth").data["investments"] == []
+    assert (
+        client.get("/api/v1/wealth/bank", {"name": "Banco Secreto"}).status_code == 404
+    )
+    url = f"/api/v1/wealth/investments/{investment.id}"
+    assert client.patch(url, {"balance": "0"}, format="json").status_code == 404
+    assert client.delete(url).status_code == 404
+    assert (
+        client.post(
+            f"{url}/moves", {"kind": "DEPOSIT", "amount": "1"}, format="json"
+        ).status_code
+        == 404
+    )
+    body = {"investment": str(investment.id)}
+    assert client.post(f"/api/v1/wealth/lines/{line.id}", body).status_code == 404
+
+
+def test_nilo_only_changes_after_the_card_is_allowed(user):
+    draft = proposals.draft(
+        user,
+        "propose_investment",
+        {
+            "name": "Emergência",
+            "bank": "Banco Sol",
+            "type": "PIGGY",
+            "balance": "800",
+            "is_reserve": True,
+        },
+    )
+    assert not Investment.objects.exists()
+    proposals.apply(user, draft.kind, draft.payload)
+
+    move = proposals.draft(
+        user,
+        "propose_investment_move",
+        {
+            "investment": "emergencia",
+            "bank": None,
+            "kind": "WITHDRAWAL",
+            "amount": "300",
+            "date": date.today().isoformat(),
+            "category": "Saúde",
+        },
+    )
+    assert "Usado em: Saúde" in move.lines
+    proposals.apply(user, move.kind, move.payload)
+
+    investment = Investment.objects.get()
+    assert investment.balance == Decimal("500.00")
+    assert InvestmentMove.objects.get().category.name == "Saúde"
+
+
+def test_nilo_cannot_move_money_that_was_never_registered(user):
+    with pytest.raises(ToolError):
+        proposals.draft(
+            user,
+            "propose_investment_move",
+            {
+                "investment": "Nada",
+                "bank": None,
+                "kind": "DEPOSIT",
+                "amount": "1",
+                "date": date.today().isoformat(),
+                "category": None,
+            },
+        )

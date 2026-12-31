@@ -4,22 +4,47 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
 import { radius, shadow, spacing, withAlpha } from '../../theme/tokens';
-import type { Insights } from '../../types/insights';
+import type { Bank } from '../../types/wealth';
+import { accountLabel } from '../../utils/accountLabel';
 import { nameColor } from '../../utils/categoryColor';
 import { formatCurrencyBRL } from '../../utils/formatCurrencyBRL';
 import { Panel } from '../insights/Panel';
 import { Text } from '../Text';
 
 type Props = {
-  accounts: Insights['accounts'];
+  banks: Bank[];
   hidden: boolean;
+  /** A card opens on itself; the bank's account opens the whole bank. */
+  onOpen: (bank: string, cardId?: string) => void;
   onAdd: () => void;
 };
 
-/** One small card per bank or credit card, with what was spent on it. */
-export function AccountsStrip({ accounts, hidden, onAdd }: Props) {
+/** One small card per bank account or credit card. */
+export function AccountsStrip({ banks, hidden, onOpen, onAdd }: Props) {
   const colors = useColors();
-  if (accounts.length === 0) {
+  const items = banks.flatMap((bank) => {
+    if (bank.accounts.length === 0) {
+      return [
+        {
+          key: bank.name,
+          bank: bank.name,
+          cardId: undefined,
+          label: 'Guardado',
+          value: bank.invested,
+          card: false,
+        },
+      ];
+    }
+    return bank.accounts.map((account) => ({
+      key: account.id,
+      bank: bank.name,
+      cardId: account.type === 'CREDIT_CARD' ? account.id : undefined,
+      label: account.type === 'CREDIT_CARD' ? accountLabel(account) : 'Saíram da conta',
+      value: account.spent,
+      card: account.type === 'CREDIT_CARD',
+    }));
+  });
+  if (items.length === 0) {
     return null;
   }
 
@@ -30,32 +55,35 @@ export function AccountsStrip({ accounts, hidden, onAdd }: Props) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
       >
-        {accounts.map((account) => (
-          <View
-            key={`${account.name}-${account.type}`}
+        {items.map((item) => (
+          <Pressable
+            key={item.key}
+            onPress={() => onOpen(item.bank, item.cardId)}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.bank}, ${item.label}`}
             style={[styles.card, shadow.card, { backgroundColor: colors.surface }]}
           >
             <View style={styles.head}>
               <View
-                style={[styles.badge, { backgroundColor: withAlpha(nameColor(account.name), 0.12) }]}
+                style={[styles.badge, { backgroundColor: withAlpha(nameColor(item.bank), 0.12) }]}
               >
                 <Feather
-                  name={account.type === 'CREDIT_CARD' ? 'credit-card' : 'briefcase'}
+                  name={item.card ? 'credit-card' : 'briefcase'}
                   size={15}
-                  color={nameColor(account.name)}
+                  color={nameColor(item.bank)}
                 />
               </View>
               <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
-                {account.name}
+                {item.bank}
               </Text>
             </View>
             <Text style={[styles.value, { color: colors.text }]}>
-              {hidden ? 'R$ ••••' : formatCurrencyBRL(account.spent)}
+              {hidden ? 'R$ ••••' : formatCurrencyBRL(item.value)}
             </Text>
-            <Text style={[styles.detail, { color: colors.muted }]}>
-              saíram · {account.type === 'CREDIT_CARD' ? 'cartão' : 'conta'}
+            <Text numberOfLines={1} style={[styles.detail, { color: colors.muted }]}>
+              {item.label}
             </Text>
-          </View>
+          </Pressable>
         ))}
         <Pressable
           onPress={onAdd}
@@ -76,7 +104,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   card: {
-    width: 172,
+    width: 196,
     borderRadius: radius.lg + 2,
     padding: spacing.md,
     gap: spacing.xs,

@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AccountsStrip } from '../components/home/AccountsStrip';
+import { SavingsCards } from '../components/home/SavingsCards';
 import { SpendingTab } from '../components/home/SpendingTab';
 import { SummaryTab } from '../components/home/SummaryTab';
 import { TodayCard } from '../components/home/TodayCard';
@@ -20,6 +21,7 @@ import { Text } from '../components/Text';
 import { useAuth } from '../contexts/AuthContext';
 import { useColors } from '../contexts/ThemeContext';
 import { useInsights } from '../hooks/useInsights';
+import { useWealth } from '../hooks/useWealth';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { contentFrame, shadow, spacing } from '../theme/tokens';
 import type { Insights } from '../types/insights';
@@ -131,6 +133,7 @@ export function HomeScreen() {
   const query = useInsights(month);
   const data = query.data;
   const hasData = !!data && data.months.length > 0;
+  const wealth = useWealth(data?.month).data;
 
   const firstName = (user?.nickname || user?.full_name || '').trim().split(' ')[0];
   const askNilo = (prompt?: string) =>
@@ -140,6 +143,15 @@ export function HomeScreen() {
       screen: 'Movements',
       params: { month: data?.month, category },
     });
+
+  const savings = wealth ? (
+    <SavingsCards
+      data={wealth}
+      hidden={hidden}
+      onReserve={(add) => navigation.navigate('Savings', { tab: 'reserve', add })}
+      onInvestments={() => navigation.navigate('Savings', { tab: 'investments' })}
+    />
+  ) : null;
 
   const shortcuts: Shortcut[] = [
     { label: 'Anexar', icon: 'paperclip', onPress: () => askNilo() },
@@ -208,7 +220,12 @@ export function HomeScreen() {
         </Pressable>
       ) : null}
 
-      {data && !hasData ? <FirstSteps onAttach={() => askNilo()} /> : null}
+      {data && !hasData ? (
+        <>
+          <FirstSteps onAttach={() => askNilo()} />
+          {savings}
+        </>
+      ) : null}
 
       {hasData ? (
         <>
@@ -216,7 +233,15 @@ export function HomeScreen() {
 
           {tab === 'summary' ? (
             <>
-              <AccountsStrip accounts={data.accounts} hidden={hidden} onAdd={() => askNilo()} />
+              <AccountsStrip
+                banks={wealth?.banks ?? []}
+                hidden={hidden}
+                onOpen={(name, accountId) =>
+                  navigation.navigate('Bank', { name, accountId, month: data.month })
+                }
+                onAdd={() => askNilo()}
+              />
+              {savings}
               {data.to_review.length > 0 ? (
                 <CategorizeCard
                   places={data.to_review}

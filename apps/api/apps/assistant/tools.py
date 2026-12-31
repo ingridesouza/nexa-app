@@ -20,8 +20,9 @@ from apps.finance.services import (
 )
 from apps.imports.models import Import, ImportStatus
 from apps.users.models import BRAZIL_STATES, FinancialGoal, ReminderFrequency
+from apps.wealth.models import InvestmentType, MoveKind
 
-from . import proposals, validation
+from . import proposals, savings, validation
 from .errors import ToolError
 
 MAX_ROWS = 300
@@ -165,6 +166,7 @@ _READERS = {
     "get_profile": _profile,
     "list_categories": _categories,
     "list_imports": _imports,
+    "get_savings": savings.read,
 }
 
 
@@ -244,6 +246,12 @@ TOOLS = [
     _read_tool("get_profile", "Income, goals and preferences the user has given."),
     _read_tool("list_categories", "Existing category names."),
     _read_tool("list_imports", "Statements and invoices already brought in."),
+    _read_tool(
+        "get_savings",
+        "Money the user keeps invested, by bank, the emergency reserve (target, "
+        "how much is missing, withdrawals by category) and statement lines of "
+        "money saved or taken back that are not tied to a place yet.",
+    ),
     _write_tool(
         "propose_transactions",
         "Suggests recording movements that are not in a statement yet, such as "
@@ -320,6 +328,40 @@ TOOLS = [
             "city": _nullable(_STRING),
             "state": _nullable({"type": "string", "enum": list(BRAZIL_STATES)}),
             "nickname": _nullable(_STRING),
+        },
+    ),
+    _write_tool(
+        "propose_investment",
+        "Suggests saving where the user keeps money and how much is there now. "
+        "Sending an existing name and bank updates its balance.",
+        {
+            "name": {"type": "string", "description": "e.g. 'Viagem', 'Reserva'."},
+            "bank": _STRING,
+            "type": {"type": "string", "enum": list(InvestmentType.values)},
+            "balance": {"type": "string", "description": "What is there now."},
+            "is_reserve": _nullable({"type": "boolean"}),
+        },
+    ),
+    _write_tool(
+        "propose_investment_move",
+        "Suggests recording money put into or taken out of one of those places. "
+        "For money taken out, ask what it was used for and send it as category.",
+        {
+            "investment": {"type": "string", "description": "Its name."},
+            "bank": _nullable(_STRING),
+            "kind": {"type": "string", "enum": list(MoveKind.values)},
+            "amount": _AMOUNT,
+            "date": {"type": "string", "description": "YYYY-MM-DD"},
+            "category": _nullable(_STRING),
+        },
+    ),
+    _write_tool(
+        "propose_reserve_goal",
+        "Suggests the size of the emergency reserve: months of spending, or a "
+        "value. Send one and null for the other.",
+        {
+            "months": _nullable({"type": "integer"}),
+            "amount": _nullable(_AMOUNT),
         },
     ),
 ]

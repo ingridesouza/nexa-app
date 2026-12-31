@@ -50,7 +50,9 @@ _CHANNELS = tuple(
         (r"estorno", "Estorno"),
     )
 )
-_INVESTMENT = re.compile(r"^(aplica[çc][ãa]o|resgate)\b", re.IGNORECASE)
+_INVESTMENT = re.compile(
+    r"^(aplica[çc][ãa]o|resgate|dinheiro (guardado|resgatado))\b", re.IGNORECASE
+)
 _COMPANY_ROOT = re.compile(r"^\d{2}\.\d{3}\.\d{3}\s+")
 _PARTICLES = {"de", "da", "do", "das", "dos", "e"}
 

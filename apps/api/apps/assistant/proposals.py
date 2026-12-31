@@ -20,7 +20,7 @@ from apps.imports import preview
 from apps.imports.services import save_statement
 from apps.users.models import BRAZIL_STATES, FinancialGoal, ReminderFrequency
 
-from . import validation
+from . import savings, validation
 from .categories import find_category, get_or_create_category
 from .errors import ToolError
 from .formatting import br_date, brl
@@ -190,6 +190,13 @@ _DRAFTERS = {
     "propose_categories": _categories,
     "propose_budgets": _budgets,
     "propose_profile_update": _profile,
+    "propose_investment": lambda user, data: Draft(
+        *savings.draft_investment(user, data)
+    ),
+    "propose_investment_move": lambda user, data: Draft(
+        *savings.draft_move(user, data)
+    ),
+    "propose_reserve_goal": lambda user, data: Draft(*savings.draft_goal(user, data)),
 }
 
 
@@ -242,6 +249,12 @@ def apply(user, kind: str, payload: dict):
                 else None
             )
             upsert_budget(user, category, month, Decimal(item["limit_amount"]))
+    elif kind == ActionKind.SAVE_INVESTMENT:
+        savings.apply_investment(user, payload)
+    elif kind == ActionKind.INVESTMENT_MOVE:
+        savings.apply_move(user, payload)
+    elif kind == ActionKind.SET_RESERVE_GOAL:
+        savings.apply_goal(user, payload)
     elif kind == ActionKind.UPDATE_PROFILE:
         for field, value in payload.items():
             setattr(user, field, value)

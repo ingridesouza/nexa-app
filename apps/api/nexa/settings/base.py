@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.education",
     "apps.imports",
     "apps.assistant",
+    "apps.wealth",
 ]
 
 
