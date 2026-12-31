@@ -1,100 +1,110 @@
 // Light theme colors (default)
 export const lightColors = {
   // Backgrounds
-  backgroundTop: '#F8F9FA',
-  backgroundBottom: '#F1F3F4',
+  backgroundTop: '#F3FAF6',
+  backgroundBottom: '#EAF5EF',
   backgroundMesh: '#FFFFFF',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
 
-  // Brand colors - Navy blue for trust and professionalism
-  primary: '#1A365D',
-  primaryLight: '#2C5282',
-  primaryDark: '#0F2942',
-  accent: '#3182CE',
+  // Brand: the emerald of money growing
+  primary: '#0B6B55',
+  primaryLight: '#119274',
+  primaryDark: '#074637',
+  accent: '#0C7A5F',
+  // Nilo has a color of its own, so the AI is recognized everywhere
+  nilo: '#6D4AE8',
 
   // Text
-  text: '#1A202C',
-  textSecondary: '#4A5568',
-  muted: '#718096',
-  placeholder: '#A0AEC0',
+  text: '#10241E',
+  textSecondary: '#3D544C',
+  muted: '#5C726A',
+  placeholder: '#8FA39C',
 
   // Borders
-  border: '#E2E8F0',
-  borderLight: '#EDF2F7',
+  border: '#D6E8E0',
+  borderLight: '#E2F0EA',
 
   // Semantic
-  success: '#38A169',
-  successLight: '#C6F6D5',
-  warning: '#D69E2E',
-  warningLight: '#FEFCBF',
-  danger: '#E53E3E',
-  dangerLight: '#FED7D7',
-  info: '#3182CE',
-  infoLight: '#BEE3F8',
+  success: '#12805C',
+  successLight: '#D3F4E5',
+  warning: '#A86400',
+  warningLight: '#FFEFC7',
+  danger: '#C73E3A',
+  dangerLight: '#FFE0DD',
+  info: '#2563EB',
+  infoLight: '#DBE7FF',
 
   // Financial specific
-  income: '#38A169',
-  expense: '#E53E3E',
-  neutral: '#718096',
+  income: '#12805C',
+  expense: '#C73E3A',
+  neutral: '#5C726A',
 
   // Card & UI elements
   cardBackground: '#FFFFFF',
-  inputBackground: '#F7FAFC',
-  divider: '#E2E8F0',
+  inputBackground: '#F4FAF7',
+  divider: '#D6E8E0',
 
   // Overlay
-  overlay: 'rgba(0, 0, 0, 0.5)',
+  overlay: 'rgba(6, 30, 23, 0.55)',
 };
 
 // Dark theme colors
 export const darkColors = {
   // Backgrounds
-  backgroundTop: '#0D1117',
-  backgroundBottom: '#161B22',
-  backgroundMesh: '#0D1117',
-  surface: '#1C2128',
-  surfaceElevated: '#21262D',
+  backgroundTop: '#0A1512',
+  backgroundBottom: '#0F1E19',
+  backgroundMesh: '#0A1512',
+  surface: '#142822',
+  surfaceElevated: '#19322A',
 
-  // Brand colors
-  primary: '#58A6FF',
-  primaryLight: '#79B8FF',
-  primaryDark: '#388BFD',
-  accent: '#58A6FF',
+  // Brand
+  primary: '#1C9C7A',
+  primaryLight: '#2BB894',
+  primaryDark: '#137A5F',
+  accent: '#4FD1A9',
+  nilo: '#8B6CF6',
 
   // Text
-  text: '#F0F6FC',
-  textSecondary: '#C9D1D9',
-  muted: '#8B949E',
-  placeholder: '#6E7681',
+  text: '#EFFAF5',
+  textSecondary: '#C3DAD1',
+  muted: '#8FABA1',
+  placeholder: '#6B857C',
 
   // Borders
-  border: '#30363D',
-  borderLight: '#21262D',
+  border: '#24423A',
+  borderLight: '#19322A',
 
   // Semantic
-  success: '#3FB950',
-  successLight: '#238636',
-  warning: '#D29922',
-  warningLight: '#9E6A03',
-  danger: '#F85149',
-  dangerLight: '#DA3633',
-  info: '#58A6FF',
-  infoLight: '#1F6FEB',
+  success: '#45C98D',
+  successLight: '#1C5C43',
+  warning: '#E0A33A',
+  warningLight: '#6E4E10',
+  danger: '#FF7A72',
+  dangerLight: '#7A2A27',
+  info: '#6EA2FF',
+  infoLight: '#1E4A9E',
 
   // Financial specific
-  income: '#3FB950',
-  expense: '#F85149',
-  neutral: '#8B949E',
+  income: '#45C98D',
+  expense: '#FF7A72',
+  neutral: '#8FABA1',
 
   // Card & UI elements
-  cardBackground: '#1C2128',
-  inputBackground: '#0D1117',
-  divider: '#30363D',
+  cardBackground: '#142822',
+  inputBackground: '#0A1512',
+  divider: '#24423A',
 
   // Overlay
   overlay: 'rgba(0, 0, 0, 0.7)',
 };
+
+// Gradients keep white text readable on every stop.
+export const gradients = {
+  hero: ['#053F31', '#0A6650', '#0F8466'],
+  heroDark: ['#052C23', '#0A4F3E', '#0D6650'],
+  nilo: ['#4C2FC2', '#7A55EF'],
+} as const;
 
 // Default export for backwards compatibility (light mode)
 export const colors = lightColors;
@@ -138,10 +148,10 @@ export const contentFrame = {
 
 export const shadow = {
   card: {
-    shadowColor: '#000000',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    shadowColor: '#0B4A39',
+    shadowOpacity: 0.09,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
   elevated: {

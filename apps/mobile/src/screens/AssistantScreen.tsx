@@ -30,7 +30,7 @@ import { contentFrame, radius, spacing, withAlpha } from '../theme/tokens';
 import { pickAttachment } from '../utils/pickAttachment';
 
 const SUGGESTIONS = [
-  'Organize minhas movimentações',
+  'Quais movimentações estão sem categoria?',
   'Quanto gastei no mês passado?',
   'Gastei 35 reais na padaria hoje',
 ];
@@ -141,16 +141,16 @@ export function AssistantScreen() {
               style={({ pressed }) => [
                 styles.drop,
                 {
-                  backgroundColor: withAlpha(colors.primary, 0.06),
-                  borderColor: withAlpha(colors.primary, 0.45),
+                  backgroundColor: withAlpha(colors.nilo, 0.06),
+                  borderColor: withAlpha(colors.nilo, 0.45),
                 },
                 pressed && { opacity: 0.8 },
               ]}
             >
-              <View style={[styles.dropIcon, { backgroundColor: colors.primary }]}>
+              <View style={[styles.dropIcon, { backgroundColor: colors.nilo }]}>
                 <MaterialIcons name="upload-file" size={28} color={colors.surface} />
               </View>
-              <Text style={[styles.dropTitle, { color: colors.primary }]}>
+              <Text style={[styles.dropTitle, { color: colors.nilo }]}>
                 Anexar extrato ou fatura
               </Text>
               <Text style={[styles.consentText, { color: colors.muted }]}>
@@ -173,7 +173,10 @@ export function AssistantScreen() {
                 }
               />
             ) : null}
-            {item.actions.map((action) => (
+            {item.actions
+              // Once saved, the result card above says it all.
+              .filter((action) => !(item.statement && action.kind === 'IMPORT_STATEMENT'))
+              .map((action) => (
               <ActionCard
                 key={action.id}
                 action={action}
@@ -262,9 +265,9 @@ export function AssistantScreen() {
               key={suggestion}
               onPress={() => submit(suggestion)}
               accessibilityRole="button"
-              style={[styles.chip, { backgroundColor: withAlpha(colors.primary, 0.08) }]}
+              style={[styles.chip, { backgroundColor: withAlpha(colors.nilo, 0.12) }]}
             >
-              <Text style={[styles.chipText, { color: colors.primary }]}>{suggestion}</Text>
+              <Text style={[styles.chipText, { color: colors.nilo }]}>{suggestion}</Text>
             </Pressable>
           ))}
         </ScrollView>

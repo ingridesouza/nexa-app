@@ -7,6 +7,7 @@ import { SpendingTab } from '../components/home/SpendingTab';
 import { SummaryTab } from '../components/home/SummaryTab';
 import { TodayCard } from '../components/home/TodayCard';
 import { UpcomingTab } from '../components/home/UpcomingTab';
+import { CategorizeCard } from '../components/insights/CategorizeCard';
 import { FirstSteps } from '../components/insights/FirstSteps';
 import { HeroBand, onBand } from '../components/insights/HeroBand';
 import { MonthSwitcher } from '../components/insights/MonthSwitcher';
@@ -16,7 +17,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useColors } from '../contexts/ThemeContext';
 import { useInsights } from '../hooks/useInsights';
 import type { AppStackParamList } from '../navigation/AppStack';
-import { contentFrame, spacing } from '../theme/tokens';
+import { contentFrame, fontFamily, spacing } from '../theme/tokens';
 import type { Insights } from '../types/insights';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
 import { monthName } from '../utils/month';
@@ -100,15 +101,17 @@ export function HomeScreen() {
   const shortcuts = (
     <Shortcuts
       items={[
-        { label: 'Anexar', icon: 'upload-file', onPress: () => askNilo() },
+        { label: 'Anexar', icon: 'upload-file', color: colors.nilo, onPress: () => askNilo() },
         {
           label: 'Posso gastar?',
           icon: 'help-outline',
+          color: '#E39400',
           onPress: () => navigation.navigate('Decision'),
         },
         {
           label: 'Registrar',
           icon: 'add',
+          color: colors.primaryLight,
           onPress: () => navigation.navigate('CreateTransaction'),
         },
       ]}
@@ -166,7 +169,7 @@ export function HomeScreen() {
 
       {hasData ? (
         <>
-          <View style={[styles.tabs, { backgroundColor: colors.borderLight }]}>
+          <View style={[styles.tabs, { backgroundColor: colors.surface }]}>
             {TABS.map((item) => {
               const active = tab === item.value;
               return (
@@ -175,9 +178,9 @@ export function HomeScreen() {
                   onPress={() => setTab(item.value)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
-                  style={[styles.tab, active && { backgroundColor: colors.surface }]}
+                  style={[styles.tab, active && { backgroundColor: colors.primary }]}
                 >
-                  <Text style={[styles.tabText, { color: active ? colors.text : colors.muted }]}>
+                  <Text style={[styles.tabText, { color: active ? '#FFFFFF' : colors.muted }]}>
                     {item.label}
                   </Text>
                 </Pressable>
@@ -188,6 +191,13 @@ export function HomeScreen() {
           {tab === 'summary' ? (
             <>
               {data.pace ? <TodayCard pace={data.pace} month={data.month} /> : null}
+              {data.to_review.length > 0 ? (
+                <CategorizeCard
+                  places={data.to_review}
+                  left={data.uncategorized_count}
+                  onAskNilo={askNilo}
+                />
+              ) : null}
               {shortcuts}
               <SummaryTab data={data} onAskNilo={askNilo} onOpenMovements={openMovements} />
             </>
@@ -223,15 +233,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   greeting: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 20,
+    fontFamily: fontFamily.heading,
   },
   bandLabel: {
     fontSize: 14,
   },
   bandValue: {
-    fontSize: 40,
-    fontWeight: '800',
+    fontSize: 42,
+    fontFamily: fontFamily.heading,
     letterSpacing: -1,
     fontVariant: ['tabular-nums'],
   },

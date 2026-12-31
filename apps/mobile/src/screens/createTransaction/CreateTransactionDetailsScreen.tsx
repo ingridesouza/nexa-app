@@ -20,6 +20,7 @@ import { useCreateTransactionFlow } from '../../contexts/CreateTransactionFlowCo
 import { useColors } from '../../contexts/ThemeContext';
 import type { CreateTransactionFlowParamList } from '../../navigation/CreateTransactionFlow';
 import { createTransaction } from '../../services/finance';
+import { duplicateNotice } from '../../utils/duplicateNotice';
 import { radius, spacing } from '../../theme/tokens';
 import { formatCurrencyBRLFromCents } from '../../utils/formatCurrencyBRL';
 
@@ -29,6 +30,7 @@ export function CreateTransactionDetailsScreen() {
   const queryClient = useQueryClient();
   const { state, setDateText, setNote, reset } = useCreateTransactionFlow();
   const [error, setError] = useState('');
+  const [repeated, setRepeated] = useState('');
 
   const mutation = useMutation({
     mutationFn: createTransaction,
@@ -44,13 +46,19 @@ export function CreateTransactionDetailsScreen() {
       }
       navigation.goBack();
     },
-    onError: () => {
+    onError: (failure) => {
+      const notice = duplicateNotice(failure);
+      if (notice) {
+        setRepeated(notice);
+        return;
+      }
       setError('Não foi possível salvar a movimentação.');
     },
   });
 
   const handleSave = () => {
     setError('');
+    setRepeated('');
     if (state.amountCents <= 0) {
       setError('Informe um valor válido.');
       return;
@@ -84,6 +92,8 @@ export function CreateTransactionDetailsScreen() {
       category: state.category?.id ?? null,
       occurred_at,
       note: state.note.trim() || undefined,
+      // The button says so once the warning is on screen.
+      confirm_duplicate: !!repeated,
     });
   };
 
@@ -149,8 +159,14 @@ export function CreateTransactionDetailsScreen() {
 
           {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
 
+          {repeated ? (
+            <Text accessibilityRole="alert" style={[styles.error, { color: colors.warning }]}>
+              {repeated} Se for outra, toque em salvar mesmo assim.
+            </Text>
+          ) : null}
+
           <PrimaryButton
-            label="Salvar movimentação"
+            label={repeated ? 'Salvar mesmo assim' : 'Salvar movimentação'}
             onPress={handleSave}
             accessibilityLabel="Salvar movimentação"
             disabled={mutation.isPending}

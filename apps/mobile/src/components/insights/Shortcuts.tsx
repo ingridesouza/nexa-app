@@ -3,11 +3,12 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
-import { spacing, withAlpha } from '../../theme/tokens';
+import { radius, shadow, spacing } from '../../theme/tokens';
 
 export type Shortcut = {
   label: string;
   icon: keyof typeof MaterialIcons.glyphMap;
+  color: string;
   onPress: () => void;
 };
 
@@ -20,10 +21,15 @@ export function Shortcuts({ items }: { items: Shortcut[] }) {
           key={item.label}
           onPress={item.onPress}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.item,
+            { backgroundColor: colors.surface },
+            shadow.card,
+            pressed && styles.pressed,
+          ]}
         >
-          <View style={[styles.circle, { backgroundColor: withAlpha(colors.primary, 0.1) }]}>
-            <MaterialIcons name={item.icon} size={24} color={colors.primary} />
+          <View style={[styles.circle, { backgroundColor: item.color }]}>
+            <MaterialIcons name={item.icon} size={22} color="#FFFFFF" />
           </View>
           <Text style={[styles.label, { color: colors.text }]}>{item.label}</Text>
         </Pressable>
@@ -35,26 +41,28 @@ export function Shortcuts({ items }: { items: Shortcut[] }) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   item: {
     flex: 1,
     alignItems: 'center',
     gap: spacing.sm,
+    borderRadius: radius.lg + 4,
+    paddingVertical: spacing.md,
   },
   pressed: {
-    opacity: 0.7,
+    transform: [{ scale: 0.97 }],
   },
   circle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 44,
+    height: 44,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     textAlign: 'center',
   },
 });

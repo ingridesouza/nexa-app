@@ -1,7 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -19,7 +19,7 @@ import { useCreateTransactionFlow } from '../../contexts/CreateTransactionFlowCo
 import { useColors } from '../../contexts/ThemeContext';
 import type { CreateTransactionFlowParamList } from '../../navigation/CreateTransactionFlow';
 import { spacing } from '../../theme/tokens';
-import { formatCurrencyBRLFromCents, parseDigitsToCents } from '../../utils/formatCurrencyBRL';
+import { formatCurrencyBRLFromCents, typedCents } from '../../utils/formatCurrencyBRL';
 
 export function CreateTransactionAmountScreen() {
   const colors = useColors();
@@ -27,6 +27,13 @@ export function CreateTransactionAmountScreen() {
   const { width } = useWindowDimensions();
   const { state, setAmountCents } = useCreateTransactionFlow();
   const [error, setError] = useState('');
+  const input = useRef<TextInput>(null);
+
+  // Focusing while the screen is still sliding in does not open the keyboard.
+  useEffect(() => {
+    const timer = setTimeout(() => input.current?.focus(), 400);
+    return () => clearTimeout(timer);
+  }, []);
 
   const fontSize = width < 360 ? 48 : 56;
   const formattedAmount = useMemo(
@@ -38,7 +45,7 @@ export function CreateTransactionAmountScreen() {
   const headline = isIncome ? 'Quanto você recebeu?' : 'Quanto você gastou?';
 
   const handleChangeText = (text: string) => {
-    const cents = parseDigitsToCents(text);
+    const cents = typedCents(text, state.amountCents, formattedAmount);
     setAmountCents(cents);
     if (error) {
       setError('');
@@ -78,6 +85,7 @@ export function CreateTransactionAmountScreen() {
               <TextInput
                 style={[styles.input, { fontSize, color: colors.primary }]}
                 keyboardType="number-pad"
+                ref={input}
                 value={formattedAmount}
                 onChangeText={handleChangeText}
                 selection={{

@@ -18,7 +18,7 @@ export function Bubble({ role, text, attachmentName }: BubbleProps) {
   const background = mine
     ? colors.primary
     : role === 'NOTICE'
-      ? withAlpha(colors.primary, 0.08)
+      ? withAlpha(colors.nilo, 0.1)
       : colors.surface;
   const color = mine ? '#ffffff' : colors.text;
 

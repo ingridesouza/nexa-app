@@ -5,7 +5,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../../contexts/ThemeContext';
 import { radius, spacing, withAlpha } from '../../theme/tokens';
 import type { Insights } from '../../types/insights';
-import { categoryColor } from '../../utils/categoryColor';
 import { formatCurrencyBRL } from '../../utils/formatCurrencyBRL';
 import { buildHighlights } from '../../utils/highlights';
 import { shortDay } from '../../utils/month';
@@ -56,7 +55,10 @@ export function SummaryTab({ data, onAskNilo, onOpenMovements }: Props) {
         </Panel>
       ) : null}
 
-      {buildHighlights(data).map((item) => (
+      {buildHighlights(data)
+        // The card above already asks about these.
+        .filter((item) => item.id !== 'uncategorized' || data.to_review.length === 0)
+        .map((item) => (
         <NiloCard key={item.id} text={item.text} onPress={() => onAskNilo(item.prompt)} />
       ))}
 
@@ -82,7 +84,7 @@ export function SummaryTab({ data, onAskNilo, onOpenMovements }: Props) {
               detail={`${item.category ?? 'Sem categoria'} · ${shortDay(item.date)}`}
               value={`${item.kind === 'EXPENSE' ? '−' : '+'} ${formatCurrencyBRL(item.amount)}`}
               valueColor={item.kind === 'INCOME' ? colors.income : colors.text}
-              color={categoryColor(item.category)}
+              category={item.category}
             />
           ))}
         </Panel>

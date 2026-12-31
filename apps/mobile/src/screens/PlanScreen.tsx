@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { CategoryIcon } from '../components/CategoryIcon';
 import { FirstSteps } from '../components/insights/FirstSteps';
 import { HeroBand, onBand } from '../components/insights/HeroBand';
 import { ListRow } from '../components/insights/ListRow';
@@ -18,7 +19,7 @@ import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchCategories, upsertBudget } from '../services/finance';
 import { contentFrame, radius, spacing, withAlpha } from '../theme/tokens';
 import type { CategorySpending } from '../types/insights';
-import { categoryColor } from '../utils/categoryColor';
+import { categoryColor, nameColor } from '../utils/categoryColor';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
 import { currentMonth, monthName } from '../utils/month';
 
@@ -150,7 +151,10 @@ export function PlanScreen() {
                   style={styles.limit}
                 >
                   <View style={styles.between}>
-                    <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
+                    <View style={styles.titled}>
+                      <CategoryIcon category={item.name} size={32} />
+                      <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
+                    </View>
                     <Text style={[styles.name, { color: over ? colors.danger : colors.text }]}>
                       {over ? 'passou ' : 'sobram '}
                       {formatCurrencyBRL(Math.abs(Number(item.remaining)))}
@@ -180,7 +184,7 @@ export function PlanScreen() {
           <Panel title={`Pelo que você gastou em ${monthName(data.month)}`}>
             {suggestions.map((item) => (
               <View key={item.category_id} style={styles.suggestion}>
-                <View style={[styles.dot, { backgroundColor: categoryColor(item.name) }]} />
+                <CategoryIcon category={item.name} size={40} />
                 <View style={styles.grow}>
                   <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
                   <Text style={[styles.detail, { color: colors.muted }]}>
@@ -210,7 +214,7 @@ export function PlanScreen() {
                 title={item.name}
                 detail={`Por volta do dia ${item.day}`}
                 value={formatCurrencyBRL(item.amount)}
-                color={colors.accent}
+                color={nameColor(item.name)}
               />
             ))}
             <View style={[styles.between, styles.sum, { borderTopColor: colors.border }]}>
@@ -231,7 +235,10 @@ export function PlanScreen() {
               {[3, 6].map((months) => (
                 <View
                   key={months}
-                  style={[styles.reserve, { backgroundColor: withAlpha(colors.success, 0.12) }]}
+                  style={[
+                    styles.reserve,
+                    { backgroundColor: withAlpha(months === 3 ? colors.info : colors.nilo, 0.12) },
+                  ]}
                 >
                   <Text style={[styles.detail, { color: colors.muted }]}>{months} meses</Text>
                   <Text style={[styles.reserveValue, { color: colors.text }]}>
@@ -319,10 +326,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  titled: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   grow: {
     flex: 1,

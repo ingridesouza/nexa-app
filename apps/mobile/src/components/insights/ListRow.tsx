@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
 import { radius, spacing, withAlpha } from '../../theme/tokens';
+import { CategoryIcon } from '../CategoryIcon';
 
 type Props = {
   title: string;
@@ -10,18 +11,24 @@ type Props = {
   value: string;
   valueColor?: string;
   /** Color of the square with the first letter. */
-  color: string;
+  color?: string;
+  /** Draws the category's icon instead of a letter. */
+  category?: string | null;
 };
 
-export function ListRow({ title, detail, value, valueColor, color }: Props) {
+export function ListRow({ title, detail, value, valueColor, color, category }: Props) {
   const colors = useColors();
   return (
     <View style={styles.row}>
-      <View style={[styles.avatar, { backgroundColor: withAlpha(color, 0.24) }]}>
-        <Text style={[styles.letter, { color: colors.text }]}>
-          {title.trim().charAt(0).toUpperCase() || '?'}
-        </Text>
-      </View>
+      {color ? (
+        <View style={[styles.avatar, { backgroundColor: withAlpha(color, 0.16) }]}>
+          <Text style={[styles.letter, { color }]}>
+            {title.trim().charAt(0).toUpperCase() || '?'}
+          </Text>
+        </View>
+      ) : (
+        <CategoryIcon category={category} name={title} />
+      )}
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
           {title}
@@ -43,9 +50,9 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
+    width: 44,
+    height: 44,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },

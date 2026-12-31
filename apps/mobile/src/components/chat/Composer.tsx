@@ -43,7 +43,7 @@ export function Composer({ value, onChangeText, onSend, onAttach, busy, placehol
     <View
       style={[
         styles.bar,
-        { backgroundColor: colors.surface, borderColor: focused ? colors.primary : colors.border },
+        { backgroundColor: colors.surface, borderColor: focused ? colors.nilo : colors.border },
       ]}
     >
       <Pressable
@@ -51,9 +51,9 @@ export function Composer({ value, onChangeText, onSend, onAttach, busy, placehol
         disabled={busy}
         accessibilityRole="button"
         accessibilityLabel="Anexar arquivo"
-        style={[styles.button, { backgroundColor: withAlpha(colors.primary, 0.12) }]}
+        style={[styles.button, { backgroundColor: withAlpha(colors.nilo, 0.12) }]}
       >
-        <MaterialIcons name="attach-file" size={22} color={colors.primary} />
+        <MaterialIcons name="attach-file" size={22} color={colors.nilo} />
       </Pressable>
       <TextInput
         value={value}
@@ -75,7 +75,7 @@ export function Composer({ value, onChangeText, onSend, onAttach, busy, placehol
         disabled={!canSend}
         accessibilityRole="button"
         accessibilityLabel="Enviar mensagem"
-        style={[styles.button, { backgroundColor: colors.primary }, canSend ? null : styles.off]}
+        style={[styles.button, { backgroundColor: colors.nilo }, canSend ? null : styles.off]}
       >
         <MaterialIcons name="arrow-upward" size={22} color="#ffffff" />
       </Pressable>

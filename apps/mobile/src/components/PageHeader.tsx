@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../contexts/ThemeContext';
-import { spacing } from '../theme/tokens';
+import { fontFamily, spacing } from '../theme/tokens';
 
 type PageHeaderProps = {
   title: string;
@@ -61,8 +61,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
+    fontSize: 30,
+    fontFamily: fontFamily.heading,
     letterSpacing: -0.5,
   },
   subtitle: {

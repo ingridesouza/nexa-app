@@ -31,7 +31,7 @@ export function AppStack() {
       <Stack.Screen
         name="CreateTransaction"
         component={CreateTransactionFlow}
-        options={{ title: 'Registrar movimentação', headerTitle: '', presentation: 'modal' }}
+        options={{ title: 'Registrar movimentação', headerShown: false, presentation: 'modal' }}
       />
       <Stack.Screen
         name="SetBudget"

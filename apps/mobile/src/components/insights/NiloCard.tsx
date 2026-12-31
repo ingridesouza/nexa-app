@@ -1,9 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useColors } from '../../contexts/ThemeContext';
-import { radius, spacing, withAlpha } from '../../theme/tokens';
+import { gradients, radius, spacing } from '../../theme/tokens';
 
 type Props = {
   text: string;
@@ -12,23 +12,25 @@ type Props = {
 
 /** Something Nilo noticed; tapping it takes the question to the conversation. */
 export function NiloCard({ text, onPress }: Props) {
-  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityHint="Abre a conversa com o Nilo"
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: withAlpha(colors.accent, 0.1) },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => pressed && styles.pressed}
     >
-      <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-        <MaterialIcons name="auto-awesome" size={18} color={colors.surface} />
-      </View>
-      <Text style={[styles.text, { color: colors.text }]}>{text}</Text>
-      <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
+      <LinearGradient
+        colors={gradients.nilo}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.card}
+      >
+        <View style={styles.avatar}>
+          <MaterialIcons name="auto-awesome" size={18} color="#FFFFFF" />
+        </View>
+        <Text style={styles.text}>{text}</Text>
+        <MaterialIcons name="chevron-right" size={22} color="#FFFFFF" />
+      </LinearGradient>
     </Pressable>
   );
 }
@@ -39,21 +41,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.lg + 4,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.85,
   },
   avatar: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
   text: {
     flex: 1,
+    color: '#FFFFFF',
     fontSize: 14,
+    fontWeight: '600',
     lineHeight: 20,
   },
 });

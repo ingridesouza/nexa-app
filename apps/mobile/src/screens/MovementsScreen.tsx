@@ -1,5 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useRoute, type RouteProp } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
 import {
@@ -17,6 +18,7 @@ import {
 } from 'react-native';
 
 import { GhostButton } from '../components/GhostButton';
+import { CategorizeCard } from '../components/insights/CategorizeCard';
 import { ListRow } from '../components/insights/ListRow';
 import { MonthSwitcher } from '../components/insights/MonthSwitcher';
 import { PageHeader } from '../components/PageHeader';
@@ -79,6 +81,7 @@ function groupByDay(items: Transaction[]) {
 export function MovementsScreen() {
   const { params } = useRoute<RouteProp<AppTabsParamList, 'Movements'>>();
   const colors = useColors();
+  const navigation = useNavigation<BottomTabNavigationProp<AppTabsParamList>>();
   const [chosenMonth, setChosenMonth] = useState(params?.month);
   const [category, setCategory] = useState(params?.category);
   const [filter, setFilter] = useState<TransactionsFilter>('ALL');
@@ -209,6 +212,15 @@ export function MovementsScreen() {
         </Pressable>
       ) : null}
 
+      {!category && !wanted && insights.data && insights.data.to_review.length > 0 ? (
+        <CategorizeCard
+          startClosed
+          places={insights.data.to_review}
+          left={insights.data.uncategorized_count}
+          onAskNilo={(prompt) => navigation.navigate('Assistant', { prompt })}
+        />
+      ) : null}
+
       {filtered.length > 0 ? (
         <Text style={[styles.count, { color: colors.muted }]}>
           {filtered.length} {filtered.length > 1 ? 'movimentações' : 'movimentação'} · saldo{' '}
@@ -266,10 +278,12 @@ export function MovementsScreen() {
           >
             <ListRow
               title={titleOf(item)}
-              detail={item.category_name || NO_CATEGORY}
+              detail={[item.channel, item.category_name || NO_CATEGORY]
+                .filter(Boolean)
+                .join(' · ')}
               value={amountOf(item)}
               valueColor={item.kind === 'INCOME' ? colors.income : colors.text}
-              color={categoryColor(item.category_name)}
+              category={item.category_name}
             />
           </Pressable>
         )}

@@ -83,7 +83,16 @@ export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps
   const center = state.routes[centerIndex];
 
   return (
-    <View style={[styles.container, { paddingBottom: bottomPadding, height: BAR_HEIGHT + FAB_OVERFLOW + bottomPadding }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.backgroundBottom,
+          paddingBottom: bottomPadding,
+          height: BAR_HEIGHT + FAB_OVERFLOW + bottomPadding,
+        },
+      ]}
+    >
       <View
         style={[
           styles.bar,

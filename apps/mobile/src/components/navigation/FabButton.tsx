@@ -1,8 +1,10 @@
 import { MaterialIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Pressable, StyleSheet, ViewStyle } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
+import { gradients } from '../../theme/tokens';
 
 type FabButtonProps = {
   onPress: () => void;
@@ -35,14 +37,20 @@ export function FabButton({
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: colors.primary,
-          shadowColor: colors.primary,
+          backgroundColor: colors.nilo,
+          shadowColor: colors.nilo,
         },
         pressed ? styles.pressed : null,
         style,
       ]}
       hitSlop={10}
     >
+      <LinearGradient
+        colors={gradients.nilo}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[StyleSheet.absoluteFill, { borderRadius: size / 2 }]}
+      />
       <MaterialIcons name={icon} size={28} color="#fff" />
     </Pressable>
   );

@@ -29,8 +29,8 @@
       "shortName": "Nexa",
       "lang": "pt-BR",
       "description": "Organize suas financas com calma.",
-      "themeColor": "#1A365D",
-      "backgroundColor": "#F8F9FA",
+      "themeColor": "#0B6B55",
+      "backgroundColor": "#F3FAF6",
       "display": "standalone",
       "orientation": "portrait",
       "startUrl": "/"

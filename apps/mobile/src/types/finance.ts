@@ -24,6 +24,8 @@ export type Transaction = {
   amount: string;
   category: string | null;
   category_name: string;
+  /** "Pix enviado", "Débito"... when the bank says. */
+  channel?: string;
   occurred_at: string;
   note?: string;
 };

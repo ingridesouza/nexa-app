@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../../contexts/ThemeContext';
 import { spacing } from '../../theme/tokens';
 import type { Insights } from '../../types/insights';
+import { nameColor } from '../../utils/categoryColor';
 import { formatCurrencyBRL } from '../../utils/formatCurrencyBRL';
 import { monthName } from '../../utils/month';
 import { ListRow } from '../insights/ListRow';
@@ -45,7 +46,8 @@ export function SpendingTab({ data, onSelectMonth }: Props) {
                     styles.fill,
                     {
                       width: `${(Number(week.spent) / top) * 100}%`,
-                      backgroundColor: colors.accent,
+                      backgroundColor:
+                        Number(week.spent) === top ? '#F4663F' : colors.primaryLight,
                     },
                   ]}
                 />
@@ -73,7 +75,7 @@ export function SpendingTab({ data, onSelectMonth }: Props) {
                 account.count > 1 ? 'gastos' : 'gasto'
               }`}
               value={formatCurrencyBRL(account.spent)}
-              color={colors.primary}
+              color={nameColor(account.name)}
             />
           ))}
         </Panel>
@@ -87,7 +89,7 @@ export function SpendingTab({ data, onSelectMonth }: Props) {
               title={item.name}
               detail={`${item.count} ${item.count > 1 ? 'compras' : 'compra'}`}
               value={formatCurrencyBRL(item.total)}
-              color={colors.warning}
+              color={nameColor(item.name)}
             />
           ))}
         </Panel>

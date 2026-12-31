@@ -64,6 +64,8 @@ export type Insights = {
   }[];
   weeks: { label: string; spent: string }[];
   accounts: { name: string; type: string; spent: string; count: number }[];
+  /** Places still without a category, the costliest first. */
+  to_review: { id: string; name: string; channel: string; count: number; total: string }[];
   biggest: MovementSummary | null;
   recent: MovementSummary[];
 };

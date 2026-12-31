@@ -56,7 +56,7 @@ export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps
       </View>
       <View style={styles.main}>
         <LinearGradient
-          colors={['#f5f0ff', '#ede6ff', '#fbf9ff']}
+          colors={['#EFFCD8', '#D6F3E6', '#F3FAF6']}
           start={{ x: 0.2, y: 0 }}
           end={{ x: 0.95, y: 1 }}
           style={[styles.hero, { width: heroSize, height: heroSize, borderRadius: heroSize / 2 }]}
@@ -79,7 +79,7 @@ export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps
               { width: glowSize, height: glowSize, borderRadius: glowSize / 2 },
             ]}
           />
-          <MaterialIcons name="spa" size={iconSize} color="rgba(67,56,202,0.85)" />
+          <MaterialIcons name="spa" size={iconSize} color="rgba(11,107,85,0.85)" />
           <View style={styles.heroDots}>
             <Animated.View
               style={[
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   heroRing: {
     position: 'absolute',
     borderWidth: 1.5,
-    borderColor: 'rgba(67, 56, 202, 0.18)',
+    borderColor: 'rgba(11, 107, 85, 0.18)',
   },
   heroHalo: {
     position: 'absolute',
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: '12%',
     right: '18%',
-    backgroundColor: 'rgba(67, 56, 202, 0.18)',
+    backgroundColor: 'rgba(11, 107, 85, 0.18)',
   },
   heroDots: {
     marginTop: spacing.sm,
@@ -163,10 +163,10 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(67, 56, 202, 0.35)',
+    backgroundColor: 'rgba(11, 107, 85, 0.35)',
   },
   heroDotPulse: {
-    backgroundColor: 'rgba(67, 56, 202, 0.6)',
+    backgroundColor: 'rgba(11, 107, 85, 0.6)',
   },
   textGroup: {
     alignItems: 'center',

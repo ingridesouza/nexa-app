@@ -61,6 +61,8 @@ export type CreateTransactionPayload = {
   category?: string | null;
   occurred_at?: string;
   note?: string;
+  /** Saves even when the server says it looks repeated. */
+  confirm_duplicate?: boolean;
 };
 
 export async function createTransaction(payload: CreateTransactionPayload): Promise<Transaction> {

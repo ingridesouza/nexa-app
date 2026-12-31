@@ -33,8 +33,8 @@ export function ProfileHeader({ name, subtitle = 'Seu perfil', avatarUrl, fallba
         style={[
           styles.avatarWrap,
           {
-            backgroundColor: `${colors.primary}20`,
-            borderColor: `${colors.primary}35`,
+            backgroundColor: colors.primary,
+            borderColor: `${colors.primaryLight}55`,
           },
         ]}
         accessibilityLabel="Avatar do perfil"
@@ -42,7 +42,7 @@ export function ProfileHeader({ name, subtitle = 'Seu perfil', avatarUrl, fallba
         {avatarUrl ? (
           <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
         ) : (
-          <Text style={[styles.avatarInitials, { color: colors.primary }]}>{initials}</Text>
+          <Text style={[styles.avatarInitials, { color: '#FFFFFF' }]}>{initials}</Text>
         )}
       </View>
       <View style={styles.titleBlock}>

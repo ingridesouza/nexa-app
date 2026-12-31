@@ -6,7 +6,7 @@ import { contentFrame, radius, spacing } from '../theme/tokens';
 import type { Category } from '../types/finance';
 import {
   formatCurrencyBRLFromCents,
-  parseDigitsToCents,
+  typedCents,
 } from '../utils/formatCurrencyBRL';
 import { GhostButton } from './GhostButton';
 import { PrimaryButton } from './PrimaryButton';
@@ -63,7 +63,7 @@ export function LimitSheet({ draft, categories, saving, error, onSave, onClose }
 
           <TextInput
             value={formatCurrencyBRLFromCents(cents)}
-            onChangeText={(value) => setCents(parseDigitsToCents(value))}
+            onChangeText={(value) => setCents(typedCents(value, cents, formatCurrencyBRLFromCents(cents)))}
             keyboardType="number-pad"
             accessibilityLabel="Valor do limite"
             style={[styles.input, { color: colors.text, backgroundColor: colors.inputBackground }]}

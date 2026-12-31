@@ -1,11 +1,12 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
+import { fontFamily, radius, spacing, withAlpha } from '../../theme/tokens';
 import type { Insights } from '../../types/insights';
 import { formatCurrencyBRL } from '../../utils/formatCurrencyBRL';
 import { shortDay } from '../../utils/month';
-import { Panel } from '../insights/Panel';
 
 type Props = {
   pace: NonNullable<Insights['pace']>;
@@ -15,12 +16,21 @@ type Props = {
 export function TodayCard({ pace, month }: Props) {
   const colors = useColors();
   const short = Number(pace.left) <= 0;
+  const tone = short ? colors.danger : colors.success;
   const monthNumber = month.split('-')[1];
   const bills = Number(pace.to_come);
 
   return (
-    <Panel title={short ? 'O mês está apertado' : 'Hoje dá para gastar'}>
-      <Text style={[styles.value, { color: short ? colors.danger : colors.success }]}>
+    <View style={[styles.card, { backgroundColor: withAlpha(tone, 0.12) }]}>
+      <View style={styles.header}>
+        <View style={[styles.icon, { backgroundColor: tone }]}>
+          <MaterialIcons name={short ? 'priority-high' : 'wb-sunny'} size={20} color="#FFFFFF" />
+        </View>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+          {short ? 'O mês está apertado' : 'Hoje dá para gastar'}
+        </Text>
+      </View>
+      <Text style={[styles.value, { color: tone }]}>
         {formatCurrencyBRL(short ? Math.abs(Number(pace.left)) : pace.per_day)}
       </Text>
       <Text style={[styles.detail, { color: colors.textSecondary }]}>
@@ -44,14 +54,35 @@ export function TodayCard({ pace, month }: Props) {
       <Text style={[styles.foot, { color: colors.muted }]}>
         Com base no que está aqui até {shortDay(pace.through)}.
       </Text>
-    </Panel>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  value: {
-    fontSize: 32,
+  card: {
+    borderRadius: radius.xl,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  icon: {
+    width: 36,
+    height: 36,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
+    fontSize: 16,
     fontWeight: '800',
+  },
+  value: {
+    fontSize: 36,
+    fontFamily: fontFamily.heading,
     fontVariant: ['tabular-nums'],
   },
   detail: {
