@@ -1,9 +1,3 @@
-import { Caveat_700Bold } from '@expo-google-fonts/caveat';
-import {
-  InterTight_400Regular,
-  InterTight_500Medium,
-  InterTight_600SemiBold,
-} from '@expo-google-fonts/inter-tight';
 import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,6 +5,17 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Cut down to Portuguese characters (see assets/fonts/README.md).
+const FONTS = {
+  InterTight_400Regular: require('../../assets/fonts/InterTight_400Regular.ttf'),
+  InterTight_500Medium: require('../../assets/fonts/InterTight_500Medium.ttf'),
+  InterTight_600SemiBold: require('../../assets/fonts/InterTight_600SemiBold.ttf'),
+  Caveat_700Bold: require('../../assets/fonts/Caveat_700Bold.ttf'),
+  ...MaterialIcons.font,
+  ...Feather.font,
+  ...Ionicons.font,
+};
 
 const FontsReadyContext = createContext(false);
 
@@ -26,38 +31,33 @@ export function useFontsReady() {
  * serialize on top of the rest of the boot sequence.
  */
 export function FontsProvider({ children }: { children: React.ReactNode }) {
-  const [fontsLoaded, fontError] = useFonts({
-    InterTight_400Regular,
-    InterTight_500Medium,
-    InterTight_600SemiBold,
-    Caveat_700Bold,
-    ...MaterialIcons.font,
-    ...Feather.font,
-    ...Ionicons.font,
-  });
+  const [fontsLoaded, fontError] = useFonts(FONTS);
 
-  // Web-only: expo-font's load-listener isn't supported in every browser
-  // (Safari/Firefox/Edge), so there `fontsLoaded` can resolve before the
-  // browser has actually finished painting with the webfont.
-  // document.fonts.ready is the browser's own reliable signal for that.
+  // On the web, "loaded" only means the fonts were declared: some browsers
+  // download a face when text first uses it, showing a fallback until then.
+  // Asking for every face makes the app wait for the files themselves.
   const [webFontsReady, setWebFontsReady] = useState(Platform.OS !== 'web');
+  const settled = fontsLoaded || !!fontError;
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || !fontsLoaded) {
+    if (Platform.OS !== 'web' || !settled) {
       return;
     }
     let isActive = true;
-    document.fonts.ready.then(() => {
-      if (isActive) {
-        setWebFontsReady(true);
-      }
-    });
+    Promise.all(Object.keys(FONTS).map((family) => document.fonts.load(`16px "${family}"`)))
+      // A font that fails to arrive must not hold the app on the loading screen.
+      .catch(() => {})
+      .then(() => {
+        if (isActive) {
+          setWebFontsReady(true);
+        }
+      });
     return () => {
       isActive = false;
     };
-  }, [fontsLoaded]);
+  }, [settled]);
 
-  const ready = (fontsLoaded || !!fontError) && webFontsReady;
+  const ready = settled && webFontsReady;
 
   useEffect(() => {
     if (ready) {
