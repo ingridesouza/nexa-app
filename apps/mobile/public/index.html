@@ -31,6 +31,15 @@
         height: 100%;
         flex: 1;
       }
+      /* Autofill paints the fields light, even in dark mode. A transition that
+         never gets to run keeps the colors the app gave them. */
+      input:-webkit-autofill,
+      input:-webkit-autofill:hover,
+      input:-webkit-autofill:focus {
+        transition:
+          background-color 0s 600000s,
+          color 0s 600000s;
+      }
     </style>
   </head>
 
