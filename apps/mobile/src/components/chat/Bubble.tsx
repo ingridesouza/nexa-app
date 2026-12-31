@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 
 import { useColors } from '../../contexts/ThemeContext';
 import { radius, spacing, withAlpha } from '../../theme/tokens';
@@ -18,7 +19,7 @@ export function Bubble({ role, text, attachmentName }: BubbleProps) {
   const background = mine
     ? colors.primary
     : role === 'NOTICE'
-      ? withAlpha(colors.nilo, 0.1)
+      ? withAlpha(colors.nilo, 0.09)
       : colors.surface;
   const color = mine ? '#ffffff' : colors.text;
 

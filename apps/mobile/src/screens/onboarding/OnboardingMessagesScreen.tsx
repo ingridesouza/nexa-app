@@ -1,7 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 
+import { Aurora } from '../../components/Aurora';
 import { BrandMark } from '../../components/BrandMark';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressBar } from '../../components/ProgressBar';
@@ -58,7 +60,7 @@ function useRevealAnimation(from: 'left' | 'right') {
 function MessageRow({ message, animation }: { message: Message; animation: ReturnType<typeof useRevealAnimation> }) {
   const colors = useColors();
   return (
-    <Animated.View style={[styles.row, animation.containerStyle]}>
+    <Animated.View style={[styles.row, { backgroundColor: colors.surface }, animation.containerStyle]}>
       <View style={[styles.iconChip, { backgroundColor: colors.primary }]}>
         <MaterialIcons name={message.icon} size={22} color="#fff" />
       </View>
@@ -73,6 +75,7 @@ function MessageRow({ message, animation }: { message: Message; animation: Retur
 type OnboardingMessagesScreenProps = { onFinish: () => void };
 
 export function OnboardingMessagesScreen({ onFinish }: OnboardingMessagesScreenProps) {
+  const colors = useColors();
   const [revealedCount, setRevealedCount] = useState(1);
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -102,7 +105,10 @@ export function OnboardingMessagesScreen({ onFinish }: OnboardingMessagesScreenP
   };
 
   return (
-    <Screen contentStyle={styles.screen}>
+    <Screen
+      contentStyle={styles.screen}
+      backdrop={<Aurora style={styles.backdrop} fadeTo={colors.backgroundBottom} />}
+    >
       <View style={styles.header}>
         <BrandMark />
         <ProgressBar progress={progress} />
@@ -127,6 +133,9 @@ export function OnboardingMessagesScreen({ onFinish }: OnboardingMessagesScreenP
 }
 
 const styles = StyleSheet.create({
+  backdrop: {
+    bottom: '55%',
+  },
   screen: {
     justifyContent: 'space-between',
     paddingTop: spacing.xl,
@@ -144,6 +153,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
+    borderRadius: 24,
+    padding: spacing.md,
   },
   iconChip: {
     width: 44,

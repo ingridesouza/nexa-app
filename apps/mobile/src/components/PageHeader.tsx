@@ -1,9 +1,10 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
-import { fontFamily, spacing } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 
 type PageHeaderProps = {
   title: string;
@@ -61,8 +62,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   title: {
-    fontSize: 30,
-    fontFamily: fontFamily.heading,
+    fontSize: 28,
+    fontWeight: '500',
     letterSpacing: -0.5,
   },
   subtitle: {

@@ -1,7 +1,8 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 
 import { useColors } from '../../contexts/ThemeContext';
 import { fetchCategories, setTransactionCategory } from '../../services/finance';
@@ -105,10 +106,10 @@ export function CategorizeCard({ places, left, onAskNilo, startClosed }: Props) 
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.option,
-                { backgroundColor: withAlpha(visual.color, pressed ? 0.3 : 0.14) },
+                { backgroundColor: pressed ? withAlpha(visual.color, 0.2) : colors.borderLight },
               ]}
             >
-              <MaterialIcons name={visual.icon} size={18} color={visual.color} />
+              <Ionicons name={visual.icon} size={17} color={visual.color} />
               <Text style={[styles.optionText, { color: colors.text }]}>{item.name}</Text>
             </Pressable>
           );
@@ -157,11 +158,11 @@ const styles = StyleSheet.create({
   closedText: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   card: {
-    borderRadius: radius.xl,
-    padding: spacing.md,
+    borderRadius: radius.xl - 4,
+    padding: spacing.md + 2,
     gap: spacing.md,
   },
   header: {
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   badge: {
     borderRadius: radius.full,
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   place: {
     flexDirection: 'row',
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   detail: {
     fontSize: 13,
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   footer: {
     flexDirection: 'row',
@@ -225,6 +226,6 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
   },
 });

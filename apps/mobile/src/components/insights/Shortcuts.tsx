@@ -1,17 +1,18 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
-import { radius, shadow, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
+import { Text } from '../Text';
 
 export type Shortcut = {
   label: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
-  color: string;
+  icon: keyof typeof Feather.glyphMap;
   onPress: () => void;
 };
 
+/** The few things done most, as round buttons with a fine line drawing. */
 export function Shortcuts({ items }: { items: Shortcut[] }) {
   const colors = useColors();
   return (
@@ -21,17 +22,14 @@ export function Shortcuts({ items }: { items: Shortcut[] }) {
           key={item.label}
           onPress={item.onPress}
           accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.item,
-            { backgroundColor: colors.surface },
-            shadow.card,
-            pressed && styles.pressed,
-          ]}
+          style={({ pressed }) => [styles.item, pressed && styles.pressed]}
         >
-          <View style={[styles.circle, { backgroundColor: item.color }]}>
-            <MaterialIcons name={item.icon} size={22} color="#FFFFFF" />
+          <View style={[styles.circle, { backgroundColor: colors.borderLight }]}>
+            <Feather name={item.icon} size={20} color={colors.text} />
           </View>
-          <Text style={[styles.label, { color: colors.text }]}>{item.label}</Text>
+          <Text numberOfLines={2} style={[styles.label, { color: colors.textSecondary }]}>
+            {item.label}
+          </Text>
         </Pressable>
       ))}
     </View>
@@ -41,28 +39,26 @@ export function Shortcuts({ items }: { items: Shortcut[] }) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   item: {
     flex: 1,
     alignItems: 'center',
     gap: spacing.sm,
-    borderRadius: radius.lg + 4,
-    paddingVertical: spacing.md,
   },
   pressed: {
-    transform: [{ scale: 0.97 }],
+    transform: [{ scale: 0.95 }],
   },
   circle: {
-    width: 44,
-    height: 44,
-    borderRadius: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
     fontSize: 12,
-    fontWeight: '700',
+    lineHeight: 15,
     textAlign: 'center',
   },
 });

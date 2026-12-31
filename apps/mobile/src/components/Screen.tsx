@@ -27,6 +27,8 @@ type ScreenProps = {
   keyboardVerticalOffset?: number;
   refreshControl?: React.ReactElement<RefreshControlProps>;
   stickyHeaderIndices?: number[];
+  /** Drawn behind everything, up to the very edges of the screen. */
+  backdrop?: React.ReactNode;
 };
 
 export function Screen({
@@ -41,6 +43,7 @@ export function Screen({
   keyboardVerticalOffset = 0,
   refreshControl,
   stickyHeaderIndices,
+  backdrop,
 }: ScreenProps) {
   const colors = useColors();
   const colorsToRender = gradientColors ?? ([colors.backgroundTop, colors.backgroundBottom] as const);
@@ -67,6 +70,7 @@ export function Screen({
       end={gradientEnd}
       style={styles.gradient}
     >
+      {backdrop}
       <SafeAreaView style={styles.safeArea}>
         {keyboardAvoiding ? (
           <KeyboardAvoidingView

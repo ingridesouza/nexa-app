@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
 import { spacing } from '../theme/tokens';
@@ -30,13 +31,7 @@ export function ProfileHeader({ name, subtitle = 'Seu perfil', avatarUrl, fallba
   return (
     <View style={styles.container}>
       <View
-        style={[
-          styles.avatarWrap,
-          {
-            backgroundColor: colors.primary,
-            borderColor: `${colors.primaryLight}55`,
-          },
-        ]}
+        style={[styles.avatarWrap, { backgroundColor: colors.primary, borderColor: colors.surface }]}
         accessibilityLabel="Avatar do perfil"
       >
         {avatarUrl ? (
@@ -46,11 +41,11 @@ export function ProfileHeader({ name, subtitle = 'Seu perfil', avatarUrl, fallba
         )}
       </View>
       <View style={styles.titleBlock}>
-        <Text style={[styles.subtitle, { color: colors.muted }]} numberOfLines={1} ellipsizeMode="tail">
-          {subtitle}
-        </Text>
         <Text style={[styles.name, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">
           {name}
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.muted }]} numberOfLines={1} ellipsizeMode="tail">
+          {subtitle}
         </Text>
       </View>
     </View>
@@ -59,40 +54,37 @@ export function ProfileHeader({ name, subtitle = 'Seu perfil', avatarUrl, fallba
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    flexShrink: 1,
+    gap: spacing.sm,
   },
   avatarWrap: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    borderWidth: 1,
+    borderWidth: 4,
   },
   avatarImage: {
     width: '100%',
     height: '100%',
   },
   avatarInitials: {
-    fontSize: 22,
-    fontWeight: '700',
+    fontSize: 30,
+    fontWeight: '500',
   },
   titleBlock: {
-    flex: 1,
-    minWidth: 0,
-    gap: spacing.xs,
+    alignItems: 'center',
+    gap: 2,
+    maxWidth: '100%',
   },
   subtitle: {
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    fontSize: 13,
   },
   name: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '500',
+    letterSpacing: -0.6,
   },
 });

@@ -1,12 +1,13 @@
+import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
-import { radius, spacing, withAlpha } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import type { CategorySpending } from '../../types/insights';
 import { categoryColor } from '../../utils/categoryColor';
 import { formatCurrencyBRL } from '../../utils/formatCurrencyBRL';
-import { CategoryIcon } from '../CategoryIcon';
+import { Text } from '../Text';
 
 type Props = {
   categories: CategorySpending[];
@@ -16,24 +17,27 @@ type Props = {
 
 const SHOWN = 6;
 
-/** A colored tile per category; the biggest one takes the whole row. */
+/** One bar cut in colors, and under it what each color is. */
 export function CategoryBreakdown({ categories, total, onSelect }: Props) {
   const colors = useColors();
   const whole = Number(total) || 1;
 
   return (
     <View style={styles.wrap}>
+      <Text style={[styles.total, { color: colors.text }]}>{formatCurrencyBRL(total)}</Text>
       <View style={styles.bar} importantForAccessibility="no-hide-descendants">
         {categories.map((item) => (
           <View
             key={item.category_id ?? 'none'}
-            style={{ flex: Number(item.spent), backgroundColor: categoryColor(item.name) }}
+            style={[
+              styles.piece,
+              { flexGrow: Number(item.spent), backgroundColor: categoryColor(item.name) },
+            ]}
           />
         ))}
       </View>
-      <View style={styles.grid}>
-        {categories.slice(0, SHOWN).map((item, index) => {
-          const color = categoryColor(item.name);
+      <View>
+        {categories.slice(0, SHOWN).map((item) => {
           const extra = item.average === null ? 0 : Number(item.spent) - Number(item.average);
           const share = Math.round((Number(item.spent) / whole) * 100);
           return (
@@ -41,32 +45,26 @@ export function CategoryBreakdown({ categories, total, onSelect }: Props) {
               key={item.category_id ?? 'none'}
               onPress={() => onSelect(item)}
               accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.tile,
-                index === 0 && styles.wide,
-                { backgroundColor: withAlpha(color, 0.11) },
-                pressed && styles.pressed,
-              ]}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >
-              <View style={styles.top}>
-                <CategoryIcon category={item.name} size={36} solid />
-                <Text style={[styles.share, { color: colors.textSecondary }]}>{share}%</Text>
-              </View>
-              <Text numberOfLines={1} style={[styles.name, { color: colors.textSecondary }]}>
+              <View style={[styles.dot, { backgroundColor: categoryColor(item.name) }]} />
+              <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
                 {item.name}
               </Text>
-              <Text
-                style={[styles.amount, index === 0 && styles.bigAmount, { color: colors.text }]}
-              >
-                {formatCurrencyBRL(item.spent)}
-              </Text>
-              <Text style={[styles.detail, { color: colors.muted }]}>
-                {extra >= 1
-                  ? `${formatCurrencyBRL(extra)} a mais`
-                  : extra <= -1
-                    ? `${formatCurrencyBRL(-extra)} a menos`
-                    : `${item.count} ${item.count > 1 ? 'vezes' : 'vez'}`}
-              </Text>
+              <Text style={[styles.share, { color: colors.muted }]}>{share}%</Text>
+              <View style={styles.values}>
+                <Text style={[styles.amount, { color: colors.text }]}>
+                  {formatCurrencyBRL(item.spent)}
+                </Text>
+                {Math.abs(extra) >= 1 ? (
+                  <Text
+                    style={[styles.extra, { color: extra > 0 ? colors.warning : colors.success }]}
+                  >
+                    {formatCurrencyBRL(Math.abs(extra))} {extra > 0 ? 'a mais' : 'a menos'}
+                  </Text>
+                ) : null}
+              </View>
+              <Feather name="chevron-right" size={16} color={colors.placeholder} />
             </Pressable>
           );
         })}
@@ -77,56 +75,56 @@ export function CategoryBreakdown({ categories, total, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: spacing.md,
+    gap: spacing.sm + spacing.xs,
+  },
+  total: {
+    fontSize: 30,
+    fontWeight: '600',
+    letterSpacing: -0.8,
+    fontVariant: ['tabular-nums'],
   },
   bar: {
     flexDirection: 'row',
-    height: 14,
-    borderRadius: 7,
-    overflow: 'hidden',
-    gap: 2,
+    height: 44,
+    gap: 4,
   },
-  grid: {
+  piece: {
+    flexBasis: 0,
+    minWidth: 8,
+    borderRadius: 10,
+  },
+  row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: spacing.sm,
-  },
-  tile: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    borderRadius: radius.lg + 2,
-    padding: spacing.sm + spacing.xs,
-    gap: 2,
-  },
-  wide: {
-    flexBasis: '100%',
+    minHeight: 46,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.6,
   },
-  top: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: spacing.xs,
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  name: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '500',
   },
   share: {
     fontSize: 13,
-    fontWeight: '800',
   },
-  name: {
-    fontSize: 13,
-    fontWeight: '600',
+  values: {
+    minWidth: 96,
+    alignItems: 'flex-end',
   },
   amount: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
-  bigAmount: {
-    fontSize: 26,
-  },
-  detail: {
-    fontSize: 12,
+  extra: {
+    fontSize: 11,
   },
 });

@@ -2,14 +2,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 
 import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -19,6 +13,7 @@ import { useCreateTransactionFlow } from '../../contexts/CreateTransactionFlowCo
 import { useColors } from '../../contexts/ThemeContext';
 import type { CreateTransactionFlowParamList } from '../../navigation/CreateTransactionFlow';
 import { spacing } from '../../theme/tokens';
+import { quietOutline } from '../../utils/quietOutline';
 import { formatCurrencyBRLFromCents, typedCents } from '../../utils/formatCurrencyBRL';
 
 export function CreateTransactionAmountScreen() {
@@ -83,7 +78,7 @@ export function CreateTransactionAmountScreen() {
             <View style={styles.center}>
               <Text style={[styles.headline, { color: colors.text }]}>{headline}</Text>
               <TextInput
-                style={[styles.input, { fontSize, color: colors.primary }]}
+                style={[quietOutline, styles.input, { fontSize, color: colors.primary }]}
                 keyboardType="number-pad"
                 ref={input}
                 value={formattedAmount}

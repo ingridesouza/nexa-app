@@ -1,25 +1,26 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 
 import { useColors } from '../../contexts/ThemeContext';
-import { spacing, withAlpha } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { PrimaryButton } from '../PrimaryButton';
 import { Panel } from './Panel';
 
-const PREVIEW: { icon: keyof typeof MaterialIcons.glyphMap; title: string; detail: string }[] = [
+const PREVIEW: { icon: keyof typeof Feather.glyphMap; title: string; detail: string }[] = [
   {
-    icon: 'donut-large',
+    icon: 'pie-chart',
     title: 'Para onde o dinheiro foi',
     detail: 'Gastos por categoria, comparados com o seu costume.',
   },
   {
-    icon: 'autorenew',
+    icon: 'repeat',
     title: 'O que se repete todo mês',
     detail: 'Assinaturas e contas que voltam, com o total.',
   },
   {
-    icon: 'bar-chart',
+    icon: 'bar-chart-2',
     title: 'Sua evolução',
     detail: 'Entradas e saídas dos últimos meses lado a lado.',
   },
@@ -32,8 +33,8 @@ export function FirstSteps({ onAttach }: { onAttach: () => void }) {
     <Panel title="Comece pelo seu extrato">
       {PREVIEW.map((item) => (
         <View key={item.title} style={styles.row}>
-          <View style={[styles.icon, { backgroundColor: withAlpha(colors.primary, 0.1) }]}>
-            <MaterialIcons name={item.icon} size={20} color={colors.primary} />
+          <View style={[styles.icon, { backgroundColor: colors.borderLight }]}>
+            <Feather name={item.icon} size={18} color={colors.text} />
           </View>
           <View style={styles.texts}>
             <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>

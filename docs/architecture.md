@@ -212,9 +212,18 @@ is left for later, since we do not have that data yet.
 - The server runs on America/Sao_Paulo: a movement belongs to the day it
   happened for the person. Migration `finance/0007` kept the dates already saved.
 
-## Identidade visual (30/12/2026)
+## Identidade visual (31/12/2026)
 
-- Replaces the navy palette and the flat sage of the product spec, after use
-  showed the screens looked generic. Emerald is the brand, violet is only Nilo,
-  and each category has one color and one icon (`utils/categoryColor.ts`).
+Replaces the emerald palette of the day before, which was rejected. The model is a
+reference chosen by the product owner: a light, airy screen with one soft wash of color.
+
+- Off-white page, white cards with large corners, no borders.
+- Ink (near black) does the actions: buttons, chosen filter, active tab. In the dark
+  theme violet takes its place.
+- Color comes from the pink, violet and blue gradient (`components/Aurora.tsx`), used
+  behind the main number, the welcome and sign-in screens and Nilo, and from data:
+  each category keeps one color and one icon (`utils/categoryColor.ts`).
+- Inter Tight for all text, through `components/Text.tsx`, which picks the face from the
+  weight. It replaces Outfit and Work Sans. Caveat stays only in the brand name.
+- Thin line icons (Feather and Ionicons, already in `@expo/vector-icons`).
 - Colors and gradients live in `theme/tokens.ts`.

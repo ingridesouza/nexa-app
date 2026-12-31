@@ -1,23 +1,27 @@
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { AccountsStrip } from '../components/home/AccountsStrip';
 import { SpendingTab } from '../components/home/SpendingTab';
 import { SummaryTab } from '../components/home/SummaryTab';
 import { TodayCard } from '../components/home/TodayCard';
 import { UpcomingTab } from '../components/home/UpcomingTab';
 import { CategorizeCard } from '../components/insights/CategorizeCard';
 import { FirstSteps } from '../components/insights/FirstSteps';
-import { HeroBand, onBand } from '../components/insights/HeroBand';
+import { HeroBand, useOnBand } from '../components/insights/HeroBand';
 import { MonthSwitcher } from '../components/insights/MonthSwitcher';
-import { Shortcuts } from '../components/insights/Shortcuts';
+import { Shortcuts, type Shortcut } from '../components/insights/Shortcuts';
+import { Pills } from '../components/Pills';
 import { Screen } from '../components/Screen';
+import { Text } from '../components/Text';
 import { useAuth } from '../contexts/AuthContext';
 import { useColors } from '../contexts/ThemeContext';
 import { useInsights } from '../hooks/useInsights';
 import type { AppStackParamList } from '../navigation/AppStack';
-import { contentFrame, fontFamily, spacing } from '../theme/tokens';
+import { contentFrame, shadow, spacing } from '../theme/tokens';
 import type { Insights } from '../types/insights';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
 import { monthName } from '../utils/month';
@@ -30,6 +34,8 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'upcoming', label: 'Próximo mês' },
 ];
 
+const HIDDEN = 'R$ ••••';
+
 const greeting = () => {
   const hour = new Date().getHours();
   if (hour < 12) {
@@ -38,9 +44,20 @@ const greeting = () => {
   return hour < 18 ? 'Boa tarde' : 'Boa noite';
 };
 
-function BandSummary({ data }: { data: Insights }) {
+const today = () =>
+  new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+type BalanceProps = {
+  data: Insights;
+  hidden: boolean;
+  onMonth: (month: string) => void;
+};
+
+function Balance({ data, hidden, onMonth }: BalanceProps) {
+  const onBand = useOnBand();
   const net = Number(data.net_total);
   const month = monthName(data.month);
+  const money = (value: string | number) => (hidden ? HIDDEN : formatCurrencyBRL(value));
   const difference =
     data.average_expense === null
       ? null
@@ -48,30 +65,55 @@ function BandSummary({ data }: { data: Insights }) {
 
   return (
     <>
-      <Text style={[styles.bandLabel, { color: onBand.muted }]}>
-        {net < 0 ? `Saiu a mais do que entrou em ${month}` : `Sobrou em ${month}`}
-      </Text>
-      <Text style={[styles.bandValue, { color: onBand.text }]}>
-        {formatCurrencyBRL(Math.abs(net))}
-      </Text>
-      {difference !== null && Math.abs(difference) >= 1 ? (
-        <Text
-          style={[styles.bandLabel, { color: difference > 0 ? onBand.expense : onBand.income }]}
-        >
-          Você gastou {formatCurrencyBRL(Math.abs(difference))}{' '}
-          {difference > 0 ? 'a mais' : 'a menos'} que o seu costume.
+      <View style={styles.cardTop}>
+        <Text style={[styles.label, { color: onBand.text }]}>
+          {net < 0 ? `Faltou em ${month}` : `Sobrou em ${month}`}
         </Text>
+        <MonthSwitcher
+          compact
+          month={data.month}
+          months={data.months}
+          onChange={onMonth}
+          color={onBand.text}
+        />
+      </View>
+      <Text style={[styles.value, { color: onBand.text }]}>{money(Math.abs(net))}</Text>
+      {difference !== null && Math.abs(difference) >= 1 && !hidden ? (
+        <View style={styles.trend}>
+          <Feather
+            name={difference > 0 ? 'trending-up' : 'trending-down'}
+            size={14}
+            color={difference > 0 ? onBand.expense : onBand.income}
+          />
+          <Text
+            style={[styles.trendText, { color: difference > 0 ? onBand.expense : onBand.income }]}
+          >
+            gastos {formatCurrencyBRL(Math.abs(difference))} {difference > 0 ? 'acima' : 'abaixo'}{' '}
+            do seu costume
+          </Text>
+        </View>
       ) : null}
       <View style={styles.totals}>
         {[
-          { label: 'Entradas', value: data.income_total, color: onBand.income },
-          { label: 'Saídas', value: data.expense_total, color: onBand.expense },
+          {
+            label: 'Entradas',
+            value: data.income_total,
+            color: onBand.income,
+            icon: 'arrow-down-left' as const,
+          },
+          {
+            label: 'Saídas',
+            value: data.expense_total,
+            color: onBand.expense,
+            icon: 'arrow-up-right' as const,
+          },
         ].map((item) => (
           <View key={item.label} style={[styles.total, { backgroundColor: onBand.fill }]}>
-            <Text style={[styles.totalLabel, { color: item.color }]}>{item.label}</Text>
-            <Text style={[styles.totalValue, { color: onBand.text }]}>
-              {formatCurrencyBRL(item.value)}
-            </Text>
+            <View style={styles.totalHead}>
+              <Feather name={item.icon} size={14} color={item.color} />
+              <Text style={[styles.totalLabel, { color: onBand.muted }]}>{item.label}</Text>
+            </View>
+            <Text style={[styles.totalValue, { color: onBand.text }]}>{money(item.value)}</Text>
           </View>
         ))}
       </View>
@@ -85,6 +127,7 @@ export function HomeScreen() {
   const colors = useColors();
   const [month, setMonth] = useState<string>();
   const [tab, setTab] = useState<Tab>('summary');
+  const [hidden, setHidden] = useState(false);
   const query = useInsights(month);
   const data = query.data;
   const hasData = !!data && data.months.length > 0;
@@ -98,25 +141,16 @@ export function HomeScreen() {
       params: { month: data?.month, category },
     });
 
-  const shortcuts = (
-    <Shortcuts
-      items={[
-        { label: 'Anexar', icon: 'upload-file', color: colors.nilo, onPress: () => askNilo() },
-        {
-          label: 'Posso gastar?',
-          icon: 'help-outline',
-          color: '#E39400',
-          onPress: () => navigation.navigate('Decision'),
-        },
-        {
-          label: 'Registrar',
-          icon: 'add',
-          color: colors.primaryLight,
-          onPress: () => navigation.navigate('CreateTransaction'),
-        },
-      ]}
-    />
-  );
+  const shortcuts: Shortcut[] = [
+    { label: 'Anexar', icon: 'paperclip', onPress: () => askNilo() },
+    { label: 'Posso gastar?', icon: 'help-circle', onPress: () => navigation.navigate('Decision') },
+    { label: 'Registrar', icon: 'plus', onPress: () => navigation.navigate('CreateTransaction') },
+    {
+      label: 'Planejar',
+      icon: 'target',
+      onPress: () => navigation.navigate('Tabs', { screen: 'Plan' }),
+    },
+  ];
 
   return (
     <Screen
@@ -130,31 +164,40 @@ export function HomeScreen() {
         />
       }
     >
-      <HeroBand>
-        <Text accessibilityRole="header" style={[styles.greeting, { color: onBand.text }]}>
-          {greeting()}
-          {firstName ? `, ${firstName}` : ''}
-        </Text>
+      <View style={styles.header}>
+        <View style={styles.grow}>
+          <Text accessibilityRole="header" style={[styles.greeting, { color: colors.text }]}>
+            {greeting()}
+            {firstName ? `, ${firstName}` : ''}
+          </Text>
+          <Text style={[styles.date, { color: colors.muted }]}>{today()}</Text>
+        </View>
         {hasData ? (
-          <>
-            <MonthSwitcher
-              month={data.month}
-              months={data.months}
-              onChange={setMonth}
-              color={onBand.text}
-            />
-            <BandSummary data={data} />
-          </>
+          <Pressable
+            onPress={() => setHidden((value) => !value)}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Mostrar valores' : 'Esconder valores'}
+            style={[styles.round, shadow.card, { backgroundColor: colors.surface }]}
+          >
+            <Feather name={hidden ? 'eye-off' : 'eye'} size={19} color={colors.text} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      <HeroBand>
+        {hasData ? (
+          <Balance data={data} hidden={hidden} onMonth={setMonth} />
         ) : (
-          <Text style={[styles.bandLabel, { color: onBand.muted }]}>
+          <Text style={[styles.welcome, { color: colors.text }]}>
             {query.isLoading
               ? 'Carregando seus números...'
               : 'Seu dinheiro em um só lugar, sem digitar tudo.'}
           </Text>
         )}
+        <View style={styles.actions}>
+          <Shortcuts items={shortcuts} />
+        </View>
       </HeroBand>
-
-      {hasData ? null : shortcuts}
 
       {query.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
       {query.isError ? (
@@ -169,28 +212,11 @@ export function HomeScreen() {
 
       {hasData ? (
         <>
-          <View style={[styles.tabs, { backgroundColor: colors.surface }]}>
-            {TABS.map((item) => {
-              const active = tab === item.value;
-              return (
-                <Pressable
-                  key={item.value}
-                  onPress={() => setTab(item.value)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  style={[styles.tab, active && { backgroundColor: colors.primary }]}
-                >
-                  <Text style={[styles.tabText, { color: active ? '#FFFFFF' : colors.muted }]}>
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Pills role="tab" options={TABS} value={tab} onChange={setTab} />
 
           {tab === 'summary' ? (
             <>
-              {data.pace ? <TodayCard pace={data.pace} month={data.month} /> : null}
+              <AccountsStrip accounts={data.accounts} hidden={hidden} onAdd={() => askNilo()} />
               {data.to_review.length > 0 ? (
                 <CategorizeCard
                   places={data.to_review}
@@ -198,11 +224,18 @@ export function HomeScreen() {
                   onAskNilo={askNilo}
                 />
               ) : null}
-              {shortcuts}
+              {data.pace ? <TodayCard pace={data.pace} month={data.month} /> : null}
               <SummaryTab data={data} onAskNilo={askNilo} onOpenMovements={openMovements} />
             </>
           ) : null}
-          {tab === 'spending' ? <SpendingTab data={data} onSelectMonth={setMonth} /> : null}
+          {tab === 'spending' ? (
+            <SpendingTab
+              data={data}
+              onSelectMonth={setMonth}
+              onPlan={() => navigation.navigate('Tabs', { screen: 'Plan' })}
+              onSelectCategory={openMovements}
+            />
+          ) : null}
           {tab === 'upcoming' ? <UpcomingTab data={data} onAskNilo={askNilo} /> : null}
         </>
       ) : null}
@@ -216,53 +249,86 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingBottom: spacing.xl,
   },
-  tabs: {
+  header: {
     flexDirection: 'row',
-    borderRadius: 999,
-    padding: 4,
+    alignItems: 'center',
+    gap: spacing.sm,
   },
-  tab: {
+  grow: {
     flex: 1,
-    minHeight: 40,
-    borderRadius: 999,
+  },
+  greeting: {
+    fontSize: 24,
+    fontWeight: '500',
+    letterSpacing: -0.4,
+  },
+  date: {
+    fontSize: 13,
+  },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabText: {
-    fontSize: 13,
-    fontWeight: '700',
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
-  greeting: {
-    fontSize: 20,
-    fontFamily: fontFamily.heading,
-  },
-  bandLabel: {
+  label: {
+    flexShrink: 1,
     fontSize: 14,
+    fontWeight: '500',
   },
-  bandValue: {
-    fontSize: 42,
-    fontFamily: fontFamily.heading,
-    letterSpacing: -1,
+  value: {
+    fontSize: 46,
+    fontWeight: '600',
+    letterSpacing: -1.5,
+    marginTop: spacing.sm,
     fontVariant: ['tabular-nums'],
+  },
+  trend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  trendText: {
+    fontSize: 13,
   },
   totals: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
   },
   total: {
     flex: 1,
-    borderRadius: 14,
+    borderRadius: 18,
     padding: spacing.sm + spacing.xs,
-    gap: 2,
+    gap: spacing.xs,
+  },
+  totalHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   totalLabel: {
     fontSize: 12,
-    fontWeight: '600',
   },
   totalValue: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
+  },
+  welcome: {
+    fontSize: 24,
+    fontWeight: '500',
+    letterSpacing: -0.4,
+    paddingVertical: spacing.md,
+  },
+  actions: {
+    marginTop: spacing.md,
   },
 });

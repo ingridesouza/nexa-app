@@ -2,11 +2,12 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text';
 
 import { CategoryIcon } from '../components/CategoryIcon';
 import { FirstSteps } from '../components/insights/FirstSteps';
-import { HeroBand, onBand } from '../components/insights/HeroBand';
+import { HeroBand, useOnBand } from '../components/insights/HeroBand';
 import { ListRow } from '../components/insights/ListRow';
 import { Panel } from '../components/insights/Panel';
 import { LimitSheet, type LimitDraft } from '../components/LimitSheet';
@@ -35,6 +36,7 @@ const suggestedLimit = (item: CategorySpending) => {
 export function PlanScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const colors = useColors();
+  const onBand = useOnBand();
   const queryClient = useQueryClient();
   const month = currentMonth();
   const [draft, setDraft] = useState<LimitDraft | null>(null);

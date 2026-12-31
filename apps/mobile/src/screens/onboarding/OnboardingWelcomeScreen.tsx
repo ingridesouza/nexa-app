@@ -1,14 +1,13 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
+import React from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Aurora } from '../../components/Aurora';
 import { BrandMark } from '../../components/BrandMark';
-import { PrimaryButton } from '../../components/PrimaryButton';
-import { ProgressBar } from '../../components/ProgressBar';
 import { Screen } from '../../components/Screen';
+import { Text } from '../../components/Text';
 import { useColors } from '../../contexts/ThemeContext';
-import { fontFamily, spacing } from '../../theme/tokens';
+import { contentFrame, spacing, withAlpha } from '../../theme/tokens';
 
 type OnboardingWelcomeScreenProps = {
   onNext?: () => void;
@@ -17,182 +16,95 @@ type OnboardingWelcomeScreenProps = {
 export function OnboardingWelcomeScreen({ onNext }: OnboardingWelcomeScreenProps) {
   const colors = useColors();
   const { width } = useWindowDimensions();
-  const pulse = useRef(new Animated.Value(0)).current;
-
-  const heroSize = Math.min(width * (width < 360 ? 0.72 : 0.78), 320);
-  const ringSize = heroSize * 0.88;
-  const haloSize = heroSize * 0.7;
-  const glowSize = heroSize * 0.5;
-  const iconSize = Math.round(heroSize * 0.32);
-
-  const titleSize = width < 360 ? 28 : 32;
-  const subtitleSize = width < 360 ? 16 : 17;
-
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 900, useNativeDriver: true }),
-      ]),
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [pulse]);
-
-  const pulseScale = pulse.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.8, 1.15],
-  });
-  const pulseOpacity = pulse.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.45, 0.95],
-  });
+  const titleSize = width < 360 ? 36 : 44;
 
   return (
-    <Screen contentStyle={styles.screen}>
-      <View style={styles.header}>
-        <BrandMark />
-        <ProgressBar progress={0.5} />
-      </View>
+    <Screen
+      contentStyle={styles.screen}
+      backdrop={<Aurora style={styles.backdrop} fadeTo={colors.backgroundBottom} pattern />}
+    >
+      <BrandMark size={32} />
+
       <View style={styles.main}>
-        <LinearGradient
-          colors={['#EFFCD8', '#D6F3E6', '#F3FAF6']}
-          start={{ x: 0.2, y: 0 }}
-          end={{ x: 0.95, y: 1 }}
-          style={[styles.hero, { width: heroSize, height: heroSize, borderRadius: heroSize / 2 }]}
-        >
-          <View
-            style={[
-              styles.heroRing,
-              { width: ringSize, height: ringSize, borderRadius: ringSize / 2 },
-            ]}
-          />
-          <View
-            style={[
-              styles.heroHalo,
-              { width: haloSize, height: haloSize, borderRadius: haloSize / 2 },
-            ]}
-          />
-          <View
-            style={[
-              styles.heroGlow,
-              { width: glowSize, height: glowSize, borderRadius: glowSize / 2 },
-            ]}
-          />
-          <MaterialIcons name="spa" size={iconSize} color="rgba(11,107,85,0.85)" />
-          <View style={styles.heroDots}>
-            <Animated.View
-              style={[
-                styles.heroDot,
-                styles.heroDotPulse,
-                { transform: [{ scale: pulseScale }], opacity: pulseOpacity },
-              ]}
-            />
-            <View style={styles.heroDot} />
-          </View>
-        </LinearGradient>
-
-        <View style={styles.textGroup}>
-          <Text style={[styles.title, { fontSize: titleSize, color: colors.primary }]}>
-            Aqui você entende para onde seu dinheiro vai.
-          </Text>
-          <Text style={[styles.subtitle, { fontSize: subtitleSize, color: colors.muted }]}>
-            Sem julgamentos.{"\n"}No seu tempo.
-          </Text>
+        <View style={[styles.badge, { borderColor: withAlpha(colors.text, 0.4) }]}>
+          <Feather name="credit-card" size={22} color={colors.text} />
         </View>
+        <Text
+          accessibilityRole="header"
+          style={[
+            styles.title,
+            { color: colors.text, fontSize: titleSize, lineHeight: titleSize * 1.12 },
+          ]}
+        >
+          Entenda para onde seu dinheiro vai
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          Sem julgamentos, no seu tempo.
+        </Text>
       </View>
 
-      <View style={styles.footer}>
-        <PrimaryButton
-          label="Próximo"
-          onPress={() => onNext?.()}
-          accessibilityLabel="Próximo"
-          pressScale={0.98}
-          buttonStyle={styles.button}
-          textStyle={[styles.buttonText, { fontFamily: fontFamily.bodySemibold }]}
-        />
-      </View>
+      <Pressable
+        onPress={() => onNext?.()}
+        accessibilityRole="button"
+        accessibilityLabel="Próximo"
+        style={({ pressed }) => [styles.next, pressed && styles.pressed]}
+      >
+        <Text style={[styles.nextText, { color: colors.text }]}>Próximo</Text>
+        <View style={[styles.arrow, { backgroundColor: colors.primary }]}>
+          <Feather name="arrow-right" size={24} color="#FFFFFF" />
+        </View>
+      </Pressable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
-    paddingTop: spacing.xl,
+    ...contentFrame,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
-    justifyContent: 'space-between',
   },
-  header: {
-    gap: spacing.lg,
+  backdrop: {
+    bottom: '30%',
   },
   main: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.lg,
+    justifyContent: 'flex-end',
+    gap: spacing.md,
+    paddingBottom: spacing.xl,
   },
-  hero: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-  },
-  heroRing: {
-    position: 'absolute',
+  badge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     borderWidth: 1.5,
-    borderColor: 'rgba(11, 107, 85, 0.18)',
-  },
-  heroHalo: {
-    position: 'absolute',
-    top: '12%',
-    left: '12%',
-    backgroundColor: 'rgba(255, 255, 255, 0.75)',
-  },
-  heroGlow: {
-    position: 'absolute',
-    bottom: '12%',
-    right: '18%',
-    backgroundColor: 'rgba(11, 107, 85, 0.18)',
-  },
-  heroDots: {
-    marginTop: spacing.sm,
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  heroDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: 'rgba(11, 107, 85, 0.35)',
-  },
-  heroDotPulse: {
-    backgroundColor: 'rgba(11, 107, 85, 0.6)',
-  },
-  textGroup: {
+    borderStyle: 'dashed',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
   },
   title: {
-    fontFamily: fontFamily.heading,
-    textAlign: 'center',
-    letterSpacing: -0.4,
+    letterSpacing: -1.6,
   },
   subtitle: {
-    fontFamily: fontFamily.body,
-    textAlign: 'center',
-    lineHeight: 24,
-  },
-  footer: {
-    gap: spacing.md,
-  },
-  button: {
-    height: 56,
-    width: '100%',
-    justifyContent: 'center',
-    paddingVertical: 0,
-  },
-  buttonText: {
     fontSize: 16,
+  },
+  next: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  nextText: {
+    fontSize: 18,
+    fontWeight: '500',
+  },
+  arrow: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -1,20 +1,13 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
-import { DismissKeyboardView } from '../../components/DismissKeyboardView';
+import { AuthShell } from '../../components/AuthShell';
+import { Field } from '../../components/Field';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ProgressBar } from '../../components/ProgressBar';
-import { Screen } from '../../components/Screen';
+import { Text } from '../../components/Text';
 import { useRegisterFlow } from '../../contexts/RegisterFlowContext';
 import { useColors } from '../../contexts/ThemeContext';
 import type { RegisterFlowParamList } from '../../navigation/RegisterFlow';
@@ -41,7 +34,7 @@ function getStrengthLabel(strength: PasswordStrength): string {
     case 'weak':
       return 'Fraca';
     case 'medium':
-      return 'Media';
+      return 'Média';
     case 'strong':
       return 'Forte';
   }
@@ -52,28 +45,9 @@ export function RegisterPasswordScreen() {
   const colors = useColors();
   const { state, setPassword } = useRegisterFlow();
   const [password, setPasswordLocal] = useState(state.password);
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
 
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
   const strengthAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [fadeAnim, slideAnim]);
 
   const strength = getPasswordStrength(password);
   const strengthPercent = strength === 'weak' ? 0.33 : strength === 'medium' ? 0.66 : 1;
@@ -109,311 +83,109 @@ export function RegisterPasswordScreen() {
       return;
     }
     if (password.length < MIN_PASSWORD) {
-      setError(`A senha deve ter no minimo ${MIN_PASSWORD} caracteres.`);
+      setError(`A senha deve ter no mínimo ${MIN_PASSWORD} caracteres.`);
       return;
     }
     setPassword(password);
     navigation.navigate('RegisterConfirm');
   };
 
-  const getInputBorderColor = () => {
-    if (error) return colors.danger;
-    if (isFocused) return colors.primary;
-    if (isValid) return getStrengthColor(strength);
-    return colors.border;
-  };
+  const tips = [
+    { label: 'Mínimo de 8 caracteres', done: isValid },
+    { label: 'Letras maiúsculas e minúsculas', done: /[A-Z]/.test(password) && /[a-z]/.test(password) },
+    { label: 'Números ou símbolos', done: /\d|[!@#$%^&*(),.?":{}|<>]/.test(password) },
+  ];
 
   return (
-    <Screen contentStyle={styles.screen} keyboardAvoiding>
-      <DismissKeyboardView>
-        <View style={styles.wrapper}>
-          <View style={styles.content}>
-            <View style={styles.topBar}>
-              <Pressable
-                style={[styles.backButton, { backgroundColor: colors.surface, borderColor: `${colors.muted}30` }]}
-                onPress={() => navigation.goBack()}
-                accessibilityLabel="Voltar"
-              >
-                <MaterialIcons name="chevron-left" size={24} color={colors.text} />
-              </Pressable>
-              <Text style={[styles.title, { color: colors.text }]}>Criar conta</Text>
-              <View style={styles.backPlaceholder} />
-            </View>
-
-            <View style={styles.progress}>
-              <ProgressBar progress={3 / 4} />
-            </View>
-
+    <AuthShell
+      title={'Crie uma\nsenha'}
+      hint="Ela protege tudo o que você guardar aqui."
+      progress={3 / 4}
+      onBack={() => navigation.goBack()}
+      footer={
+        <PrimaryButton
+          label="Continuar"
+          onPress={handleContinue}
+          disabled={!isValid}
+          accessibilityLabel="Continuar para revisão"
+          pressScale={0.98}
+        />
+      }
+    >
+      <Field
+        label="Senha"
+        placeholder="Mínimo de 8 caracteres"
+        secret
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoFocus
+        value={password}
+        invalid={!!error}
+        onChangeText={handleChangeText}
+        onSubmitEditing={handleContinue}
+      />
+      {password.length > 0 ? (
+        <View style={styles.strength}>
+          <View style={[styles.bar, { backgroundColor: colors.border }]}>
             <Animated.View
               style={[
-                styles.center,
+                styles.fill,
                 {
-                  opacity: fadeAnim,
-                  transform: [{ translateY: slideAnim }],
+                  width: strengthAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0%', '100%'],
+                  }),
+                  backgroundColor: getStrengthColor(strength),
                 },
               ]}
-            >
-              <View style={[styles.iconContainer, { backgroundColor: `${colors.primary}15` }]}>
-                <MaterialIcons name="lock" size={36} color={colors.primary} />
-              </View>
-
-              <Text style={[styles.headline, { color: colors.text }]}>Crie uma senha</Text>
-              <Text style={[styles.subheadline, { color: colors.muted }]}>Proteja sua conta com uma senha forte</Text>
-
-              <View style={styles.inputContainer}>
-                <TextInput
-                  style={[
-                    styles.input,
-                    { borderColor: getInputBorderColor(), color: colors.text, backgroundColor: colors.surface },
-                    isFocused && [styles.inputFocused, { shadowColor: colors.primary }],
-                  ]}
-                  placeholder="Minimo 8 caracteres"
-                  placeholderTextColor={colors.muted}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoFocus
-                  value={password}
-                  onChangeText={handleChangeText}
-                  onFocus={() => setIsFocused(true)}
-                  onBlur={() => setIsFocused(false)}
-                  accessibilityLabel="Senha"
-                  accessibilityHint="Crie uma senha segura"
-                />
-                <Pressable
-                  style={styles.eyeButton}
-                  onPress={() => setShowPassword(!showPassword)}
-                  accessibilityLabel={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                >
-                  <MaterialIcons
-                    name={showPassword ? 'visibility-off' : 'visibility'}
-                    size={22}
-                    color={colors.muted}
-                  />
-                </Pressable>
-              </View>
-
-              {password.length > 0 && (
-                <View style={styles.strengthContainer}>
-                  <View style={[styles.strengthBar, { backgroundColor: colors.border }]}>
-                    <Animated.View
-                      style={[
-                        styles.strengthFill,
-                        {
-                          width: strengthAnim.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: ['0%', '100%'],
-                          }),
-                          backgroundColor: getStrengthColor(strength),
-                        },
-                      ]}
-                    />
-                  </View>
-                  <Text style={[styles.strengthLabel, { color: getStrengthColor(strength) }]}>
-                    {getStrengthLabel(strength)}
-                  </Text>
-                </View>
-              )}
-
-              {error ? (
-                <View style={styles.errorContainer}>
-                  <MaterialIcons name="error-outline" size={14} color={colors.danger} />
-                  <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
-                </View>
-              ) : (
-                <View style={styles.tipsContainer}>
-                  <View style={styles.tipRow}>
-                    <MaterialIcons
-                      name={password.length >= MIN_PASSWORD ? 'check-circle' : 'radio-button-unchecked'}
-                      size={16}
-                      color={password.length >= MIN_PASSWORD ? colors.success : colors.muted}
-                    />
-                    <Text style={[styles.tipText, { color: password.length >= MIN_PASSWORD ? colors.success : colors.muted }]}>
-                      Minimo 8 caracteres
-                    </Text>
-                  </View>
-                  <View style={styles.tipRow}>
-                    <MaterialIcons
-                      name={/[A-Z]/.test(password) && /[a-z]/.test(password) ? 'check-circle' : 'radio-button-unchecked'}
-                      size={16}
-                      color={/[A-Z]/.test(password) && /[a-z]/.test(password) ? colors.success : colors.muted}
-                    />
-                    <Text style={[styles.tipText, { color: /[A-Z]/.test(password) && /[a-z]/.test(password) ? colors.success : colors.muted }]}>
-                      Letras maiusculas e minusculas
-                    </Text>
-                  </View>
-                  <View style={styles.tipRow}>
-                    <MaterialIcons
-                      name={/\d/.test(password) || /[!@#$%^&*(),.?":{}|<>]/.test(password) ? 'check-circle' : 'radio-button-unchecked'}
-                      size={16}
-                      color={/\d/.test(password) || /[!@#$%^&*(),.?":{}|<>]/.test(password) ? colors.success : colors.muted}
-                    />
-                    <Text style={[styles.tipText, { color: (/\d/.test(password) || /[!@#$%^&*(),.?":{}|<>]/.test(password)) ? colors.success : colors.muted }]}>
-                      Numeros ou simbolos
-                    </Text>
-                  </View>
-                </View>
-              )}
-            </Animated.View>
-
-            <View style={styles.footer}>
-              <PrimaryButton
-                label="Continuar"
-                onPress={handleContinue}
-                disabled={!isValid}
-                accessibilityLabel="Continuar para revisao"
-                gradientColors={isValid ? [colors.primary, colors.primaryLight] : [colors.border, colors.border]}
-                pressScale={0.98}
-                buttonStyle={styles.button}
-                rightIcon={<MaterialIcons name="arrow-forward" size={18} color="#fff" />}
-              />
-            </View>
+            />
           </View>
+          <Text style={[styles.tip, { color: getStrengthColor(strength) }]}>
+            {getStrengthLabel(strength)}
+          </Text>
         </View>
-      </DismissKeyboardView>
-    </Screen>
+      ) : null}
+      {error ? (
+        <Text style={[styles.tip, { color: colors.danger }]}>{error}</Text>
+      ) : (
+        tips.map((tip) => (
+          <View key={tip.label} style={styles.row}>
+            <Feather
+              name={tip.done ? 'check-circle' : 'circle'}
+              size={15}
+              color={tip.done ? colors.success : colors.muted}
+            />
+            <Text style={[styles.tip, { color: tip.done ? colors.success : colors.muted }]}>
+              {tip.label}
+            </Text>
+          </View>
+        ))
+      )}
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.lg,
-    gap: 0,
-  },
-  wrapper: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  backPlaceholder: {
-    width: 40,
-    height: 40,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  progress: {
-    marginTop: spacing.sm,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
-  },
-  iconContainer: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  headline: {
-    fontSize: 26,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  subheadline: {
-    fontSize: 16,
-    marginBottom: spacing.lg,
-  },
-  inputContainer: {
-    width: '100%',
-    position: 'relative',
-  },
-  input: {
-    width: '100%',
-    borderWidth: 2,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    paddingRight: 50,
-    fontSize: 18,
-    textAlign: 'center',
-  },
-  inputFocused: {
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  eyeButton: {
-    position: 'absolute',
-    right: spacing.md,
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-  },
-  strengthContainer: {
-    width: '100%',
+  strength: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.sm,
   },
-  strengthBar: {
+  bar: {
     flex: 1,
     height: 6,
-    borderRadius: 3,
+    borderRadius: radius.full,
     overflow: 'hidden',
   },
-  strengthFill: {
+  fill: {
     height: '100%',
-    borderRadius: 3,
   },
-  strengthLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    width: 50,
-    textAlign: 'right',
-  },
-  errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: spacing.xs,
-  },
-  error: {
-    fontSize: 13,
-  },
-  tipsContainer: {
-    width: '100%',
-    gap: spacing.xs,
-    marginTop: spacing.md,
-  },
-  tipRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  tipText: {
+  tip: {
     fontSize: 13,
-  },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
-  button: {
-    height: 56,
   },
 });

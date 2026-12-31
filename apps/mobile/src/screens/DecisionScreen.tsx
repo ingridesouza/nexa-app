@@ -1,10 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 
 import { Card } from '../components/Card';
-import { HeroBand, onBand } from '../components/insights/HeroBand';
+import { HeroBand, useOnBand } from '../components/insights/HeroBand';
 import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
@@ -20,6 +21,7 @@ const QUICK_AMOUNTS = [50, 100, 200, 500];
 
 export function DecisionScreen() {
   const colors = useColors();
+  const onBand = useOnBand();
   const navigation = useNavigation();
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<Category | null>(null);

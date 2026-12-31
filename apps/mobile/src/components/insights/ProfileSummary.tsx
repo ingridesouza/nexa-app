@@ -1,7 +1,8 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 
 import { useColors } from '../../contexts/ThemeContext';
 import { useInsights } from '../../hooks/useInsights';
@@ -46,7 +47,7 @@ export function ProfileSummary({ user }: { user?: User | null }) {
         {facts.map((fact) => (
           <View
             key={fact.label}
-            style={[styles.fact, { backgroundColor: withAlpha(colors.primary, 0.06) }]}
+            style={[styles.fact, { backgroundColor: colors.inputBackground }]}
           >
             <Text style={[styles.label, { color: colors.muted }]}>{fact.label}</Text>
             <Text style={[styles.value, { color: colors.text }]}>{fact.value}</Text>
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
   fact: {
     flexBasis: '47%',
     flexGrow: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: spacing.sm + spacing.xs,
     gap: 2,
   },
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   goals: {
     flexDirection: 'row',

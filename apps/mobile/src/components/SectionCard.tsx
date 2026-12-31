@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle } from 'react-native';
+import { Text } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
 import { radius, shadow, spacing } from '../theme/tokens';
@@ -19,10 +20,7 @@ export function SectionCard({ title, subtitle, children, style, action }: Sectio
     <View
       style={[
         styles.card,
-        {
-          backgroundColor: colors.cardBackground,
-          borderColor: colors.border,
-        },
+        { backgroundColor: colors.cardBackground },
         style,
       ]}
     >
@@ -42,9 +40,8 @@ export function SectionCard({ title, subtitle, children, style, action }: Sectio
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
+    borderRadius: radius.xl - 4,
+    padding: spacing.md + 2,
     ...shadow.card,
     gap: spacing.md,
   },
@@ -58,8 +55,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   title: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '500',
   },
   subtitle: {
     fontSize: 12,

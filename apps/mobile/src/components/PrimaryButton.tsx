@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, TextStyle, View, ViewStyle } from 'react-native';
+import { Text } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
 import { fontFamily, radius, spacing } from '../theme/tokens';
@@ -60,8 +61,10 @@ export function PrimaryButton({
 const styles = StyleSheet.create({
   button: {
     borderRadius: radius.full,
+    minHeight: 56,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
     flexDirection: 'row',

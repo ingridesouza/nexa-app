@@ -36,7 +36,7 @@ export function AppStack() {
       <Stack.Screen
         name="SetBudget"
         component={SetBudgetScreen}
-        options={{ title: 'Definir limites', headerTitle: '', presentation: 'modal' }}
+        options={{ title: 'Definir limites', headerShown: false, presentation: 'modal' }}
       />
       <Stack.Screen name="Decision" component={DecisionScreen} options={{ headerShown: false }} />
       <Stack.Screen
@@ -52,12 +52,12 @@ export function AppStack() {
       <Stack.Screen
         name="Import"
         component={ImportScreen}
-        options={{ title: 'Importar extrato', headerTitle: '' }}
+        options={{ title: 'Importar extrato', headerShown: false }}
       />
       <Stack.Screen
         name="ImportReview"
         component={ImportReviewScreen}
-        options={{ title: 'Revisar importação', headerTitle: '' }}
+        options={{ title: 'Revisar importação', headerShown: false }}
       />
     </Stack.Navigator>
   );

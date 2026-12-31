@@ -1,17 +1,11 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { Platform, Pressable, RefreshControl, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '../components/Text';
 
+import { Aurora } from '../components/Aurora';
 import { ProfileSummary } from '../components/insights/ProfileSummary';
 import { LabeledField } from '../components/LabeledField';
 import { PageHeader } from '../components/PageHeader';
@@ -187,17 +181,17 @@ export function ProfileScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       contentStyle={styles.container}
       refreshControl={refreshControl}
+      backdrop={<Aurora style={styles.backdrop} fadeTo={colors.backgroundBottom} />}
     >
       <PageHeader title="Perfil" />
 
       <View style={styles.header}>
-        <View style={styles.headerInfo}>
-          <ProfileHeader
-            name={displayName}
-            avatarUrl={profile?.avatar_url}
-            fallbackText={profile?.email}
-          />
-        </View>
+        <ProfileHeader
+          name={displayName}
+          subtitle={profile?.email ?? ''}
+          avatarUrl={profile?.avatar_url}
+          fallbackText={profile?.email}
+        />
         <Pressable
           onPress={() => setIsEditing(true)}
           disabled={isEditing}
@@ -205,14 +199,14 @@ export function ProfileScreen() {
           accessibilityLabel="Editar perfil"
           style={({ pressed }) => [
             styles.editButton,
-            { borderColor: `${colors.primary}40`, backgroundColor: colors.surface },
+            { backgroundColor: colors.primary },
             pressed && !isEditing ? styles.editButtonPressed : null,
             isEditing ? styles.editButtonDisabled : null,
           ]}
         >
-          <MaterialIcons name="edit" size={16} color={colors.primary} />
-          <Text style={[styles.editButtonText, { color: colors.primary }]}>
-            {isEditing ? 'Editando' : 'Editar'}
+          <Feather name="edit-2" size={15} color="#FFFFFF" />
+          <Text style={[styles.editButtonText, { color: '#FFFFFF' }]}>
+            {isEditing ? 'Editando' : 'Editar perfil'}
           </Text>
         </Pressable>
       </View>
@@ -346,11 +340,7 @@ export function ProfileScreen() {
       >
         <View style={styles.themeRow}>
           <View style={styles.themeInfo}>
-            <MaterialIcons
-              name={isDark ? 'dark-mode' : 'light-mode'}
-              size={20}
-              color={colors.primary}
-            />
+            <Feather name={isDark ? 'moon' : 'sun'} size={18} color={colors.text} />
             <View>
               <Text style={[styles.themeLabel, { color: colors.text }]}>Modo escuro</Text>
               <Text style={[styles.themeHint, { color: colors.muted }]}>
@@ -364,6 +354,8 @@ export function ProfileScreen() {
             trackColor={{ false: colors.border, true: colors.primary }}
             thumbColor={isDark ? '#fff' : '#f4f3f4'}
             ios_backgroundColor={colors.border}
+            // The web ignores thumbColor when on and draws its own teal.
+            {...(Platform.OS === 'web' ? { activeThumbColor: '#fff' } : {})}
           />
         </View>
       </SectionCard>
@@ -379,10 +371,10 @@ export function ProfileScreen() {
           style={({ pressed }) => [styles.actionRow, pressed ? styles.actionPressed : null]}
         >
           <View style={styles.actionLeft}>
-            <MaterialIcons name="file-upload" size={18} color={colors.primary} />
+            <Feather name="upload" size={18} color={colors.text} />
             <Text style={[styles.actionText, { color: colors.text }]}>Arquivos importados</Text>
           </View>
-          <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+          <Feather name="chevron-right" size={18} color={colors.muted} />
         </Pressable>
         <Pressable
           onPress={signOut}
@@ -391,14 +383,14 @@ export function ProfileScreen() {
           style={({ pressed }) => [styles.actionRow, pressed ? styles.actionPressed : null]}
         >
           <View style={styles.actionLeft}>
-            <MaterialIcons name="logout" size={18} color={colors.danger} />
+            <Feather name="log-out" size={18} color={colors.danger} />
             <Text style={[styles.actionText, { color: colors.text }]}>Sair</Text>
           </View>
-          <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+          <Feather name="chevron-right" size={18} color={colors.muted} />
         </Pressable>
         <View style={styles.actionRowDisabled}>
           <View style={styles.actionLeft}>
-            <MaterialIcons name="delete-outline" size={18} color={colors.muted} />
+            <Feather name="trash-2" size={18} color={colors.muted} />
             <Text style={[styles.actionTextDisabled, { color: colors.muted }]}>Excluir conta</Text>
           </View>
           <Text style={[styles.actionHint, { color: colors.muted }]}>Em breve</Text>
@@ -447,24 +439,20 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     paddingBottom: spacing.xl,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+  backdrop: {
+    bottom: '60%',
   },
-  headerInfo: {
-    flex: 1,
-    minWidth: 0,
+  header: {
+    alignItems: 'center',
+    gap: spacing.md,
   },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.lg,
-    borderWidth: 1,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    minHeight: 44,
+    borderRadius: radius.full,
   },
   editButtonPressed: {
     transform: [{ scale: 0.98 }],

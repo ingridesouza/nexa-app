@@ -1,17 +1,11 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text';
 
+import { Aurora } from '../components/Aurora';
 import { Card } from '../components/Card';
 import { ActionCard } from '../components/chat/ActionCard';
 import { Bubble } from '../components/chat/Bubble';
@@ -26,7 +20,7 @@ import { useColors } from '../contexts/ThemeContext';
 import { useAssistant } from '../hooks/useAssistant';
 import type { AppStackParamList } from '../navigation/AppStack';
 import type { AppTabsParamList } from '../navigation/AppTabs';
-import { contentFrame, radius, spacing, withAlpha } from '../theme/tokens';
+import { contentFrame, radius, shadow, spacing } from '../theme/tokens';
 import { pickAttachment } from '../utils/pickAttachment';
 
 const SUGGESTIONS = [
@@ -96,7 +90,11 @@ export function AssistantScreen() {
   const askConsent = data?.configured && !data.consented;
 
   return (
-    <Screen keyboardAvoiding contentStyle={styles.screen}>
+    <Screen
+      keyboardAvoiding
+      contentStyle={styles.screen}
+      backdrop={<Aurora style={styles.backdrop} fadeTo={colors.backgroundBottom} />}
+    >
       <PageHeader
         title="Nilo"
         subtitle="Assistente com inteligência artificial"
@@ -107,7 +105,7 @@ export function AssistantScreen() {
             accessibilityLabel="Opções da conversa"
             style={[styles.menuButton, { backgroundColor: colors.surface }]}
           >
-            <MaterialIcons name="more-horiz" size={22} color={colors.text} />
+            <Feather name="more-horizontal" size={22} color={colors.text} />
           </Pressable>
         }
       />
@@ -132,7 +130,7 @@ export function AssistantScreen() {
         {data && items.length === 0 && !send.isPending ? (
           <View style={styles.welcome}>
             <Text style={[styles.welcomeTitle, { color: colors.text }]}>
-              Oi{firstName ? `, ${firstName}` : ''}. Me manda seu extrato?
+              Oi{firstName ? `, ${firstName}` : ''}.{'\n'}Me manda seu extrato?
             </Text>
             <Pressable
               onPress={attach}
@@ -140,17 +138,16 @@ export function AssistantScreen() {
               accessibilityLabel="Anexar extrato ou fatura"
               style={({ pressed }) => [
                 styles.drop,
-                {
-                  backgroundColor: withAlpha(colors.nilo, 0.06),
-                  borderColor: withAlpha(colors.nilo, 0.45),
-                },
+                shadow.card,
+                { backgroundColor: colors.surface },
                 pressed && { opacity: 0.8 },
               ]}
             >
-              <View style={[styles.dropIcon, { backgroundColor: colors.nilo }]}>
-                <MaterialIcons name="upload-file" size={28} color={colors.surface} />
+              <Aurora style={styles.dropWash} />
+              <View style={[styles.dropIcon, { backgroundColor: colors.primary }]}>
+                <Feather name="paperclip" size={24} color="#FFFFFF" />
               </View>
-              <Text style={[styles.dropTitle, { color: colors.nilo }]}>
+              <Text style={[styles.dropTitle, { color: colors.text }]}>
                 Anexar extrato ou fatura
               </Text>
               <Text style={[styles.consentText, { color: colors.muted }]}>
@@ -265,9 +262,9 @@ export function AssistantScreen() {
               key={suggestion}
               onPress={() => submit(suggestion)}
               accessibilityRole="button"
-              style={[styles.chip, { backgroundColor: withAlpha(colors.nilo, 0.12) }]}
+              style={[styles.chip, { backgroundColor: colors.surface }]}
             >
-              <Text style={[styles.chipText, { color: colors.nilo }]}>{suggestion}</Text>
+              <Text style={[styles.chipText, { color: colors.text }]}>{suggestion}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -364,32 +361,37 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   welcome: {
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   welcomeTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -1,
+  },
+  backdrop: {
+    bottom: '62%',
   },
   drop: {
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: 2,
-    borderStyle: 'dashed',
     borderRadius: radius.xl,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
+    overflow: 'hidden',
+  },
+  dropWash: {
+    bottom: '35%',
   },
   dropIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dropTitle: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   consentTitle: {
     fontSize: 17,

@@ -1,12 +1,13 @@
-import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
-import { fontFamily, radius, spacing, withAlpha } from '../../theme/tokens';
+import { radius, spacing, withAlpha } from '../../theme/tokens';
 import type { Insights } from '../../types/insights';
 import { formatCurrencyBRL } from '../../utils/formatCurrencyBRL';
 import { shortDay } from '../../utils/month';
+import { Card } from '../Card';
+import { Text } from '../Text';
 
 type Props = {
   pace: NonNullable<Insights['pace']>;
@@ -21,16 +22,16 @@ export function TodayCard({ pace, month }: Props) {
   const bills = Number(pace.to_come);
 
   return (
-    <View style={[styles.card, { backgroundColor: withAlpha(tone, 0.12) }]}>
+    <Card style={styles.card}>
       <View style={styles.header}>
-        <View style={[styles.icon, { backgroundColor: tone }]}>
-          <MaterialIcons name={short ? 'priority-high' : 'wb-sunny'} size={20} color="#FFFFFF" />
-        </View>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           {short ? 'O mês está apertado' : 'Hoje dá para gastar'}
         </Text>
+        <View style={[styles.tag, { backgroundColor: withAlpha(tone, 0.12) }]}>
+          <Text style={[styles.tagText, { color: tone }]}>{short ? 'atenção' : 'no ritmo'}</Text>
+        </View>
       </View>
-      <Text style={[styles.value, { color: tone }]}>
+      <Text style={[styles.value, { color: short ? colors.danger : colors.text }]}>
         {formatCurrencyBRL(short ? Math.abs(Number(pace.left)) : pace.per_day)}
       </Text>
       <Text style={[styles.detail, { color: colors.textSecondary }]}>
@@ -54,35 +55,38 @@ export function TodayCard({ pace, month }: Props) {
       <Text style={[styles.foot, { color: colors.muted }]}>
         Com base no que está aqui até {shortDay(pace.through)}.
       </Text>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.xl,
-    padding: spacing.md,
     gap: spacing.sm,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: {
-    fontSize: 16,
-    fontWeight: '800',
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '500',
+  },
+  tag: {
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs,
+  },
+  tagText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
   value: {
     fontSize: 36,
-    fontFamily: fontFamily.heading,
+    fontWeight: '600',
+    letterSpacing: -1,
     fontVariant: ['tabular-nums'],
   },
   detail: {
@@ -90,7 +94,7 @@ const styles = StyleSheet.create({
   },
   warning: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   foot: {
     fontSize: 12,

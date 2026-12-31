@@ -1,7 +1,10 @@
 import { Caveat_700Bold } from '@expo-google-fonts/caveat';
-import { Outfit_700Bold } from '@expo-google-fonts/outfit';
-import { WorkSans_400Regular, WorkSans_600SemiBold } from '@expo-google-fonts/work-sans';
-import { MaterialIcons } from '@expo/vector-icons';
+import {
+  InterTight_400Regular,
+  InterTight_500Medium,
+  InterTight_600SemiBold,
+} from '@expo-google-fonts/inter-tight';
+import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -24,11 +27,13 @@ export function useFontsReady() {
  */
 export function FontsProvider({ children }: { children: React.ReactNode }) {
   const [fontsLoaded, fontError] = useFonts({
-    Outfit_700Bold,
-    WorkSans_400Regular,
-    WorkSans_600SemiBold,
+    InterTight_400Regular,
+    InterTight_500Medium,
+    InterTight_600SemiBold,
     Caveat_700Bold,
     ...MaterialIcons.font,
+    ...Feather.font,
+    ...Ionicons.font,
   });
 
   // Web-only: expo-font's load-listener isn't supported in every browser

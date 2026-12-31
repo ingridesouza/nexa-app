@@ -1,13 +1,14 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
-import { radius, spacing } from '../theme/tokens';
+import { radius, spacing, withAlpha } from '../theme/tokens';
 
 type CategoryChipProps = {
   label: string;
-  iconName: keyof typeof MaterialIcons.glyphMap;
+  iconName: keyof typeof Ionicons.glyphMap;
   color: string;
   isSelected?: boolean;
   onPress?: () => void;
@@ -28,13 +29,13 @@ export function CategoryChip({
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: colors.cardBackground, borderColor: colors.border },
+        { backgroundColor: colors.cardBackground, borderColor: colors.cardBackground },
         isSelected && [styles.chipSelected, { borderColor: colors.primary, backgroundColor: `${colors.primary}12` }],
         pressed && styles.chipPressed,
       ]}
     >
-      <View style={[styles.iconWrapper, { backgroundColor: `${color}22` }]}>
-        <MaterialIcons name={iconName} size={14} color={color} />
+      <View style={[styles.iconWrapper, { backgroundColor: withAlpha(color, 0.12) }]}>
+        <Ionicons name={iconName} size={14} color={color} />
       </View>
       <Text
         style={[
@@ -57,7 +58,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderWidth: 1,
   },
   chipSelected: {},
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     maxWidth: 120,
   },
 });

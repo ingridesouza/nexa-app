@@ -1,33 +1,28 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Feather, MaterialIcons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useState } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '../../contexts/ThemeContext';
-import { shadow, spacing } from '../../theme/tokens';
-import { FabButton } from './FabButton';
-import { TabItem } from './TabItem';
+import { useColors } from '../../contexts/ThemeContext';
+import { gradients, shadow, spacing } from '../../theme/tokens';
 
 type TabConfig = {
   label: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
+  icon: keyof typeof Feather.glyphMap;
 };
 
 const TAB_CONFIG: Record<string, TabConfig> = {
   Home: { label: 'Início', icon: 'home' },
-  Movements: { label: 'Movimentações', icon: 'receipt-long' },
-  Plan: { label: 'Planejar', icon: 'show-chart' },
-  Assistant: { label: 'Conversar com o Nilo', icon: 'auto-awesome' },
-  Profile: { label: 'Perfil', icon: 'person-outline' },
+  Movements: { label: 'Movimentações', icon: 'list' },
+  Assistant: { label: 'Conversar com o Nilo', icon: 'message-circle' },
+  Plan: { label: 'Planejar', icon: 'target' },
+  Profile: { label: 'Perfil', icon: 'user' },
 };
 
-/** Raised in the middle of the bar, since it is where the app is used. */
+/** Nilo sits in the middle with the brand's color, since it is where the app is used. */
 const CENTER_ROUTE = 'Assistant';
-
-const BAR_HEIGHT = 74;
-const FAB_SIZE = 62;
-const FAB_OVERFLOW = 18;
 
 /** Lets the message box sit right on top of the keyboard. */
 function useKeyboardVisible() {
@@ -48,122 +43,94 @@ function useKeyboardVisible() {
 
 export function MainTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { isDark, colors } = useTheme();
+  const colors = useColors();
   const keyboardVisible = useKeyboardVisible();
-
-  const theme = useMemo(
-    () => ({
-      barBackground: isDark ? colors.surface : 'rgba(255, 255, 255, 0.96)',
-      barBorder: isDark ? colors.border : 'rgba(148, 163, 184, 0.2)',
-      activePill: isDark ? 'rgba(255, 255, 255, 0.08)' : `${colors.primary}15`,
-      activeColor: isDark ? '#ffffff' : colors.primary,
-      inactiveColor: isDark ? 'rgba(226, 232, 240, 0.7)' : colors.muted,
-    }),
-    [isDark, colors],
-  );
-
-  const bottomPadding = Math.max(insets.bottom, spacing.md);
-
-  const handleNavigate = (routeName: string, routeKey: string, isFocused: boolean) => {
-    const event = navigation.emit({
-      type: 'tabPress',
-      target: routeKey,
-      canPreventDefault: true,
-    });
-    if (!isFocused && !event.defaultPrevented) {
-      navigation.navigate(routeName);
-    }
-  };
 
   if (keyboardVisible) {
     return null;
   }
 
-  const centerIndex = state.routes.findIndex((route) => route.name === CENTER_ROUTE);
-  const center = state.routes[centerIndex];
-
   return (
     <View
       style={[
-        styles.container,
+        styles.bar,
         {
           backgroundColor: colors.backgroundBottom,
-          paddingBottom: bottomPadding,
-          height: BAR_HEIGHT + FAB_OVERFLOW + bottomPadding,
+          paddingBottom: Math.max(insets.bottom, spacing.md),
         },
       ]}
     >
-      <View
-        style={[
-          styles.bar,
-          {
-            backgroundColor: theme.barBackground,
-            borderColor: theme.barBorder,
-          },
-          !isDark ? shadow.card : null,
-        ]}
-      >
-        <View style={styles.items}>
-          {state.routes.map((route, index) => {
-            if (route.name === CENTER_ROUTE) {
-              return <View key={route.key} style={{ width: FAB_SIZE }} />;
-            }
-            const { options } = descriptors[route.key];
-            const isFocused = state.index === index;
-            const config = TAB_CONFIG[route.name] ?? {
-              label: options.title ?? route.name,
-              icon: 'circle',
-            };
-            return (
-              <TabItem
-                key={route.key}
-                iconName={config.icon}
-                isFocused={isFocused}
-                onPress={() => handleNavigate(route.name, route.key, isFocused)}
-                onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-                activeBackground={theme.activePill}
-                activeColor={theme.activeColor}
-                inactiveColor={theme.inactiveColor}
-                accessibilityLabel={options.tabBarAccessibilityLabel ?? config.label}
-              />
-            );
-          })}
-        </View>
-        <FabButton
-          onPress={() => handleNavigate(center.name, center.key, state.index === centerIndex)}
-          size={FAB_SIZE}
-          icon={TAB_CONFIG[CENTER_ROUTE].icon}
-          selected={state.index === centerIndex}
-          accessibilityLabel={TAB_CONFIG[CENTER_ROUTE].label}
-          style={styles.fab}
-        />
-      </View>
+      {state.routes.map((route, index) => {
+        const focused = state.index === index;
+        const center = route.name === CENTER_ROUTE;
+        const config = TAB_CONFIG[route.name];
+        const press = () => {
+          const event = navigation.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (!focused && !event.defaultPrevented) {
+            navigation.navigate(route.name);
+          }
+        };
+        return (
+          <Pressable
+            key={route.key}
+            onPress={press}
+            onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+            accessibilityRole="button"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={descriptors[route.key].options.tabBarAccessibilityLabel ?? config.label}
+            style={({ pressed }) => [
+              styles.button,
+              shadow.card,
+              center && styles.center,
+              { backgroundColor: focused ? colors.primary : colors.surface },
+              pressed && styles.pressed,
+            ]}
+          >
+            {center ? (
+              <>
+                <LinearGradient
+                  colors={gradients.nilo}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[StyleSheet.absoluteFill, styles.center]}
+                />
+                <MaterialIcons name="auto-awesome" size={26} color="#FFFFFF" />
+              </>
+            ) : (
+              <Feather name={config.icon} size={21} color={focused ? '#FFFFFF' : colors.text} />
+            )}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
   },
-  bar: {
-    height: BAR_HEIGHT,
-    borderRadius: 999,
-    borderWidth: 1,
-    justifyContent: 'center',
-    overflow: 'visible',
-  },
-  items: {
-    flexDirection: 'row',
+  button: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    gap: spacing.xs,
+    justifyContent: 'center',
   },
-  fab: {
-    position: 'absolute',
-    top: -FAB_OVERFLOW,
-    left: '50%',
-    transform: [{ translateX: -FAB_SIZE / 2 }],
+  center: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+  },
+  pressed: {
+    transform: [{ scale: 0.95 }],
   },
 });

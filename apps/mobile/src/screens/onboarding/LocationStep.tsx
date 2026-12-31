@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Image, StyleSheet, TextInput, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { TextInput } from '../../components/Text';
 
 import { SearchPickerModal, type PickerItem } from '../../components/SearchPickerModal';
 import { SelectField } from '../../components/SelectField';

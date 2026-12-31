@@ -1,24 +1,15 @@
-import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet } from 'react-native';
 
-import { DismissKeyboardView } from '../../components/DismissKeyboardView';
+import { AuthShell } from '../../components/AuthShell';
+import { Field } from '../../components/Field';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ProgressBar } from '../../components/ProgressBar';
-import { Screen } from '../../components/Screen';
+import { Text } from '../../components/Text';
 import { useRegisterFlow } from '../../contexts/RegisterFlowContext';
 import { useColors } from '../../contexts/ThemeContext';
 import type { RegisterFlowParamList } from '../../navigation/RegisterFlow';
-import { radius, spacing } from '../../theme/tokens';
 
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -28,25 +19,6 @@ export function RegisterEmailScreen() {
   const { state, setEmail } = useRegisterFlow();
   const [email, setEmailLocal] = useState(state.email);
   const [error, setError] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
-
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [fadeAnim, slideAnim]);
 
   const isValid = EMAIL_REGEX.test(email.trim());
 
@@ -62,224 +34,51 @@ export function RegisterEmailScreen() {
       return;
     }
     if (!EMAIL_REGEX.test(trimmed)) {
-      setError('Informe um e-mail valido.');
+      setError('Informe um e-mail válido.');
       return;
     }
     setEmail(trimmed);
     navigation.navigate('RegisterPassword');
   };
 
-  const getInputBorderColor = () => {
-    if (error) return colors.danger;
-    if (isValid && !isFocused) return colors.success;
-    if (isFocused) return colors.primary;
-    return colors.border;
-  };
-
   return (
-    <Screen contentStyle={styles.screen} keyboardAvoiding>
-      <DismissKeyboardView>
-        <View style={styles.wrapper}>
-          <View style={styles.content}>
-            <View style={styles.topBar}>
-              <Pressable
-                style={[styles.backButton, { backgroundColor: colors.surface, borderColor: `${colors.muted}30` }]}
-                onPress={() => navigation.goBack()}
-                accessibilityLabel="Voltar"
-              >
-                <MaterialIcons name="chevron-left" size={24} color={colors.text} />
-              </Pressable>
-              <Text style={[styles.title, { color: colors.text }]}>Criar conta</Text>
-              <View style={styles.backPlaceholder} />
-            </View>
-
-            <View style={styles.progress}>
-              <ProgressBar progress={2 / 4} />
-            </View>
-
-            <Animated.View
-              style={[
-                styles.center,
-                {
-                  opacity: fadeAnim,
-                  transform: [{ translateY: slideAnim }],
-                },
-              ]}
-            >
-              <View style={[styles.iconContainer, { backgroundColor: `${colors.primary}15` }]}>
-                <MaterialIcons name="email" size={36} color={colors.primary} />
-              </View>
-
-              <Text style={[styles.headline, { color: colors.text }]}>Qual seu e-mail?</Text>
-              <Text style={[styles.subheadline, { color: colors.muted }]}>Vamos usar para acessar sua conta</Text>
-
-              <View style={styles.inputContainer}>
-                <TextInput
-                  style={[
-                    styles.input,
-                    { borderColor: getInputBorderColor(), color: colors.text, backgroundColor: colors.surface },
-                    isFocused && [styles.inputFocused, { shadowColor: colors.primary }],
-                  ]}
-                  placeholder="voce@email.com"
-                  placeholderTextColor={colors.muted}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoFocus
-                  value={email}
-                  onChangeText={handleChangeText}
-                  onFocus={() => setIsFocused(true)}
-                  onBlur={() => setIsFocused(false)}
-                  accessibilityLabel="E-mail"
-                  accessibilityHint="Digite seu e-mail para continuar"
-                />
-                {isValid && !isFocused && (
-                  <View style={styles.validIcon}>
-                    <MaterialIcons name="check-circle" size={22} color={colors.success} />
-                  </View>
-                )}
-              </View>
-
-              {error ? (
-                <View style={styles.errorContainer}>
-                  <MaterialIcons name="error-outline" size={14} color={colors.danger} />
-                  <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
-                </View>
-              ) : (
-                <Text style={[styles.helper, { color: colors.muted }]}>
-                  Nao se preocupe, nao enviaremos spam.
-                </Text>
-              )}
-            </Animated.View>
-
-            <View style={styles.footer}>
-              <PrimaryButton
-                label="Continuar"
-                onPress={handleContinue}
-                disabled={!isValid}
-                accessibilityLabel="Continuar para senha"
-                gradientColors={isValid ? [colors.primary, colors.primaryLight] : [colors.border, colors.border]}
-                pressScale={0.98}
-                buttonStyle={styles.button}
-                rightIcon={<MaterialIcons name="arrow-forward" size={18} color="#fff" />}
-              />
-            </View>
-          </View>
-        </View>
-      </DismissKeyboardView>
-    </Screen>
+    <AuthShell
+      title={'Qual seu\ne-mail?'}
+      hint="É com ele que você entra na sua conta."
+      progress={2 / 4}
+      onBack={() => navigation.goBack()}
+      footer={
+        <PrimaryButton
+          label="Continuar"
+          onPress={handleContinue}
+          disabled={!isValid}
+          accessibilityLabel="Continuar para senha"
+          pressScale={0.98}
+        />
+      }
+    >
+      <Field
+        label="E-mail"
+        placeholder="voce@email.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoFocus
+        value={email}
+        valid={isValid}
+        invalid={!!error}
+        onChangeText={handleChangeText}
+        onSubmitEditing={handleContinue}
+      />
+      <Text style={[styles.helper, { color: error ? colors.danger : colors.muted }]}>
+        {error || 'Não se preocupe, não enviaremos spam.'}
+      </Text>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.lg,
-    gap: 0,
-  },
-  wrapper: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  backPlaceholder: {
-    width: 40,
-    height: 40,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  progress: {
-    marginTop: spacing.sm,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
-  },
-  iconContainer: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  headline: {
-    fontSize: 26,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  subheadline: {
-    fontSize: 16,
-    marginBottom: spacing.lg,
-  },
-  inputContainer: {
-    width: '100%',
-    position: 'relative',
-  },
-  input: {
-    width: '100%',
-    borderWidth: 2,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    paddingRight: 48,
-    fontSize: 18,
-    textAlign: 'center',
-  },
-  inputFocused: {
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  validIcon: {
-    position: 'absolute',
-    right: spacing.md,
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-  },
-  errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: spacing.xs,
-  },
-  error: {
-    fontSize: 13,
-  },
   helper: {
     fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginTop: spacing.xs,
-  },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
-  button: {
-    height: 56,
   },
 });

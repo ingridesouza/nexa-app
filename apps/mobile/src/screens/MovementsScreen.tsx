@@ -3,25 +3,15 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Switch, View } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 
 import { GhostButton } from '../components/GhostButton';
 import { CategorizeCard } from '../components/insights/CategorizeCard';
 import { ListRow } from '../components/insights/ListRow';
 import { MonthSwitcher } from '../components/insights/MonthSwitcher';
 import { PageHeader } from '../components/PageHeader';
+import { Pills } from '../components/Pills';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { useColors } from '../contexts/ThemeContext';
@@ -168,7 +158,7 @@ export function MovementsScreen() {
       ) : null}
 
       <View
-        style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.surface }]}
       >
         <MaterialIcons name="search" size={20} color={colors.muted} />
         <TextInput
@@ -181,24 +171,7 @@ export function MovementsScreen() {
         />
       </View>
 
-      <View style={styles.filters}>
-        {FILTERS.map((item) => {
-          const active = filter === item.value;
-          return (
-            <Pressable
-              key={item.value}
-              onPress={() => setFilter(item.value)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              style={[styles.filter, { backgroundColor: active ? colors.primary : colors.surface }]}
-            >
-              <Text style={[styles.filterText, { color: active ? colors.surface : colors.text }]}>
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Pills options={FILTERS} value={filter} onChange={setFilter} />
 
       {category ? (
         <Pressable
@@ -274,9 +247,10 @@ export function MovementsScreen() {
           <Pressable
             onPress={() => setSelected(item)}
             accessibilityRole="button"
-            style={[styles.item, { backgroundColor: colors.surface }]}
+            style={styles.item}
           >
             <ListRow
+              boxed
               title={titleOf(item)}
               detail={[item.channel, item.category_name || NO_CATEGORY]
                 .filter(Boolean)
@@ -391,17 +365,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
   },
-  filters: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  filter: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   filterText: {
     fontSize: 13,
     fontWeight: '600',
@@ -433,10 +396,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   item: {
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm - 2,
   },
   overlay: {
     flex: 1,

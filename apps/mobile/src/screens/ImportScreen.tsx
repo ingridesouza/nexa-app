@@ -3,12 +3,13 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text';
 
 import { Card } from '../components/Card';
+import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
-import { SectionHeader } from '../components/SectionHeader';
 import { useColors } from '../contexts/ThemeContext';
 import type { AppStackParamList } from '../navigation/AppStack';
 import { fetchImports } from '../services/imports';
@@ -25,7 +26,8 @@ export function ImportScreen() {
 
   return (
     <Screen scroll contentStyle={styles.container}>
-      <SectionHeader
+      <PageHeader
+        onBack={() => navigation.goBack()}
         title="Arquivos importados"
         subtitle="Para enviar outro, fale com o Nilo. Ele mostra o que leu antes de gravar."
       />

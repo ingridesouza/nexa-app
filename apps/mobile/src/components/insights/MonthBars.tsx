@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 
 import { useColors } from '../../contexts/ThemeContext';
 import { spacing } from '../../theme/tokens';
@@ -37,7 +38,7 @@ export function MonthBars({ series, selected, onSelect }: Props) {
             >
               <View style={styles.pair}>
                 <View style={[styles.bar, { height: height(item.income), backgroundColor: colors.income }]} />
-                <View style={[styles.bar, { height: height(item.expense), backgroundColor: colors.expense }]} />
+                <View style={[styles.bar, { height: height(item.expense), backgroundColor: colors.primary }]} />
               </View>
               <Text
                 style={[
@@ -54,8 +55,8 @@ export function MonthBars({ series, selected, onSelect }: Props) {
       </View>
       <View style={styles.legend}>
         {[
-          { label: 'Entradas', color: colors.income },
-          { label: 'Saídas', color: colors.expense },
+          { label: 'Entradas', color: colors.nilo },
+          { label: 'Saídas', color: colors.primary },
         ].map((item) => (
           <View key={item.label} style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: item.color }]} />

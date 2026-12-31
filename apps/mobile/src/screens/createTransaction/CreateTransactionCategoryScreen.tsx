@@ -3,7 +3,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 
 import { CategoryChip } from '../../components/CategoryChip';
 import { CategoryGridItem } from '../../components/CategoryGridItem';
@@ -18,8 +19,7 @@ import type { Category, Transaction } from '../../types/finance';
 import { useColors } from '../../contexts/ThemeContext';
 import { radius, shadow, spacing, withAlpha } from '../../theme/tokens';
 import { formatCurrencyBRLFromCents } from '../../utils/formatCurrencyBRL';
-import { getCategoryColor } from '../../utils/categoryColorMap';
-import { getCategoryIcon } from '../../utils/categoryIconMap';
+import { categoryVisual } from '../../utils/categoryColor';
 import { normalizeText } from '../../utils/normalizeText';
 
 type CategoryOption = Category | { id: 'none'; name: 'Sem categoria' };
@@ -122,12 +122,6 @@ export function CreateTransactionCategoryScreen() {
   const isSelected = (option: CategoryOption) =>
     option.id === 'none' ? state.category === null : state.category?.id === option.id;
 
-  const getOptionIcon = (option: CategoryOption) =>
-    option.id === 'none' ? 'remove-circle-outline' : getCategoryIcon(option.name);
-
-  const getOptionColor = (option: CategoryOption, index: number) =>
-    option.id === 'none' ? colors.muted : getCategoryColor(option.name, index, state.kind);
-
   const handleSelect = async (option: CategoryOption) => {
     if (option.id === 'none') {
       setCategory(null);
@@ -163,7 +157,7 @@ export function CreateTransactionCategoryScreen() {
           <View style={styles.header}>
             <View style={styles.topBar}>
               <Pressable
-                style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                style={[styles.backButton, { backgroundColor: colors.surface, borderColor: colors.surface }]}
                 onPress={() => navigation.goBack()}
               >
                 <MaterialIcons name="chevron-left" size={24} color={colors.text} />
@@ -180,7 +174,7 @@ export function CreateTransactionCategoryScreen() {
             <View
               style={[
                 styles.summary,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.surface },
               ]}
             >
               <Text style={[styles.summaryLabel, { color: colors.muted }]}>Valor</Text>
@@ -220,8 +214,8 @@ export function CreateTransactionCategoryScreen() {
                     <CategoryChip
                       key={option.id}
                       label={option.name}
-                      iconName={getOptionIcon(option)}
-                      color={getOptionColor(option, index)}
+                      iconName={categoryVisual(option.name).icon}
+                      color={categoryVisual(option.name).color}
                       isSelected={isSelected(option)}
                       onPress={() => handleSelect(option)}
                     />
@@ -238,8 +232,8 @@ export function CreateTransactionCategoryScreen() {
                     <CategoryChip
                       key={option.id}
                       label={option.name}
-                      iconName={getOptionIcon(option)}
-                      color={getOptionColor(option, index + 2)}
+                      iconName={categoryVisual(option.name).icon}
+                      color={categoryVisual(option.name).color}
                       isSelected={isSelected(option)}
                       onPress={() => handleSelect(option)}
                     />
@@ -258,8 +252,8 @@ export function CreateTransactionCategoryScreen() {
             <View style={styles.gridItem}>
               <CategoryGridItem
                 label={option.name}
-                iconName={getOptionIcon(option)}
-                color={getOptionColor(option, index)}
+                iconName={categoryVisual(option.name).icon}
+                color={categoryVisual(option.name).color}
                 isSelected={isSelected(option)}
                 isLoading={isLoading}
                 onPress={() => handleSelect(option)}

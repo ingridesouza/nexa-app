@@ -1,11 +1,6 @@
 import React from 'react';
-import {
-  KeyboardTypeOptions,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardTypeOptions, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
 import { radius, spacing } from '../theme/tokens';

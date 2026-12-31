@@ -1,17 +1,11 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-  type NativeSyntheticEvent,
-  type TextInputKeyPressEventData,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type NativeSyntheticEvent, type TextInputKeyPressEventData } from 'react-native';
+import { TextInput } from '../Text';
 
 import { useColors } from '../../contexts/ThemeContext';
-import { radius, spacing, withAlpha } from '../../theme/tokens';
+import { radius, shadow, spacing } from '../../theme/tokens';
+import { quietOutline } from '../../utils/quietOutline';
 
 type ComposerProps = {
   value: string;
@@ -43,7 +37,8 @@ export function Composer({ value, onChangeText, onSend, onAttach, busy, placehol
     <View
       style={[
         styles.bar,
-        { backgroundColor: colors.surface, borderColor: focused ? colors.nilo : colors.border },
+        shadow.card,
+        { backgroundColor: colors.surface, borderColor: focused ? colors.primary : colors.surface },
       ]}
     >
       <Pressable
@@ -51,9 +46,9 @@ export function Composer({ value, onChangeText, onSend, onAttach, busy, placehol
         disabled={busy}
         accessibilityRole="button"
         accessibilityLabel="Anexar arquivo"
-        style={[styles.button, { backgroundColor: withAlpha(colors.nilo, 0.12) }]}
+        style={[styles.button, { backgroundColor: colors.borderLight }]}
       >
-        <MaterialIcons name="attach-file" size={22} color={colors.nilo} />
+        <Feather name="paperclip" size={20} color={colors.text} />
       </Pressable>
       <TextInput
         value={value}
@@ -68,16 +63,16 @@ export function Composer({ value, onChangeText, onSend, onAttach, busy, placehol
         // The browser does not grow the box by itself for longer text.
         numberOfLines={Math.min(3, Math.max(1, Math.ceil(value.length / 30)))}
         maxLength={4000}
-        style={[styles.input, { color: colors.text }, Platform.OS === 'web' ? styles.noOutline : null]}
+        style={[styles.input, { color: colors.text }, quietOutline]}
       />
       <Pressable
         onPress={onSend}
         disabled={!canSend}
         accessibilityRole="button"
         accessibilityLabel="Enviar mensagem"
-        style={[styles.button, { backgroundColor: colors.nilo }, canSend ? null : styles.off]}
+        style={[styles.button, { backgroundColor: colors.primary }, canSend ? null : styles.off]}
       >
-        <MaterialIcons name="arrow-upward" size={22} color="#ffffff" />
+        <Feather name="arrow-up" size={20} color="#ffffff" />
       </Pressable>
     </View>
   );
@@ -101,9 +96,6 @@ const styles = StyleSheet.create({
   },
   off: {
     opacity: 0.35,
-  },
-  noOutline: {
-    outlineWidth: 0,
   },
   input: {
     flex: 1,

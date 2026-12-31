@@ -1,14 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import {
-  FlatList,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../components/Text';
 
 import { Card } from '../components/Card';
 import { PrimaryButton } from '../components/PrimaryButton';

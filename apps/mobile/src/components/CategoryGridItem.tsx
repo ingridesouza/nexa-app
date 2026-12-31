@@ -1,13 +1,14 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
-import { radius, shadow, spacing } from '../theme/tokens';
+import { radius, shadow, spacing, withAlpha } from '../theme/tokens';
 
 type CategoryGridItemProps = {
   label: string;
-  iconName: keyof typeof MaterialIcons.glyphMap;
+  iconName: keyof typeof Ionicons.glyphMap;
   color: string;
   isSelected?: boolean;
   isLoading?: boolean;
@@ -26,7 +27,7 @@ export function CategoryGridItem({
 
   if (isLoading) {
     return (
-      <View style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
+      <View style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.cardBackground }]}>
         <View style={[styles.skeletonIcon, { backgroundColor: colors.border }]} />
         <View style={[styles.skeletonLine, { backgroundColor: colors.border }]} />
       </View>
@@ -39,20 +40,20 @@ export function CategoryGridItem({
         <View
           style={[
             styles.card,
-            { backgroundColor: colors.cardBackground, borderColor: colors.border },
+            { backgroundColor: colors.cardBackground, borderColor: colors.cardBackground },
             isSelected && [styles.cardSelected, { borderColor: colors.primary }],
             pressed && styles.cardPressed,
           ]}
         >
-          <View style={[styles.iconWrapper, { backgroundColor: `${color}22` }]}>
-            <MaterialIcons name={iconName} size={18} color={color} />
+          <View style={[styles.iconWrapper, { backgroundColor: withAlpha(color, 0.12) }]}>
+            <Ionicons name={iconName} size={18} color={color} />
           </View>
           <Text style={[styles.label, { color: colors.text }]} numberOfLines={2}>
             {label}
           </Text>
           {isSelected ? (
             <View style={[styles.checkBadge, { backgroundColor: colors.primary }]}>
-              <MaterialIcons name="check" size={12} color="#fff" />
+              <Ionicons name="checkmark" size={12} color="#fff" />
             </View>
           ) : null}
         </View>
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
   label: {
     textAlign: 'center',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   checkBadge: {
     position: 'absolute',

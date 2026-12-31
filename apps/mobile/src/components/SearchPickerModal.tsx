@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
 import { contentFrame, fontFamily, radius, spacing } from '../theme/tokens';

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 
 import { Card } from '../components/Card';
 import { PrimaryButton } from '../components/PrimaryButton';

@@ -1,109 +1,108 @@
 // Light theme colors (default)
 export const lightColors = {
-  // Backgrounds
-  backgroundTop: '#F3FAF6',
-  backgroundBottom: '#EAF5EF',
+  // Backgrounds: a quiet off-white, so the cards and the color stand out
+  backgroundTop: '#F3F3F5',
+  backgroundBottom: '#F3F3F5',
   backgroundMesh: '#FFFFFF',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
 
-  // Brand: the emerald of money growing
-  primary: '#0B6B55',
-  primaryLight: '#119274',
-  primaryDark: '#074637',
-  accent: '#0C7A5F',
-  // Nilo has a color of its own, so the AI is recognized everywhere
-  nilo: '#6D4AE8',
+  // Ink does the actions; color is kept for the gradient and the data
+  primary: '#121216',
+  primaryLight: '#2B2B33',
+  primaryDark: '#000000',
+  accent: '#6D3FE0',
+  nilo: '#7C4DF0',
 
   // Text
-  text: '#10241E',
-  textSecondary: '#3D544C',
-  muted: '#5C726A',
-  placeholder: '#8FA39C',
+  text: '#121216',
+  textSecondary: '#4A4A55',
+  muted: '#7A7A86',
+  placeholder: '#A8A8B3',
 
   // Borders
-  border: '#D6E8E0',
-  borderLight: '#E2F0EA',
+  border: '#E7E7EC',
+  borderLight: '#F0F0F3',
 
   // Semantic
-  success: '#12805C',
-  successLight: '#D3F4E5',
-  warning: '#A86400',
-  warningLight: '#FFEFC7',
-  danger: '#C73E3A',
-  dangerLight: '#FFE0DD',
-  info: '#2563EB',
-  infoLight: '#DBE7FF',
+  success: '#12844A',
+  successLight: '#D6F5E4',
+  warning: '#B26A00',
+  warningLight: '#FFF0CC',
+  danger: '#D33A4A',
+  dangerLight: '#FFE1E4',
+  info: '#3A45E0',
+  infoLight: '#E3E5FF',
 
   // Financial specific
-  income: '#12805C',
-  expense: '#C73E3A',
-  neutral: '#5C726A',
+  income: '#12844A',
+  expense: '#D33A4A',
+  neutral: '#7A7A86',
 
   // Card & UI elements
   cardBackground: '#FFFFFF',
-  inputBackground: '#F4FAF7',
-  divider: '#D6E8E0',
+  inputBackground: '#F6F6F8',
+  divider: '#E7E7EC',
 
   // Overlay
-  overlay: 'rgba(6, 30, 23, 0.55)',
+  overlay: 'rgba(18, 18, 22, 0.5)',
 };
 
 // Dark theme colors
 export const darkColors = {
   // Backgrounds
-  backgroundTop: '#0A1512',
-  backgroundBottom: '#0F1E19',
-  backgroundMesh: '#0A1512',
-  surface: '#142822',
-  surfaceElevated: '#19322A',
+  backgroundTop: '#0E0E12',
+  backgroundBottom: '#0E0E12',
+  backgroundMesh: '#0E0E12',
+  surface: '#1A1A20',
+  surfaceElevated: '#222229',
 
-  // Brand
-  primary: '#1C9C7A',
-  primaryLight: '#2BB894',
-  primaryDark: '#137A5F',
-  accent: '#4FD1A9',
-  nilo: '#8B6CF6',
+  // Brand: violet takes the place of ink, which would vanish on black
+  primary: '#7C4DF0',
+  primaryLight: '#9270F5',
+  primaryDark: '#6237D6',
+  accent: '#B39BFA',
+  nilo: '#9270F5',
 
   // Text
-  text: '#EFFAF5',
-  textSecondary: '#C3DAD1',
-  muted: '#8FABA1',
-  placeholder: '#6B857C',
+  text: '#F5F5F8',
+  textSecondary: '#C6C6CF',
+  muted: '#94949F',
+  placeholder: '#6C6C78',
 
   // Borders
-  border: '#24423A',
-  borderLight: '#19322A',
+  border: '#2C2C35',
+  borderLight: '#26262E',
 
   // Semantic
-  success: '#45C98D',
-  successLight: '#1C5C43',
-  warning: '#E0A33A',
-  warningLight: '#6E4E10',
-  danger: '#FF7A72',
-  dangerLight: '#7A2A27',
-  info: '#6EA2FF',
-  infoLight: '#1E4A9E',
+  success: '#43C884',
+  successLight: '#1C5A3D',
+  warning: '#E3A53C',
+  warningLight: '#6C4C12',
+  danger: '#FF7682',
+  dangerLight: '#7A2831',
+  info: '#8E97FF',
+  infoLight: '#2F368F',
 
   // Financial specific
-  income: '#45C98D',
-  expense: '#FF7A72',
-  neutral: '#8FABA1',
+  income: '#43C884',
+  expense: '#FF7682',
+  neutral: '#94949F',
 
   // Card & UI elements
-  cardBackground: '#142822',
-  inputBackground: '#0A1512',
-  divider: '#24423A',
+  cardBackground: '#1A1A20',
+  inputBackground: '#141419',
+  divider: '#2C2C35',
 
   // Overlay
   overlay: 'rgba(0, 0, 0, 0.7)',
 };
 
-// Gradients keep white text readable on every stop.
+// The soft color of the brand: pink into violet into blue.
 export const gradients = {
-  hero: ['#053F31', '#0A6650', '#0F8466'],
-  heroDark: ['#052C23', '#0A4F3E', '#0D6650'],
-  nilo: ['#4C2FC2', '#7A55EF'],
+  aurora: ['#FBC2E6', '#D7BAFA', '#BDCCFD'],
+  bloom: ['rgba(236, 82, 214, 0.34)', 'rgba(236, 82, 214, 0)'],
+  nilo: ['#E864D6', '#8B5CF6', '#6E8BF8'],
 } as const;
 
 // Default export for backwards compatibility (light mode)
@@ -129,10 +128,10 @@ export const spacing = {
 };
 
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 28,
   full: 9999,
 };
 
@@ -148,29 +147,39 @@ export const contentFrame = {
 
 export const shadow = {
   card: {
-    shadowColor: '#0B4A39',
-    shadowOpacity: 0.09,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    shadowColor: '#1B1B33',
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 1,
   },
   elevated: {
-    shadowColor: '#000000',
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: '#1B1B33',
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
     elevation: 4,
   },
 };
 
-// Outfit (headings) + Work Sans (body) - loaded via useFonts in App.tsx.
-// Falls back to the system font until they finish loading.
+// Inter Tight everywhere, Caveat only for the brand name - loaded in
+// FontsContext.
 export const fontFamily = {
-  heading: 'Outfit_700Bold',
-  body: 'WorkSans_400Regular',
-  bodySemibold: 'WorkSans_600SemiBold',
+  heading: 'InterTight_600SemiBold',
+  body: 'InterTight_400Regular',
+  medium: 'InterTight_500Medium',
+  bodySemibold: 'InterTight_600SemiBold',
   brand: 'Caveat_700Bold',
 };
+
+/** Heavy weights are drawn a step lighter, which keeps the screens airy. */
+export function fontForWeight(weight: string | number | undefined): string {
+  const value = weight === 'bold' ? 700 : Number(weight ?? 400) || 400;
+  if (value >= 700) {
+    return fontFamily.bodySemibold;
+  }
+  return value >= 500 ? fontFamily.medium : fontFamily.body;
+}
 
 export const typography = {
   fontSizes: {

@@ -1,11 +1,13 @@
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigation } from '@react-navigation/native';
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '../components/Text';
 
 import { Card } from '../components/Card';
+import { PageHeader } from '../components/PageHeader';
 import { Screen } from '../components/Screen';
-import { SectionHeader } from '../components/SectionHeader';
 import { useColors } from '../contexts/ThemeContext';
 import { fetchImportTransactions } from '../services/imports';
 import { spacing } from '../theme/tokens';
@@ -19,6 +21,7 @@ const NATURE_LABEL: Record<string, string> = {
 };
 
 export function ImportReviewScreen() {
+  const navigation = useNavigation();
   const colors = useColors();
   const route = useRoute<RouteProp<AppStackParamList, 'ImportReview'>>();
   const { importId } = route.params;
@@ -32,7 +35,8 @@ export function ImportReviewScreen() {
 
   return (
     <Screen scroll contentStyle={styles.container}>
-      <SectionHeader
+      <PageHeader
+        onBack={() => navigation.goBack()}
         title="Movimentações importadas"
         subtitle="Confira o que foi trazido do seu extrato."
       />

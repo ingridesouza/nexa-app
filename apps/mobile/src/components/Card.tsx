@@ -13,26 +13,14 @@ export function Card({ children, style }: CardProps) {
   const colors = useColors();
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.cardBackground,
-          borderColor: colors.border,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <View style={[styles.card, { backgroundColor: colors.cardBackground }, style]}>{children}</View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
+    borderRadius: radius.xl - 4,
+    padding: spacing.md + 2,
     ...shadow.card,
   },
 });

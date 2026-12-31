@@ -1,12 +1,13 @@
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 
 import { Card } from '../components/Card';
+import { PageHeader } from '../components/PageHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
-import { SectionHeader } from '../components/SectionHeader';
 import { useColors } from '../contexts/ThemeContext';
 import { fetchBudgets, fetchCategories, upsertBudget } from '../services/finance';
 import { radius, spacing } from '../theme/tokens';
@@ -102,9 +103,10 @@ export function SetBudgetScreen() {
 
   return (
     <Screen scroll contentStyle={styles.container}>
-      <SectionHeader
+      <PageHeader
+        onBack={() => navigation.goBack()}
         title="Definir limites"
-        subtitle="Escolha limites simples para este mes."
+        subtitle="Escolha limites simples para este mês."
       />
 
       {categories.map((category) => (

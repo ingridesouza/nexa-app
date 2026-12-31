@@ -1,9 +1,11 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 
 import { BrandMark } from '../../components/BrandMark';
 import { DismissKeyboardView } from '../../components/DismissKeyboardView';
+import { Aurora } from '../../components/Aurora';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProgressBar } from '../../components/ProgressBar';
 import { Screen } from '../../components/Screen';
@@ -74,7 +76,12 @@ export function BriefingScreen() {
     (flow.step === 'location' && (flow.city.trim() !== '' || flow.countryCode !== 'br'));
 
   return (
-    <Screen scroll keyboardAvoiding contentStyle={styles.screen}>
+    <Screen
+      scroll
+      keyboardAvoiding
+      contentStyle={styles.screen}
+      backdrop={<Aurora style={styles.backdrop} fadeTo={colors.backgroundBottom} />}
+    >
       <DismissKeyboardView>
         <View style={styles.content}>
           <View style={styles.header}>
@@ -139,6 +146,9 @@ export function BriefingScreen() {
 }
 
 const styles = StyleSheet.create({
+  backdrop: {
+    bottom: '60%',
+  },
   screen: {
     paddingTop: spacing.lg,
     paddingBottom: spacing.lg,

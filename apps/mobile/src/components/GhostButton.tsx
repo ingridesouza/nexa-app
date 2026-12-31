@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, TextStyle, View, ViewStyle } from 'react-native';
+import { Text } from './Text';
 
 import { useColors } from '../contexts/ThemeContext';
 import { fontFamily, radius, spacing } from '../theme/tokens';
@@ -35,7 +36,7 @@ export function GhostButton({
       accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [
         styles.button,
-        { borderColor: colors.border },
+        { borderColor: colors.border, backgroundColor: colors.surface },
         pressed && !disabled ? styles.pressed : null,
         disabled ? styles.disabled : null,
         containerStyle,
