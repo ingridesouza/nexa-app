@@ -34,7 +34,7 @@ const slides: Slide[] = [
   {
     key: 'decision',
     title: 'Decida com confianca.',
-    subtitle: "Pergunte 'posso gastar?' e veja uma resposta simples.",
+    subtitle: "Pergunte se cabe no mês e veja uma resposta simples.",
     cta: 'Comecar',
     accent: '#1E3A8A',
   },

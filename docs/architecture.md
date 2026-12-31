@@ -268,3 +268,17 @@ App `apps.wealth`, em `/api/v1/wealth`.
 - **Avisos de confirmação** aparecem no topo do app e somem em 5 segundos (o
   Material Design indica de 4 a 10). Erros continuam perto do campo. Notificação do
   aparelho fica reservada para o que acontece com o app fechado.
+
+## Fontes, anexos e linguagem (31/12/2026)
+
+- **Fontes:** as de texto são reduzidas ao português (`apps/mobile/assets/fonts`),
+  de 1,17 MB para 356 KB. Na web o app pede cada fonte ao navegador e só sai do
+  carregamento quando elas chegam, para nunca mostrar a fonte reserva.
+- **Degradê:** a camada de cor termina 2 px antes do esmaecimento. Sem isso o
+  navegador repete o degradê na última linha de pixels e aparece um risco.
+- **Anexos:** os arquivos esperam na barra de digitação e só saem no envio, até 10
+  por mensagem. Cada um vira um cartão; o Nilo responde uma vez. "Gravar os N
+  arquivos" grava um depois do outro, e cada gravação é comparada com o que já
+  existe, então períodos sobrepostos não duplicam.
+- **Linguagem:** o app fala do que está disponível (total do mês e média livre por
+  dia), não de quanto "dá para gastar". O Nilo afirma o que leu e pergunta direto.

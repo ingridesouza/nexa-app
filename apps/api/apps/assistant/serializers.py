@@ -5,6 +5,7 @@ from apps.imports.serializers import ImportSerializer
 from .models import ChatItem, ProposedAction
 
 MAX_MESSAGE_CHARS = 4000
+MAX_FILES = 10
 
 
 class ActionSerializer(serializers.ModelSerializer):
@@ -34,10 +35,15 @@ class MessageSerializer(serializers.Serializer):
     text = serializers.CharField(
         required=False, allow_blank=True, max_length=MAX_MESSAGE_CHARS, default=""
     )
-    file = serializers.FileField(required=False)
+    files = serializers.ListField(
+        child=serializers.FileField(),
+        required=False,
+        max_length=MAX_FILES,
+        error_messages={"max_length": f"Anexe no máximo {MAX_FILES} arquivos por vez."},
+    )
 
     def validate(self, attrs):
-        if not attrs.get("text") and "file" not in attrs:
+        if not attrs.get("text") and not attrs.get("files"):
             raise serializers.ValidationError("Escreva algo ou anexe um arquivo.")
         return attrs
 
