@@ -62,6 +62,9 @@ class ActionKind(models.TextChoices):
     SET_BUDGETS = "SET_BUDGETS", "Definir limites"
     UPDATE_PROFILE = "UPDATE_PROFILE", "Atualizar perfil"
     IMPORT_STATEMENT = "IMPORT_STATEMENT", "Gravar extrato"
+    SAVE_INVESTMENT = "SAVE_INVESTMENT", "Cadastrar o que está guardado"
+    INVESTMENT_MOVE = "INVESTMENT_MOVE", "Registrar guardado ou resgate"
+    SET_RESERVE_GOAL = "SET_RESERVE_GOAL", "Meta da reserva"
 
 
 class ActionStatus(models.TextChoices):
