@@ -227,3 +227,26 @@ reference chosen by the product owner: a light, airy screen with one soft wash o
   weight. It replaces Outfit and Work Sans. Caveat stays only in the brand name.
 - Thin line icons (Feather and Ionicons, already in `@expo/vector-icons`).
 - Colors and gradients live in `theme/tokens.ts`.
+
+## Reserva de emergência, investimentos e bancos (31/12/2026)
+
+App `apps.wealth`, em `/api/v1/wealth`.
+
+- **O saldo guardado é informado pela pessoa.** Extratos mostram aplicações e
+  resgates, mas não o saldo da caixinha ou do CDB. Por isso cada investimento tem
+  um saldo e a data em que ele foi informado (`balance_on`).
+- **Movimento anterior à data do saldo é só histórico.** O saldo informado já o
+  inclui; somar de novo contaria duas vezes. Movimentos da data em diante alteram o
+  saldo.
+- **Linhas do extrato não são duplicadas.** A aplicação ou o resgate continua sendo
+  a mesma movimentação (`TRANSFER`, fora dos gastos). A pessoa só diz para onde foi
+  ou de onde saiu, e o movimento aponta para ela (um para um).
+- **Reserva é uma marca no investimento**, não um lugar à parte: caixinha, Tesouro
+  ou poupança podem contar juntos, em bancos diferentes.
+- **Meta:** um valor escolhido, ou N meses (padrão 6) vezes a média de gastos dos
+  três últimos meses completos. Sem gastos registrados, não há meta calculada.
+- **Banco é o nome da instituição** comparado sem acentos, maiúsculas e espaços
+  extras. Não há tabela de bancos: contas, cartões e investimentos com o mesmo nome
+  aparecem juntos.
+- **O Nilo** lê (`get_savings`) e só propõe cadastro, movimento e meta; nada é
+  gravado sem a permissão da pessoa. Ele não indica onde investir.

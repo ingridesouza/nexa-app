@@ -3,6 +3,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 
 import { AppTabs, type AppTabsParamList } from './AppTabs';
+import { BankScreen } from '../screens/BankScreen';
+import { SavingsScreen } from '../screens/SavingsScreen';
 import { CreateTransactionFlow } from './CreateTransactionFlow';
 import { EducationArticleScreen } from '../screens/education/EducationArticleScreen';
 import { EducationTopicsScreen } from '../screens/education/EducationTopicsScreen';
@@ -16,6 +18,8 @@ export type AppStackParamList = {
   CreateTransaction: { kind?: 'INCOME' | 'EXPENSE' } | undefined;
   SetBudget: undefined;
   Decision: undefined;
+  Savings: { tab?: 'reserve' | 'investments'; add?: boolean } | undefined;
+  Bank: { name: string; accountId?: string; month?: string };
   EducationTopics: { trackId: 'apertado' | 'organizar' | 'futuro' };
   EducationArticle: { topicId: string };
   Import: undefined;
@@ -38,6 +42,8 @@ export function AppStack() {
         component={SetBudgetScreen}
         options={{ title: 'Definir limites', headerShown: false, presentation: 'modal' }}
       />
+      <Stack.Screen name="Savings" component={SavingsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Bank" component={BankScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Decision" component={DecisionScreen} options={{ headerShown: false }} />
       <Stack.Screen
         name="EducationTopics"
