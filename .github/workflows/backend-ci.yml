@@ -33,7 +33,12 @@ jobs:
           ruff check .
           black --check .
       - name: Security scan (dependencies)
-        run: pip-audit -r requirements.txt -r requirements-dev.txt
+        # CVE-2026-137940: crash in Pillow's ImageMath division. Pillow comes with
+        # pdfplumber and the app never calls ImageMath. No fixed release exists yet;
+        # remove this as soon as one does.
+        run: >-
+          pip-audit -r requirements.txt -r requirements-dev.txt
+          --ignore-vuln CVE-2026-137940
       - name: Security scan (static analysis)
         run: bandit -r . -c pyproject.toml
       - name: Test
