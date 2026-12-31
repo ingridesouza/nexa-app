@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 
 # A real bank statement/invoice is at most a few hundred KB; 10 MB is
@@ -21,6 +21,10 @@ class RawTransaction:
     description: str
     amount: Decimal
     external_id: str = ""
+    # Only when the file prints it.
+    occurred_time: time | None = None
+    # A category suggested by the reading; checked against the person's own.
+    category: str = ""
 
 
 @dataclass

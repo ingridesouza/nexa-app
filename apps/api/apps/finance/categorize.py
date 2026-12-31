@@ -55,12 +55,29 @@ class Categorizer:
             if key:
                 self.history[(row.kind, key)] = row.category
 
-    def guess(self, description: str, kind: str) -> Category | None:
+    def guess(self, description: str, kind: str, hint: str = "") -> Category | None:
         key = place_key(description)
         if not key:
             return None
         if (kind, key) in self.history:
             return self.history[(kind, key)]
+        return self.by_rules(description, kind) or self.by_name(hint, kind)
+
+    def by_name(self, name: str, kind: str) -> Category | None:
+        """A suggestion counts only if it names a category the person has."""
+        wanted = fold(name.strip())
+        if wanted in ("", "outros"):
+            return None
+        return next(
+            (
+                category
+                for (other, title), category in self.categories.items()
+                if other == kind and fold(title) == wanted
+            ),
+            None,
+        )
+
+    def by_rules(self, description: str, kind: str) -> Category | None:
         text = fold(description)
         for name, pattern in _RULES[kind].items():
             if pattern.search(text):

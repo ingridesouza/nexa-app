@@ -4,6 +4,8 @@ import uuid
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
+from django.utils import timezone
+
 from .errors import ToolError
 
 MAX_AMOUNT = Decimal("999999999.99")
@@ -24,7 +26,7 @@ def day(value) -> date:
         parsed = date.fromisoformat(str(value))
     except ValueError as exc:
         raise ToolError(f"Invalid date: {value!r}. Use YYYY-MM-DD.") from exc
-    if not date(1990, 1, 1) <= parsed <= date.today() + timedelta(days=31):
+    if not date(1990, 1, 1) <= parsed <= timezone.localdate() + timedelta(days=31):
         raise ToolError(f"Date out of range: {value}.")
     return parsed
 

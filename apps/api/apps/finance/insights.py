@@ -10,7 +10,7 @@ from django.utils import timezone
 from . import outlook
 from .models import CategoryKind, Transaction
 from .services import month_bounds, real_movements
-from .text import installment, place_key
+from .text import describe, installment, place_key
 
 ZERO = Decimal("0.00")
 SERIES_MONTHS = 6
@@ -41,7 +41,7 @@ def get_insights(user, month: date | None = None) -> dict:
 
     by_month: dict[date, list] = defaultdict(list)
     for row in rows:
-        by_month[row.occurred_at.date().replace(day=1)].append(row)
+        by_month[row.day.replace(day=1)].append(row)
 
     current = by_month.get(selected, [])
     expenses = [r for r in current if r.kind == CategoryKind.EXPENSE]
@@ -123,6 +123,7 @@ def get_insights(user, month: date | None = None) -> dict:
             {**item, "spent": _money(item["spent"])}
             for item in outlook.by_account(current)
         ],
+        "to_review": _to_review(expenses),
         "biggest": _movement(biggest) if biggest else None,
         "recent": [_movement(r) for r in current[:RECENT_COUNT]],
     }
@@ -144,6 +145,25 @@ def _upcoming(user, selected, by_month, recurring, installments) -> dict:
         "income_source": source,
         "free": _money(income - committed) if income else None,
     }
+
+
+def _to_review(expenses, limit=12) -> list[dict]:
+    """Places still without a category, the costliest first, to ask about."""
+    grouped: dict = defaultdict(list)
+    for row in expenses:
+        if not row.category_id:
+            grouped[_place_key(row)].append(row)
+    groups = sorted(grouped.values(), key=_total, reverse=True)[:limit]
+    return [
+        {
+            "id": str(rows[0].id),
+            "name": _title(rows[0]),
+            "channel": describe(rows[0].original_description)[1],
+            "count": len(rows),
+            "total": _money(_total(rows)),
+        }
+        for rows in groups
+    ]
 
 
 def _expected_income(user, selected, by_month):
@@ -229,7 +249,7 @@ def _recurring(by_month, selected: date) -> list[dict]:
                 "name": _title(latest),
                 "amount": _money(latest.amount),
                 "months": len(per_month),
-                "day": latest.occurred_at.day,
+                "day": latest.day.day,
             }
         )
     return sorted(result, key=lambda item: Decimal(item["amount"]), reverse=True)
@@ -242,7 +262,7 @@ def _movement(row) -> dict:
         "category": row.category.name if row.category_id else None,
         "kind": row.kind,
         "amount": _money(row.amount),
-        "date": row.occurred_at.date().isoformat(),
+        "date": row.day.isoformat(),
     }
 
 

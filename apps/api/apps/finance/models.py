@@ -121,6 +121,11 @@ class Transaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @property
+    def day(self):
+        """The date it happened where the person is."""
+        return timezone.localtime(self.occurred_at).date()
+
     def __str__(self) -> str:
         return f"{self.kind} {self.amount}"
 

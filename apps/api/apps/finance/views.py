@@ -29,6 +29,7 @@ from .services import (
     create_account,
     create_category,
     create_transaction,
+    find_repeat,
     get_budget_progress,
     get_month_summary,
     list_accounts,
@@ -37,6 +38,7 @@ from .services import (
     list_transactions,
     month_bounds,
     normalize_month,
+    repeat_notice,
     upsert_budget,
 )
 
@@ -166,8 +168,16 @@ class TransactionListCreateView(APIView):
             data=request.data, context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        if not data.pop("confirm_duplicate", False):
+            existing = find_repeat(request.user, data)
+            if existing:
+                return Response(
+                    {"code": "possible_duplicate", "detail": repeat_notice(existing)},
+                    status=status.HTTP_409_CONFLICT,
+                )
         try:
-            transaction = create_transaction(request.user, serializer.validated_data)
+            transaction = create_transaction(request.user, data)
         except InvalidCategory as exc:
             raise ValidationError(
                 {"category": _("Categoria invalida para este usuario.")}
@@ -195,6 +205,7 @@ class TransactionDetailView(generics.RetrieveUpdateDestroyAPIView):
             instance, data=request.data, partial=partial, context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
+        serializer.validated_data.pop("confirm_duplicate", None)
         serializer.save()
         return Response(TransactionSerializer(instance).data)
 

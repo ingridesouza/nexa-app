@@ -261,6 +261,11 @@ TOOLS = [
                             "description": "Short, in Portuguese.",
                         },
                         "category": _nullable(_STRING),
+                        "is_another_one": {
+                            "type": "boolean",
+                            "description": "True only after the person said it is "
+                            "not the one already recorded.",
+                        },
                     }
                 ),
             }

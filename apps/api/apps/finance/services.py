@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from .duplicates import Incoming, already_recorded
 from .models import (
     Account,
     Budget,
@@ -12,6 +13,7 @@ from .models import (
     Transaction,
     TransactionNature,
 )
+from .text import describe
 
 
 class InvalidCategory(Exception):
@@ -101,6 +103,28 @@ def create_transaction(user, payload: dict):
     ):
         raise InvalidCategory
     return Transaction.objects.create(user=user, **payload)
+
+
+def find_repeat(user, payload: dict):
+    """A movement already here that the one being typed seems to repeat."""
+    moment = payload.get("occurred_at") or timezone.now()
+    item = Incoming(
+        kind=payload["kind"],
+        amount=payload["amount"],
+        day=timezone.localtime(moment).date(),
+        description=payload.get("note", ""),
+        from_bank=False,
+    )
+    return already_recorded(user, [item])[0]
+
+
+def repeat_notice(existing) -> str:
+    name = describe(existing.original_description or existing.note)[0]
+    what = "um gasto" if existing.kind == CategoryKind.EXPENSE else "uma entrada"
+    value = f"{existing.amount:,.2f}".translate(str.maketrans(",.", ".,"))
+    day = timezone.localtime(existing.occurred_at).strftime("%d/%m")
+    label = f" ({name[:40]})" if name else ""
+    return f"Já existe {what} de R$ {value} em {day}{label}."
 
 
 def list_transactions(

@@ -47,7 +47,7 @@ def claude(monkeypatch, settings):
     settings.ANTHROPIC_API_KEY = "test-key"
     answer = {"value": _statement()}
 
-    def fake(provider, block):
+    def fake(provider, block, categories):
         answer["block"] = block
         if isinstance(answer["value"], Exception):
             raise answer["value"]

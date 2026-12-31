@@ -11,7 +11,7 @@ import io
 import logging
 import re
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
@@ -59,6 +59,13 @@ string or null instead. List every movement line exactly once, in order,
 across all pages. Balances, subtotals, limits and future installments are not
 movements.
 
+time is HH:MM only when the line or receipt prints it.
+
+category: when the document prints a category for the line, pick the closest of
+the allowed ones; otherwise choose only when the name of the place makes it
+clear, such as a supermarket, a pharmacy or a ride app. Leave it empty for
+transfers to people and whenever you are not sure.
+
 Amounts are decimal strings with a dot and two places. A movement is negative
 when money leaves the person (payment, debit, card purchase) and positive when
 it comes in (deposit, refund, payment of the card bill).
@@ -79,6 +86,8 @@ class AITransaction(BaseModel):
     date: date
     description: str
     amount: str
+    time: str = ""
+    category: str = ""
 
 
 class AIStatement(BaseModel):
@@ -113,7 +122,13 @@ def _check_pdf(raw: bytes) -> None:
         )
 
 
-def _ask(provider: Provider, block: dict) -> AIStatement:
+def _request_text(categories: list[str]) -> str:
+    if not categories:
+        return "Extract this document."
+    return f"Extract this document. Allowed categories: {', '.join(categories)}."
+
+
+def _ask(provider: Provider, block: dict, categories: list[str]) -> AIStatement:
     """One call with no tools that could act: its only output is the data."""
     client = provider.client(REQUEST_TIMEOUT_SECONDS)
     request = {
@@ -123,7 +138,10 @@ def _ask(provider: Provider, block: dict) -> AIStatement:
         "messages": [
             {
                 "role": "user",
-                "content": [block, {"type": "text", "text": "Extract this document."}],
+                "content": [
+                    block,
+                    {"type": "text", "text": _request_text(categories)},
+                ],
             }
         ],
     }
@@ -183,6 +201,11 @@ def _money(value: str) -> Decimal:
         raise ReaderError(UNSAFE_READ) from exc
 
 
+def _time(value: str) -> time | None:
+    found = re.fullmatch(r"\s*([01]?\d|2[0-3])[:h]([0-5]\d)(?::[0-5]\d)?\s*", value)
+    return time(int(found.group(1)), int(found.group(2))) if found else None
+
+
 def _mask_document(value: str) -> str:
     digits = re.sub(r"\D", "", value)
     if len(digits) == 14:  # CNPJ
@@ -220,6 +243,8 @@ def _to_result(data: AIStatement) -> tuple[StatementInfo, ReadResult]:
                 occurred_at=item.date,
                 description=_clean(item.description, 255) or "Sem descrição",
                 amount=amount,
+                occurred_time=_time(item.time),
+                category=_clean(item.category, 60),
             )
         )
 
@@ -262,7 +287,7 @@ def _to_result(data: AIStatement) -> tuple[StatementInfo, ReadResult]:
 
 
 def read_with_ai(
-    provider: Provider, raw: bytes, media_type: str
+    provider: Provider, raw: bytes, media_type: str, categories: list[str] = ()
 ) -> tuple[StatementInfo, ReadResult]:
     if media_type == "application/pdf":
         _check_pdf(raw)
@@ -276,7 +301,7 @@ def read_with_ai(
             "data": base64.standard_b64encode(raw).decode("ascii"),
         },
     }
-    return _to_result(_ask(provider, block))
+    return _to_result(_ask(provider, block, list(categories)))
 
 
 def _account_suffix(text: str) -> str:
@@ -288,7 +313,7 @@ def _account_suffix(text: str) -> str:
 
 
 def read_pdf_text_with_ai(
-    provider: Provider, raw: bytes
+    provider: Provider, raw: bytes, categories: list[str] = ()
 ) -> tuple[StatementInfo, ReadResult]:
     """For a service that takes no PDF: send its text, without documents."""
     _check_pdf(raw)
@@ -300,5 +325,5 @@ def read_pdf_text_with_ai(
     if len(text) > MAX_TEXT_CHARS:
         raise ReaderError("Esse extrato é grande demais. Envie um período menor.")
     block = {"type": "text", "text": f"<document>\n{redact(text)}\n</document>"}
-    info, result = _to_result(_ask(provider, block))
+    info, result = _to_result(_ask(provider, block, list(categories)))
     return replace(info, account_suffix=_account_suffix(text)), result

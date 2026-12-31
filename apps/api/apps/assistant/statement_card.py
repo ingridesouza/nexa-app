@@ -50,8 +50,15 @@ def draft_statement(
         "1 movimentação nova" if len(new) == 1 else f"{len(new)} movimentações novas"
     )
     if known:
-        count += f" · {known} já no Nexa"
+        count += f" · {known} já no Nexa, não repito"
     lines.append(count)
+    for m in movements:
+        # Said one by one: the person can tell if it was a different purchase.
+        if m["typed"] is not None:
+            lines.append(
+                f"Você já tinha registrado: {br_date(m['date'])[:5]} · "
+                f"{m['typed'][:40] or m['description'][:40]} · {brl(abs(m['amount']))}"
+            )
     if is_card:
         lines.append(f"Compras {brl(money_out)} · Pagamentos {brl(money_in)}")
     else:

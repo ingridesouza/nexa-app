@@ -151,7 +151,7 @@ def test_balance_mismatch_flags_import_for_review():
         period_end=date(2026, 1, 31),
     )
 
-    needs_review = _check_balance(import_batch, result, new_transactions=[])
+    needs_review = _check_balance(import_batch, result)
 
     assert needs_review is True
     checkpoint = BalanceCheckpoint.objects.get(import_batch=import_batch)
@@ -175,7 +175,7 @@ def test_balance_match_does_not_flag_for_review():
         period_end=date(2026, 1, 31),
     )
 
-    needs_review = _check_balance(import_batch, result, new_transactions=[])
+    needs_review = _check_balance(import_batch, result)
 
     assert needs_review is False
 

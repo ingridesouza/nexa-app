@@ -11,6 +11,7 @@ from .models import (
     CategoryKind,
     Transaction,
 )
+from .text import describe
 
 
 class AccountSerializer(serializers.ModelSerializer):
@@ -89,6 +90,7 @@ class CategoryUpdateSerializer(serializers.ModelSerializer):
 
 class TransactionSerializer(serializers.ModelSerializer):
     category_name = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
 
     class Meta:
         model = Transaction
@@ -98,11 +100,15 @@ class TransactionSerializer(serializers.ModelSerializer):
             "amount",
             "category",
             "category_name",
+            "channel",
             "occurred_at",
             "note",
             "created_at",
             "updated_at",
         )
+
+    def get_channel(self, obj):
+        return describe(obj.original_description)[1]
 
     def get_category_name(self, obj):
         if not obj.category:
@@ -111,9 +117,19 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 
 class TransactionCreateUpdateSerializer(serializers.ModelSerializer):
+    # Sent after the person is warned that a similar one exists.
+    confirm_duplicate = serializers.BooleanField(required=False, write_only=True)
+
     class Meta:
         model = Transaction
-        fields = ("kind", "amount", "category", "occurred_at", "note")
+        fields = (
+            "kind",
+            "amount",
+            "category",
+            "occurred_at",
+            "note",
+            "confirm_duplicate",
+        )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -1,10 +1,11 @@
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.finance.categorize import Categorizer
@@ -17,7 +18,7 @@ from apps.finance.models import (
     TransactionNature,
 )
 from apps.finance.outlook import pace
-from apps.finance.text import installment, place_key
+from apps.finance.text import describe, installment, place_key
 from apps.imports.services import _mark_card_payments
 from apps.users.models import User
 
@@ -41,7 +42,7 @@ def add(user, day, amount, note, kind=CategoryKind.EXPENSE):
         amount=Decimal(amount),
         note=note,
         original_description=note,
-        occurred_at=datetime.fromisoformat(day).replace(tzinfo=UTC),
+        occurred_at=timezone.make_aware(datetime.fromisoformat(day)),
     )
 
 
@@ -166,3 +167,52 @@ def test_pace_needs_movements_and_income(user):
 
     assert pace(date(2026, 3, 10), [], Decimal("3000.00"), [], []) is None
     assert pace(date(2026, 3, 10), rows, None, [], []) is None
+
+
+@pytest.mark.parametrize(
+    "line, title, channel",
+    [
+        (
+            "Transferência enviada pelo Pix - MARIA DA SILVA - •••.111.222-•• - BANCO",
+            "Maria da Silva",
+            "Pix enviado",
+        ),
+        ("Compra no débito Mercado Sol", "Mercado Sol", "Débito"),
+        ("Pagamento de boleto efetuado ESCOLA LUA", "Escola Lua", "Boleto"),
+        ("Pagamento de fatura", "Pagamento de fatura", ""),
+    ],
+)
+def test_bank_lines_become_who_and_how(line, title, channel):
+    assert describe(line) == (title, channel)
+
+
+def test_investing_is_not_spending_and_names_are_tidied(user):
+    content = (
+        "date,description,amount\n"
+        "2026-03-09,Aplicação Fundo - Reserva,-100.00\n"
+        "2026-03-10,Compra no débito Drogaria Sol,-20.00\n"
+    ).encode()
+    client_for(user).post(
+        reverse("imports"),
+        {"file": SimpleUploadedFile("extrato.csv", content, "text/csv")},
+        format="multipart",
+    )
+
+    data = client_for(user).get(reverse("summary-insights")).json()
+
+    assert data["expense_total"] == "20.00"
+    bought = Transaction.objects.get(note="Drogaria Sol")
+    assert bought.category.name == "Saúde"
+
+
+def test_places_without_category_are_listed_to_be_asked(user):
+    add(user, "2026-03-05", "30.00", "Quitanda Lua")
+    add(user, "2026-03-06", "20.00", "Quitanda Lua")
+    add(user, "2026-03-07", "10.00", "Feira")
+
+    data = client_for(user).get(reverse("summary-insights")).json()
+
+    assert [(g["name"], g["count"], g["total"]) for g in data["to_review"]] == [
+        ("Quitanda Lua", 2, "50.00"),
+        ("Feira", 1, "10.00"),
+    ]

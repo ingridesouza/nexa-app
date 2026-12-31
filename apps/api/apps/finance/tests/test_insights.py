@@ -1,8 +1,9 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.finance.models import (
@@ -21,7 +22,7 @@ def add(user, day, amount, note, kind=CategoryKind.EXPENSE, category=None, **ext
         amount=Decimal(amount),
         note=note,
         category=category,
-        occurred_at=datetime.fromisoformat(day).replace(tzinfo=UTC),
+        occurred_at=timezone.make_aware(datetime.fromisoformat(day)),
         **extra,
     )
 

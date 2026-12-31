@@ -13,6 +13,7 @@ from django.db import transaction as db_transaction
 from django.utils import timezone
 
 from apps.core.redact import redact
+from apps.finance.duplicates import Incoming, already_recorded
 from apps.finance.models import CategoryKind, Transaction
 from apps.finance.services import upsert_budget
 from apps.imports import preview
@@ -52,6 +53,7 @@ def _transactions(user, data: dict) -> Draft:
             "kind": kind,
             "description": validation.text(item.get("description"), 255),
             "category": validation.text(item.get("category"), 60, required=False),
+            "is_another_one": bool(item.get("is_another_one")),
         }
         rows.append(row)
         flow = "entrada" if kind == CategoryKind.INCOME else "saída"
@@ -60,8 +62,36 @@ def _transactions(user, data: dict) -> Draft:
             f"{brl(Decimal(row['amount']))} ({flow})"
             + (f" · {row['category']}" if row["category"] else "")
         )
+    repeated = [
+        f"{br_date(validation.day(row['date']))} {row['description']} "
+        f"{brl(Decimal(row['amount']))}"
+        for row, existing in zip(rows, _already_there(user, rows), strict=False)
+        if existing and not row["is_another_one"]
+    ]
+    if repeated:
+        raise ToolError(
+            f"Already recorded: {'; '.join(repeated)}. Tell the person and leave "
+            "it out; only if they say it is a different one, send it again with "
+            "is_another_one true."
+        )
     title = "Registrar " + _plural(len(rows), "movimentação", "movimentações")
     return Draft(ActionKind.ADD_TRANSACTIONS, {"items": rows}, title, lines)
+
+
+def _already_there(user, rows: list[dict]):
+    return already_recorded(
+        user,
+        [
+            Incoming(
+                kind=row["kind"],
+                amount=Decimal(row["amount"]),
+                day=validation.day(row["date"]),
+                description=row["description"],
+                from_bank=False,
+            )
+            for row in rows
+        ],
+    )
 
 
 def _categories(user, data: dict) -> Draft:
@@ -177,7 +207,11 @@ def apply(user, kind: str, payload: dict):
     if kind == ActionKind.IMPORT_STATEMENT:
         return save_statement(user, *preview.unpack(payload))
     if kind == ActionKind.ADD_TRANSACTIONS:
-        for row in payload["items"]:
+        # Checked again: it may have arrived since the card was shown.
+        there = _already_there(user, payload["items"])
+        for row, existing in zip(payload["items"], there, strict=False):
+            if existing and not row.get("is_another_one"):
+                continue
             category = (
                 get_or_create_category(user, row["category"], row["kind"])
                 if row["category"]

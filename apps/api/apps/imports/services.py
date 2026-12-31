@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.core import ai
 from apps.finance.categorize import Categorizer
+from apps.finance.duplicates import Incoming, Matcher, is_typed
 from apps.finance.models import (
     Account,
     AccountType,
@@ -16,6 +17,8 @@ from apps.finance.models import (
     Transaction,
     TransactionNature,
 )
+from apps.finance.services import list_categories
+from apps.finance.text import describe, is_investment_move
 
 from .models import BalanceCheckpoint, Import, ImportStatus
 from .readers.base import ReaderError
@@ -85,7 +88,8 @@ def read_new_statement(user, raw: bytes, filename: str):
     # Checked first: reading may cost an AI call.
     if _already_imported(user, file_hash):
         raise DuplicateImport
-    info, result = read_statement(raw, filename, ai.allowed_provider(user))
+    categories = sorted({c.name for c in list_categories(user)})
+    info, result = read_statement(raw, filename, ai.allowed_provider(user), categories)
     return info, result, file_hash
 
 
@@ -130,24 +134,74 @@ def preview_movements(user, info: StatementInfo, result) -> list[dict]:
     ).first()
     categorizer = Categorizer(user)
     movements = []
-    for raw_txn, dedup_hash in _with_hashes(
-        account and account.id, result.transactions
+    for raw_txn, _key, existing in _compare(
+        user,
+        account,
+        result.transactions,
+        institution=info.bank_name,
+        account_type=info.account_type,
+        account_suffix=info.account_suffix,
     ):
-        kind = CategoryKind.INCOME if raw_txn.amount >= 0 else CategoryKind.EXPENSE
-        category = categorizer.guess(raw_txn.description, kind)
+        kind = _kind(raw_txn)
+        title = describe(raw_txn.description)[0]
+        category = categorizer.guess(title, kind, raw_txn.category)
         movements.append(
             {
                 "date": raw_txn.occurred_at,
-                "description": raw_txn.description,
+                "description": title,
                 "amount": raw_txn.amount,
                 "category": category.name if category else None,
-                "known": bool(account)
-                and Transaction.objects.filter(
-                    account=account, dedup_hash=dedup_hash
-                ).exists(),
+                "known": existing is not None,
+                "typed": (
+                    existing.note
+                    if existing is not None and is_typed(existing)
+                    else None
+                ),
             }
         )
     return movements
+
+
+def _kind(raw_txn) -> str:
+    return CategoryKind.INCOME if raw_txn.amount >= 0 else CategoryKind.EXPENSE
+
+
+def _compare(
+    user, account, raw_transactions, institution, account_type, account_suffix
+) -> list[tuple]:
+    """(line, its key, the movement it repeats or None) for every line."""
+    lines = list(_with_hashes(account and account.id, raw_transactions))
+    incoming = [
+        Incoming(
+            kind=_kind(raw_txn),
+            amount=abs(raw_txn.amount),
+            day=raw_txn.occurred_at,
+            at=raw_txn.occurred_time,
+            description=raw_txn.description,
+            institution=institution,
+            account_type=account_type,
+            account_suffix=account_suffix,
+            external_id=raw_txn.external_id,
+        )
+        for raw_txn, _key in lines
+    ]
+    matcher = Matcher(user, incoming)
+
+    # Exactly the same line of the same account first, so that a looser
+    # comparison never takes the movement another line is identical to.
+    same_line = {}
+    if account:
+        stored = Transaction.objects.filter(
+            account=account, dedup_hash__in=[key for _raw, key in lines]
+        )
+        same_line = {row.dedup_hash: row for row in stored}
+    for row in same_line.values():
+        matcher.claim(row)
+
+    return [
+        (raw_txn, key, same_line.get(key) or matcher.match(item))
+        for (raw_txn, key), item in zip(lines, incoming, strict=False)
+    ]
 
 
 def _with_hashes(account_id, raw_transactions):
@@ -219,7 +273,7 @@ def _save_result(import_batch: Import, result) -> None:
         new_transactions = _save_transactions(import_batch, result.transactions)
         _detect_transfers(import_batch.account.user, new_transactions)
         _mark_card_payments(import_batch.account, new_transactions)
-        needs_review = _check_balance(import_batch, result, new_transactions)
+        needs_review = _check_balance(import_batch, result)
 
         import_batch.status = ImportStatus.DONE
         import_batch.period_start = result.period_start
@@ -238,29 +292,69 @@ def _save_transactions(import_batch: Import, raw_transactions) -> list[Transacti
     account = import_batch.account
     categorizer = Categorizer(account.user)
     created: list[Transaction] = []
-    for raw_txn, dedup_hash in _with_hashes(account.id, raw_transactions):
-        if Transaction.objects.filter(account=account, dedup_hash=dedup_hash).exists():
+    compared = _compare(
+        account.user,
+        account,
+        raw_transactions,
+        institution=account.institution,
+        account_type=account.type,
+        account_suffix=account.external_ref,
+    )
+    for raw_txn, dedup_hash, existing in compared:
+        if existing is not None:
+            if is_typed(existing):
+                _adopt(existing, account, raw_txn, dedup_hash)
             continue
 
-        kind = CategoryKind.INCOME if raw_txn.amount >= 0 else CategoryKind.EXPENSE
+        kind = _kind(raw_txn)
+        title = describe(raw_txn.description)[0]
         created.append(
             Transaction.objects.create(
                 user=account.user,
                 account=account,
                 import_batch=import_batch,
                 kind=kind,
-                category=categorizer.guess(raw_txn.description, kind),
-                amount=abs(raw_txn.amount),
-                occurred_at=timezone.make_aware(
-                    datetime.combine(raw_txn.occurred_at, time.min)
+                category=categorizer.guess(title, kind, raw_txn.category),
+                nature=(
+                    TransactionNature.TRANSFER
+                    if is_investment_move(raw_txn.description)
+                    else TransactionNature.NORMAL
                 ),
+                amount=abs(raw_txn.amount),
+                occurred_at=_moment(raw_txn),
                 original_description=raw_txn.description,
-                note=raw_txn.description,
+                note=title,
                 external_id=raw_txn.external_id,
                 dedup_hash=dedup_hash,
             )
         )
     return created
+
+
+def _moment(raw_txn) -> datetime:
+    at = raw_txn.occurred_time or time.min
+    return timezone.make_aware(datetime.combine(raw_txn.occurred_at, at))
+
+
+def _adopt(row: Transaction, account, raw_txn, dedup_hash: str) -> None:
+    """The bank now confirms what was written down by hand: it stays one
+    movement, with the person's words and category and the bank's line.
+    """
+    row.account = account
+    row.occurred_at = _moment(raw_txn)
+    row.original_description = raw_txn.description
+    row.external_id = raw_txn.external_id
+    row.dedup_hash = dedup_hash
+    row.save(
+        update_fields=[
+            "account",
+            "occurred_at",
+            "original_description",
+            "external_id",
+            "dedup_hash",
+            "updated_at",
+        ]
+    )
 
 
 def _mark_card_payments(account, new_transactions: list[Transaction]) -> None:
@@ -275,14 +369,6 @@ def _mark_card_payments(account, new_transactions: list[Transaction]) -> None:
         ):
             txn.nature = TransactionNature.BILL_PAYMENT
             txn.save(update_fields=["nature", "updated_at"])
-
-
-def _signed_amount(transaction: Transaction) -> Decimal:
-    return (
-        transaction.amount
-        if transaction.kind == CategoryKind.INCOME
-        else -transaction.amount
-    )
 
 
 def _detect_transfers(user, new_transactions: list[Transaction]) -> None:
@@ -307,6 +393,7 @@ def _detect_transfers(user, new_transactions: list[Transaction]) -> None:
                 occurred_at__lte=window_end,
             )
             .exclude(account=txn.account)
+            .exclude(account__isnull=True)
             .exclude(id=txn.id)
             .exclude(kind=txn.kind)
             .order_by("occurred_at")
@@ -326,13 +413,11 @@ def _detect_transfers(user, new_transactions: list[Transaction]) -> None:
         candidate.save(update_fields=["transfer_pair"])
 
 
-def _check_balance(
-    import_batch: Import, result, new_transactions: list[Transaction]
-) -> bool:
+def _check_balance(import_batch: Import, result) -> bool:
     if result.opening_balance is None or result.closing_balance is None:
         return False
 
-    moved = sum((_signed_amount(t) for t in new_transactions), Decimal("0.00"))
+    moved = sum((t.amount for t in result.transactions), Decimal("0.00"))
     computed_balance = result.opening_balance + moved
     difference = computed_balance - result.closing_balance
 

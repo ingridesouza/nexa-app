@@ -47,7 +47,7 @@ def alerts(current, previous) -> list[dict]:
     for row in current:
         key = place_key(row.note or row.original_description)
         if row.kind == CategoryKind.EXPENSE and key:
-            same_day[(key, row.amount, row.occurred_at.date())].append(row)
+            same_day[(key, row.amount, row.day)].append(row)
     for (_, amount, day), rows in same_day.items():
         if len(rows) > 1:
             found.append(
@@ -72,7 +72,7 @@ def alerts(current, previous) -> list[dict]:
                     "amount": row.amount,
                     "previous": old.amount,
                     "times": 1,
-                    "date": row.occurred_at.date(),
+                    "date": row.day,
                 }
             )
     return found
@@ -82,7 +82,7 @@ def weeks(expenses) -> list[dict]:
     """Spending in blocks of seven days, so the shape of the month shows."""
     totals = [ZERO] * 5
     for row in expenses:
-        totals[(row.occurred_at.day - 1) // 7] += row.amount
+        totals[(row.day.day - 1) // 7] += row.amount
     labels = ["1 a 7", "8 a 14", "15 a 21", "22 a 28", "29 ao fim"]
     return [
         {"label": label, "spent": total}
@@ -113,7 +113,7 @@ def pace(today: date, expenses, income, recurring, installments) -> dict | None:
     Bills that usually arrive and have not yet are set aside first. The result
     is only as recent as the last movement, so that date goes along with it.
     """
-    spent = [row for row in expenses if row.occurred_at.date() <= today]
+    spent = [row for row in expenses if row.day <= today]
     if not spent or not income:
         return None
 
@@ -127,7 +127,7 @@ def pace(today: date, expenses, income, recurring, installments) -> dict | None:
     left = income - total - to_come
     days_in_month = monthrange(today.year, today.month)[1]
     days_left = days_in_month - today.day + 1
-    through = max(row.occurred_at.date() for row in spent)
+    through = max(row.day for row in spent)
 
     runs_out_day = None
     everyday = sum(

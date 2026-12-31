@@ -42,7 +42,10 @@ def _read_locally(raw: bytes, filename: str) -> tuple[StatementInfo, ReadResult]
 
 
 def read_statement(
-    raw: bytes, filename: str, provider: Provider | None = None
+    raw: bytes,
+    filename: str,
+    provider: Provider | None = None,
+    categories: list[str] = (),
 ) -> tuple[StatementInfo, ReadResult]:
     """OFX and CSV are already structured data, so code reads them exactly and
     nothing leaves the server. PDFs and photos go to the AI service only when
@@ -57,7 +60,7 @@ def read_statement(
                 "Não consigo ler fotos por enquanto. Envie o PDF, OFX ou CSV."
             )
         try:
-            return ai_reader.read_with_ai(provider, raw, media_type)
+            return ai_reader.read_with_ai(provider, raw, media_type, categories)
         except ai_reader.AIUnavailable as exc:
             raise ReaderError(TRY_LATER) from exc
 
@@ -65,7 +68,7 @@ def read_statement(
         if provider.is_anthropic:
             # Claude reads the file itself; our readers cover an outage.
             try:
-                return ai_reader.read_with_ai(provider, raw, media_type)
+                return ai_reader.read_with_ai(provider, raw, media_type, categories)
             except ai_reader.AIUnavailable as exc:
                 try:
                     return _read_locally(raw, filename)
@@ -80,7 +83,7 @@ def read_statement(
         except ReaderError:
             pass
         try:
-            return ai_reader.read_pdf_text_with_ai(provider, raw)
+            return ai_reader.read_pdf_text_with_ai(provider, raw, categories)
         except ai_reader.AIUnavailable as exc:
             raise ReaderError(TRY_LATER) from exc
 
