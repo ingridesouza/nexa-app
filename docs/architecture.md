@@ -185,3 +185,36 @@ is left for later, since we do not have that data yet.
 - "Today you can spend" exists only for the running month, sets aside usual bills
   not yet charged, and always shows the date of the last movement, because
   imported data can be days old. It does not know account balances.
+
+## Nunca repetir uma movimentacao (30/12/2026)
+
+- `finance/duplicates.py` is the only comparison, used by statements, Nilo and the
+  manual form: income or expense, amount, date, time, institution and account,
+  and who paid or received. One existing movement stands for one incoming line,
+  so two equal purchases on a day stay two.
+- Between two bank lines the date and the name must agree. When one side was
+  typed by hand, the same amount on the same day is enough (a bank never words it
+  as the person did), or a day apart if the names agree.
+- A statement line that matches something typed takes it over (account, bank
+  text, date) instead of creating another; the person's words and category stay,
+  and the confirmation card lists each of these.
+- Typing something that looks repeated asks first (HTTP 409, then
+  `confirm_duplicate`). Nilo gets the same refusal from its tool.
+
+## Quem pagou, categoria e datas (30/12/2026)
+
+- The app shows who was paid and how ("Pix enviado"); the bank's line is kept
+  unchanged in `original_description`. `tidy_descriptions` applies this to old rows.
+- Investment applications and redemptions are transfers, not spending.
+- Category order: what the person chose before, merchant words, then the
+  suggestion from the AI reading, accepted only if the category exists. The rest
+  is asked one place at a time (tap) or through Nilo (by message).
+- The server runs on America/Sao_Paulo: a movement belongs to the day it
+  happened for the person. Migration `finance/0007` kept the dates already saved.
+
+## Identidade visual (30/12/2026)
+
+- Replaces the navy palette and the flat sage of the product spec, after use
+  showed the screens looked generic. Emerald is the brand, violet is only Nilo,
+  and each category has one color and one icon (`utils/categoryColor.ts`).
+- Colors and gradients live in `theme/tokens.ts`.
