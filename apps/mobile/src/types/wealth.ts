@@ -1,5 +1,18 @@
 export type InvestmentType = 'PIGGY' | 'FIXED' | 'FUND' | 'TREASURY' | 'SAVINGS' | 'OTHER';
 export type MoveKind = 'DEPOSIT' | 'WITHDRAWAL';
+export type Access = 'NOW' | 'DAYS' | 'LOCKED';
+
+export type EvolutionPoint = { date: string; total: string };
+
+export type InvestmentGoal = {
+  amount: string;
+  date: string | null;
+  missing: string;
+  percent: number;
+  reached: boolean;
+  overdue: boolean;
+  monthly: string | null;
+};
 
 export type Investment = {
   id: string;
@@ -10,6 +23,18 @@ export type Investment = {
   is_reserve: boolean;
   balance: string;
   balance_on: string;
+  stale: boolean;
+  access: Access | '';
+  access_label: string | null;
+  goal_amount: string | null;
+  goal_on: string | null;
+  goal: InvestmentGoal | null;
+  earned_12m: string;
+};
+
+export type InvestmentDetail = Investment & {
+  evolution: EvolutionPoint[];
+  moves: ReserveMove[];
 };
 
 export type InvestmentInput = {
@@ -18,6 +43,19 @@ export type InvestmentInput = {
   type: InvestmentType;
   is_reserve: boolean;
   balance: string;
+  access: Access | '';
+  goal_amount: string | null;
+  goal_on: string | null;
+  /** The new balance fixes a typing mistake, so it is not a gain. */
+  correction?: boolean;
+};
+
+export type Arrival = { monthly: string; months: number; month: string };
+
+export type ReservePlan = {
+  options: { months: number; monthly: string }[];
+  pace: Arrival | null;
+  spare: Arrival | null;
 };
 
 export type ReserveMove = {
@@ -31,6 +69,9 @@ export type ReserveMove = {
 };
 
 export type Reserve = {
+  plan: ReservePlan | null;
+  not_at_once: string;
+  unknown_access: number;
   months: number;
   target: string | null;
   target_source: 'chosen' | 'months' | null;
@@ -71,10 +112,16 @@ export type PendingLine = {
   amount: string;
   date: string;
   institution: string | null;
+  suggested: string | null;
 };
 
 export type Wealth = {
   total: string;
+  earned_12m: string;
+  evolution: EvolutionPoint[];
+  reserve_evolution: EvolutionPoint[];
+  /** Only after a deposit or withdrawal: whether the balance moved. */
+  applied?: boolean;
   investments: Investment[];
   by_bank: { name: string; total: string; percent: number }[];
   reserve: Reserve;

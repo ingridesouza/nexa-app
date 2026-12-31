@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
-import type { Investment, InvestmentInput, InvestmentType } from '../../types/wealth';
+import type { Access, Investment, InvestmentInput, InvestmentType } from '../../types/wealth';
+import { monthsFromNow } from '../../utils/dates';
+import { shortMonth } from '../../utils/month';
 import { Field } from '../Field';
 import { GhostButton } from '../GhostButton';
 import { PrimaryButton } from '../PrimaryButton';
@@ -20,6 +22,20 @@ const TYPES: { value: InvestmentType; label: string }[] = [
   { value: 'OTHER', label: 'Outro' },
 ];
 const OTHER_BANK = '__other__';
+
+const ACCESS: { value: Access; label: string }[] = [
+  { value: 'NOW', label: 'Na hora' },
+  { value: 'DAYS', label: 'Em alguns dias' },
+  { value: 'LOCKED', label: 'Só no vencimento' },
+];
+const DEADLINES = [
+  { value: '', label: 'Sem prazo' },
+  { value: '3', label: '3 meses' },
+  { value: '6', label: '6 meses' },
+  { value: '12', label: '1 ano' },
+  { value: '24', label: '2 anos' },
+];
+const KEEP = 'keep';
 
 type Props = {
   /** 'new' for a new one, or the one being changed. */
@@ -44,6 +60,10 @@ export function InvestmentSheet(props: Props) {
   const [cents, setCents] = useState(0);
   const [reserve, setReserve] = useState<'yes' | 'no'>('yes');
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [access, setAccess] = useState<Access | null>(null);
+  const [goalCents, setGoalCents] = useState(0);
+  const [deadline, setDeadline] = useState('');
+  const [reason, setReason] = useState<'gain' | 'fix'>('gain');
 
   useEffect(() => {
     setBank(current?.institution ?? firstBank);
@@ -53,11 +73,34 @@ export function InvestmentSheet(props: Props) {
     setCents(current ? valueToCents(current.balance) : 0);
     setReserve(current && !current.is_reserve ? 'no' : 'yes');
     setConfirmRemove(false);
+    setAccess(current?.access || null);
+    setGoalCents(current?.goal_amount ? valueToCents(current.goal_amount) : 0);
+    setDeadline(current?.goal_on ? KEEP : '');
+    setReason('gain');
     // `target` is what was tapped, so a refetch does not erase what is typed.
   }, [target, current, firstBank]);
 
   const institution = (bank === OTHER_BANK ? typed : bank ?? '').trim();
   const label = TYPES.find((item) => item.value === type)?.label ?? '';
+  // A piggy bank or savings account gives the money back at once.
+  const usualAccess = !current && (type === 'PIGGY' || type === 'SAVINGS') ? 'NOW' : null;
+  const chosenAccess = access ?? usualAccess;
+  const balanceChanged = !!current && cents !== valueToCents(current.balance);
+  const deadlines = current?.goal_on
+    ? [
+        {
+          value: KEEP,
+          label: `Até ${shortMonth(current.goal_on.slice(0, 7))} ${current.goal_on.slice(0, 4)}`,
+        },
+        ...DEADLINES,
+      ]
+    : DEADLINES;
+  const goalDate = () => {
+    if (deadline === KEEP) {
+      return current?.goal_on ?? null;
+    }
+    return deadline ? monthsFromNow(Number(deadline)) : null;
+  };
   const options = [
     ...new Set([...banks, ...(current ? [current.institution] : [])]),
   ].map((value) => ({ value, label: value }));
@@ -86,6 +129,25 @@ export function InvestmentSheet(props: Props) {
       />
       <Text style={[styles.question, { color: colors.muted }]}>Quanto tem lá hoje?</Text>
       <MoneyInput cents={cents} onChange={setCents} label="Valor guardado" />
+      {balanceChanged ? (
+        <>
+          <Text style={[styles.question, { color: colors.muted }]}>
+            O valor mudou por quê? Se você guardou ou tirou dinheiro, use Guardei ou Resgatei.
+          </Text>
+          <Chips
+            options={[
+              { value: 'gain', label: 'Rendimento ou desvalorização' },
+              { value: 'fix', label: 'Estava digitado errado' },
+            ]}
+            value={reason}
+            onChange={setReason}
+          />
+        </>
+      ) : null}
+      <Text style={[styles.question, { color: colors.muted }]}>
+        Se precisar, em quanto tempo o dinheiro sai?
+      </Text>
+      <Chips options={ACCESS} value={chosenAccess} onChange={setAccess} />
       <Text style={[styles.question, { color: colors.muted }]}>
         É parte da sua reserva de emergência?
       </Text>
@@ -97,6 +159,17 @@ export function InvestmentSheet(props: Props) {
         value={reserve}
         onChange={setReserve}
       />
+      {reserve === 'no' ? (
+        <>
+          <Text style={[styles.question, { color: colors.muted }]}>
+            Quer juntar um valor aqui? (opcional)
+          </Text>
+          <MoneyInput cents={goalCents} onChange={setGoalCents} label="Meta deste valor" />
+          {goalCents > 0 ? (
+            <Chips options={deadlines} value={deadline} onChange={setDeadline} />
+          ) : null}
+        </>
+      ) : null}
       {error ? (
         <Text accessibilityRole="alert" style={{ color: colors.danger }}>
           {error}
@@ -112,6 +185,10 @@ export function InvestmentSheet(props: Props) {
             type,
             is_reserve: reserve === 'yes',
             balance: centsToValue(cents),
+            access: chosenAccess ?? '',
+            goal_amount: reserve === 'no' && goalCents > 0 ? centsToValue(goalCents) : null,
+            goal_on: reserve === 'no' && goalCents > 0 ? goalDate() : null,
+            ...(balanceChanged && reason === 'fix' ? { correction: true } : {}),
           })
         }
       />

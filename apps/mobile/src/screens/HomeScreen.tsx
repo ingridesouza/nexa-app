@@ -148,13 +148,14 @@ export function HomeScreen() {
     <SavingsCards
       data={wealth}
       hidden={hidden}
-      onReserve={(add) => navigation.navigate('Savings', { tab: 'reserve', add })}
-      onInvestments={() => navigation.navigate('Savings', { tab: 'investments' })}
+      onReserve={(add) => navigation.navigate('Reserve', { add })}
+      onInvestments={() => navigation.navigate('Savings')}
     />
   ) : null;
 
   const shortcuts: Shortcut[] = [
     { label: 'Anexar', icon: 'paperclip', onPress: () => askNilo() },
+    { label: 'Guardado', icon: 'shield', onPress: () => navigation.navigate('Savings') },
     { label: 'Posso gastar?', icon: 'help-circle', onPress: () => navigation.navigate('Decision') },
     { label: 'Registrar', icon: 'plus', onPress: () => navigation.navigate('CreateTransaction') },
     {

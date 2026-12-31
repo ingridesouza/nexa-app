@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from apps.finance.models import Category, CategoryKind
 
-from .models import Investment, InvestmentType, MoveKind
+from .models import Access, Investment, InvestmentType, MoveKind
 
 MIN_AMOUNT = Decimal("0.01")
 
@@ -24,9 +24,39 @@ class InvestmentSerializer(serializers.ModelSerializer):
         max_digits=12, decimal_places=2, min_value=Decimal("0.00")
     )
 
+    access = serializers.ChoiceField(
+        choices=Access.choices, required=False, allow_blank=True
+    )
+    goal_amount = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        min_value=MIN_AMOUNT,
+        required=False,
+        allow_null=True,
+    )
+    goal_on = serializers.DateField(required=False, allow_null=True)
+    # Says the new balance fixes a typing mistake, so it is not counted as gain.
+    correction = serializers.BooleanField(required=False, write_only=True)
+
     class Meta:
         model = Investment
-        fields = ("name", "institution", "type", "is_reserve", "balance")
+        fields = (
+            "name",
+            "institution",
+            "type",
+            "is_reserve",
+            "balance",
+            "access",
+            "goal_amount",
+            "goal_on",
+            "correction",
+        )
+
+    def validate_goal_on(self, value):
+        unchanged = self.instance is not None and value == self.instance.goal_on
+        if value and value <= timezone.localdate() and not unchanged:
+            raise serializers.ValidationError("Escolha um prazo no futuro.")
+        return value
 
 
 class _OwnCategory(serializers.Serializer):

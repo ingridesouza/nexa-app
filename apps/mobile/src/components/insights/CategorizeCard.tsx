@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../Text';
 
+import { useToast } from '../../contexts/ToastContext';
 import { useColors } from '../../contexts/ThemeContext';
 import { fetchCategories, setTransactionCategory } from '../../services/finance';
 import { radius, shadow, spacing, withAlpha } from '../../theme/tokens';
@@ -27,7 +28,7 @@ export function CategorizeCard({ places, left, onAskNilo, startClosed }: Props) 
   const colors = useColors();
   const queryClient = useQueryClient();
   const [skipped, setSkipped] = useState<string[]>([]);
-  const [done, setDone] = useState('');
+  const toast = useToast();
   const [open, setOpen] = useState(!startClosed);
   const current = places.find((item) => !skipped.includes(item.id));
   const categories = useQuery({
@@ -41,7 +42,7 @@ export function CategorizeCard({ places, left, onAskNilo, startClosed }: Props) 
       await Promise.all(
         STALE_AFTER_IMPORT.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       );
-      setDone(label);
+      toast(`Anotado: ${label}.`);
     },
   });
 
@@ -119,10 +120,6 @@ export function CategorizeCard({ places, left, onAskNilo, startClosed }: Props) 
       {save.isError ? (
         <Text accessibilityRole="alert" style={{ color: colors.danger }}>
           Não foi possível salvar. Toque de novo.
-        </Text>
-      ) : done ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.detail, { color: colors.success }]}>
-          Anotado: {done}.
         </Text>
       ) : null}
 

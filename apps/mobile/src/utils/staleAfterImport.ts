@@ -7,5 +7,6 @@ export const STALE_AFTER_IMPORT = [
   'accounts',
   'wealth',
   'bank',
+  'investment',
   'budgets-progress',
 ];

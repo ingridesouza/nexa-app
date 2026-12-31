@@ -250,3 +250,21 @@ App `apps.wealth`, em `/api/v1/wealth`.
   aparecem juntos.
 - **O Nilo** lê (`get_savings`) e só propõe cadastro, movimento e meta; nada é
   gravado sem a permissão da pessoa. Ele não indica onde investir.
+
+## Acompanhamento do que foi guardado (31/12/2026)
+
+- **Só o saldo informado é gravado** (`BalanceRecord`, um por dia). O valor em um
+  dia é o último saldo informado até ali, somado aos movimentos registrados depois
+  dele. Assim, desfazer um movimento corrige o gráfico sem reescrever histórico.
+- **Rendimento** é a diferença entre um saldo informado e o que havia antes. Quem
+  corrige um erro de digitação marca isso, e a diferença não conta.
+- **Saldo antigo:** depois de 30 dias sem informar, a tela pede atualização.
+- **Acesso ao dinheiro** (na hora, em dias, no vencimento) é informado pela pessoa.
+  A reserva continua somando tudo, mas avisa quanto não sai na hora.
+- **Plano:** valor por mês para chegar em 6 meses, 1 ou 2 anos; data estimada no
+  ritmo dos últimos 90 dias e na sobra média (renda menos gasto).
+- **Destino sugerido** para linhas do extrato: o mesmo da última linha com a mesma
+  descrição no mesmo banco. Só é aplicado com um toque da pessoa.
+- **Avisos de confirmação** aparecem no topo do app e somem em 5 segundos (o
+  Material Design indica de 4 a 10). Erros continuam perto do campo. Notificação do
+  aparelho fica reservada para o que acontece com o app fechado.

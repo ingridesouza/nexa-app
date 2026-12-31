@@ -23,6 +23,7 @@ import type { CategorySpending } from '../types/insights';
 import { categoryColor, nameColor } from '../utils/categoryColor';
 import { formatCurrencyBRL } from '../utils/formatCurrencyBRL';
 import { currentMonth, monthName } from '../utils/month';
+import { useToast } from '../contexts/ToastContext';
 
 const SUGGESTIONS = 4;
 
@@ -48,12 +49,14 @@ export function PlanScreen() {
     queryFn: () => fetchCategories('EXPENSE'),
   });
 
+  const toast = useToast();
   const save = useMutation({
     mutationFn: ({ categoryId, cents }: { categoryId: string; cents: number }) =>
       upsertBudget({ category_id: categoryId, month, limit_amount: (cents / 100).toFixed(2) }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['budgets-progress'] });
       setDraft(null);
+      toast('Limite salvo.');
     },
   });
 

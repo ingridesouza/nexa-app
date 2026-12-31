@@ -18,6 +18,7 @@ import { createTransaction } from '../../services/finance';
 import { duplicateNotice } from '../../utils/duplicateNotice';
 import { radius, spacing } from '../../theme/tokens';
 import { formatCurrencyBRLFromCents } from '../../utils/formatCurrencyBRL';
+import { useToast } from '../../contexts/ToastContext';
 
 export function CreateTransactionDetailsScreen() {
   const colors = useColors();
@@ -27,6 +28,7 @@ export function CreateTransactionDetailsScreen() {
   const [error, setError] = useState('');
   const [repeated, setRepeated] = useState('');
 
+  const toast = useToast();
   const mutation = useMutation({
     mutationFn: createTransaction,
     onSuccess: async () => {
@@ -34,6 +36,7 @@ export function CreateTransactionDetailsScreen() {
       await queryClient.invalidateQueries({ queryKey: ['summary'] });
       await queryClient.invalidateQueries({ queryKey: ['insights'] });
       reset();
+      toast('Movimentação registrada.');
       const parent = navigation.getParent();
       if (parent) {
         parent.goBack();

@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
+import { useToast } from '../contexts/ToastContext';
 import { Text, TextInput } from '../components/Text';
 
 import { Card } from '../components/Card';
@@ -64,6 +65,8 @@ export function SetBudgetScreen() {
     setLimits((prev) => ({ ...prev, [categoryId]: value }));
   };
 
+  const toast = useToast();
+
   const handleSave = async () => {
     setError('');
     setSaving(true);
@@ -76,7 +79,7 @@ export function SetBudgetScreen() {
         .filter(({ limit }) => limit && Number(limit.replace(',', '.')) > 0);
 
       if (payloads.length === 0) {
-        setError('Informe ao menos um limite valido.');
+        setError('Informe ao menos um limite válido.');
         setSaving(false);
         return;
       }
@@ -93,9 +96,10 @@ export function SetBudgetScreen() {
 
       await queryClient.invalidateQueries({ queryKey: ['budgets-progress', month] });
       await queryClient.invalidateQueries({ queryKey: ['budgets', month] });
+      toast('Limites salvos.');
       navigation.goBack();
     } catch {
-      setError('Nao foi possivel salvar os limites.');
+      setError('Não foi possível salvar os limites.');
     } finally {
       setSaving(false);
     }

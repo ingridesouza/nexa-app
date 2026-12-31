@@ -11,15 +11,18 @@ from django.utils import timezone
 
 from apps.finance.models import CategoryKind, Transaction, TransactionNature
 from apps.finance.services import real_movements
-from apps.finance.text import fold, is_investment_move
+from apps.finance.text import describe, fold, is_investment_move
 
-from .models import Investment, InvestmentMove, MoveKind, ReserveGoal
+from .history import earned_since, record_balance
+from .models import Access, Investment, InvestmentMove, MoveKind, ReserveGoal
+from .plan import monthly_to_reach, months_until, reserve_plan
 
 ZERO = Decimal("0.00")
 DEFAULT_MONTHS = 6
 AVERAGE_MONTHS = 3
 PENDING_SHOWN = 20
 MOVES_SHOWN = 20
+STALE_AFTER_DAYS = 30
 
 
 class NotEnoughSaved(Exception):
@@ -45,16 +48,28 @@ def bank_key(name: str) -> str:
     return " ".join(fold(name).split())
 
 
+@db_transaction.atomic
 def create_investment(user, data: dict) -> Investment:
-    return Investment.objects.create(user=user, balance_on=timezone.localdate(), **data)
+    investment = Investment.objects.create(
+        user=user, balance_on=timezone.localdate(), **data
+    )
+    record_balance(investment)
+    return investment
 
 
-def update_investment(investment: Investment, data: dict) -> Investment:
-    if "balance" in data:
-        investment.balance_on = timezone.localdate()
+@db_transaction.atomic
+def update_investment(
+    investment: Investment, data: dict, correction: bool = False
+) -> Investment:
+    """A new balance counts as gain or loss unless it corrects a typing mistake."""
+    before = investment.balance
     for field, value in data.items():
         setattr(investment, field, value)
+    if "balance" in data:
+        investment.balance_on = timezone.localdate()
     investment.save()
+    if "balance" in data:
+        record_balance(investment, None if correction else investment.balance - before)
     return investment
 
 
@@ -130,6 +145,35 @@ def explain_line(
     )
 
 
+def suggestions(user, lines: list[Transaction]) -> dict:
+    """Where each waiting line probably belongs, judging by earlier answers."""
+    same_text: dict = {}
+    by_bank: dict = defaultdict(set)
+    answered = (
+        InvestmentMove.objects.filter(user=user, transaction__isnull=False)
+        .select_related("transaction__account")
+        .order_by("created_at")
+    )
+    for move in answered:
+        key = _line_key(move.transaction)
+        same_text[key] = move.investment_id
+        by_bank[key[0]].add(move.investment_id)
+
+    found = {}
+    for line in lines:
+        key = _line_key(line)
+        only = by_bank.get(key[0], set())
+        choice = same_text.get(key) or (next(iter(only)) if len(only) == 1 else None)
+        if choice:
+            found[line.id] = str(choice)
+    return found
+
+
+def _line_key(line: Transaction) -> tuple[str, str]:
+    bank = bank_key(line.account.institution) if line.account else ""
+    return bank, bank_key(describe(line.original_description)[0])
+
+
 def monthly_expense(user) -> Decimal | None:
     """What a month usually costs, from the last months that have spending."""
     totals = list(
@@ -192,13 +236,21 @@ def reserve_status(user, investments: list[Investment]) -> dict:
         entry[0] += move.amount
         entry[1] += 1
 
+    missing = max(ZERO, target - saved) if target else None
+    not_at_once = sum(
+        (i.balance for i in kept if i.access in (Access.DAYS, Access.LOCKED)), ZERO
+    )
+
     return {
+        "plan": reserve_plan(missing, moves, user.monthly_income, expense),
+        "not_at_once": money(not_at_once),
+        "unknown_access": sum(1 for i in kept if not i.access),
         "months": months,
         "target": money(target) if target else None,
         "target_source": source,
         "monthly_expense": money(expense) if expense else None,
         "saved": money(saved),
-        "missing": money(max(ZERO, target - saved)) if target else None,
+        "missing": money(missing) if target else None,
         "percent": min(100, int(saved * 100 / target)) if target else None,
         "reached": bool(target) and saved >= target,
         "covers_months": f"{saved / expense:.1f}" if expense else None,
@@ -214,6 +266,28 @@ def reserve_status(user, investments: list[Investment]) -> dict:
             )
         ],
         "moves": [move_data(m) for m in moves[:MOVES_SHOWN]],
+    }
+
+
+def _goal_data(investment: Investment) -> dict | None:
+    target = investment.goal_amount
+    if not target:
+        return None
+    missing = max(ZERO, target - investment.balance)
+    day = investment.goal_on
+    ahead = bool(day) and day > timezone.localdate()
+    return {
+        "amount": money(target),
+        "date": day.isoformat() if day else None,
+        "missing": money(missing),
+        "percent": min(100, int(investment.balance * 100 / target)),
+        "reached": missing == 0,
+        "overdue": bool(day) and not ahead and missing > 0,
+        "monthly": (
+            money(monthly_to_reach(missing, months_until(day)))
+            if ahead and missing > 0
+            else None
+        ),
     }
 
 
@@ -239,4 +313,13 @@ def investment_data(investment: Investment) -> dict:
         "is_reserve": investment.is_reserve,
         "balance": money(investment.balance),
         "balance_on": investment.balance_on.isoformat(),
+        "stale": (timezone.localdate() - investment.balance_on).days > STALE_AFTER_DAYS,
+        "access": investment.access,
+        "access_label": investment.get_access_display() if investment.access else None,
+        "goal_amount": (
+            money(investment.goal_amount) if investment.goal_amount else None
+        ),
+        "goal_on": investment.goal_on.isoformat() if investment.goal_on else None,
+        "goal": _goal_data(investment),
+        "earned_12m": money(earned_since(investment)),
     }

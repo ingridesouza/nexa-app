@@ -17,7 +17,7 @@ from apps.finance.models import (
 )
 from apps.users.models import User
 from apps.wealth import services
-from apps.wealth.models import Investment, InvestmentMove, MoveKind
+from apps.wealth.models import BalanceRecord, Investment, InvestmentMove, MoveKind
 
 pytestmark = pytest.mark.django_db
 
@@ -272,6 +272,7 @@ def test_nilo_only_changes_after_the_card_is_allowed(user):
             "type": "PIGGY",
             "balance": "800",
             "is_reserve": True,
+            "access": "NOW",
         },
     )
     assert not Investment.objects.exists()
@@ -311,3 +312,113 @@ def test_nilo_cannot_move_money_that_was_never_registered(user):
                 "category": None,
             },
         )
+
+
+def test_a_new_balance_is_a_gain_unless_it_is_a_correction(user):
+    client = client_for(user)
+    created = client.post(
+        "/api/v1/wealth/investments",
+        {"name": "CDB", "institution": "Banco Sol", "type": "FIXED", "balance": "1000"},
+        format="json",
+    )
+    url = f"/api/v1/wealth/investments/{created.data['investments'][0]['id']}"
+
+    gained = client.patch(url, {"balance": "1012.50"}, format="json")
+    assert gained.data["earned_12m"] == "12.50"
+
+    fixed = client.patch(url, {"balance": "900", "correction": True}, format="json")
+    assert fixed.data["earned_12m"] == "0.00"
+    assert client.get(url).data["evolution"][-1]["total"] == "900.00"
+
+
+def test_history_keeps_earlier_days(user):
+    investment = kept(user, "1000.00")
+    yesterday = timezone.localdate() - timedelta(days=1)
+    BalanceRecord.objects.create(
+        investment=investment,
+        day=yesterday,
+        balance=Decimal("800.00"),
+        informed_at=timezone.now() - timedelta(days=1),
+    )
+
+    points = client_for(user).get("/api/v1/wealth").data["evolution"]
+
+    assert [p["total"] for p in points] == ["800.00", "1000.00"]
+
+
+def test_the_plan_says_how_much_a_month_and_when(user):
+    user.monthly_income = Decimal("2000.00")
+    user.save()
+    movement(user, "1000.00")
+    investment = kept(user, "0.00")
+    services.register_move(
+        user, investment, MoveKind.DEPOSIT, Decimal("1500.00"), timezone.localdate()
+    )
+
+    plan = client_for(user).get("/api/v1/wealth").data["reserve"]["plan"]
+
+    assert plan["options"][0] == {"months": 6, "monthly": "750.00"}
+    assert plan["pace"]["monthly"] == "500.00"
+    assert plan["pace"]["months"] == 9
+    assert plan["spare"]["months"] == 5
+
+
+def test_money_not_available_at_once_is_pointed_out(user):
+    client = client_for(user)
+    investment = kept(user, "700.00")
+    reserve = client.get("/api/v1/wealth").data["reserve"]
+    assert reserve["unknown_access"] == 1
+
+    url = f"/api/v1/wealth/investments/{investment.id}"
+    reserve = client.patch(url, {"access": "LOCKED"}, format="json").data["reserve"]
+
+    assert reserve["not_at_once"] == "700.00"
+    assert reserve["unknown_access"] == 0
+
+
+def test_a_goal_of_its_own_says_what_is_needed_each_month(user):
+    investment = kept(user, "400.00", name="Viagem", reserve=False)
+    url = f"/api/v1/wealth/investments/{investment.id}"
+    client = client_for(user)
+    next_year = timezone.localdate().replace(year=timezone.localdate().year + 1, day=1)
+
+    client.patch(
+        url, {"goal_amount": "1600", "goal_on": next_year.isoformat()}, format="json"
+    )
+    goal = client.get(url).data["goal"]
+
+    assert goal["percent"] == 25
+    assert goal["missing"] == "1200.00"
+    assert goal["monthly"] == "100.00"
+    past = client.patch(url, {"goal_on": "2000-01-01"}, format="json")
+    assert past.status_code == 400
+
+
+def test_the_next_line_suggests_where_the_last_one_went(user):
+    investment = kept(user, "1000.00")
+    kept(user, "50.00", name="Outra", reserve=False)
+    bank = account(user)
+
+    def line():
+        return Transaction.objects.create(
+            user=user,
+            account=bank,
+            kind=CategoryKind.EXPENSE,
+            amount=Decimal("100.00"),
+            nature=TransactionNature.TRANSFER,
+            original_description="Aplicação RDB",
+            occurred_at=timezone.now(),
+        )
+
+    client = client_for(user)
+    first = line()
+    answered = client.post(
+        f"/api/v1/wealth/lines/{first.id}",
+        {"investment": str(investment.id)},
+        format="json",
+    )
+    assert answered.data["applied"] is True
+
+    line()
+    pending = client.get("/api/v1/wealth").data["pending_lines"]
+    assert pending[0]["suggested"] == str(investment.id)

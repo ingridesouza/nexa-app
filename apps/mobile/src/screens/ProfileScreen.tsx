@@ -20,6 +20,7 @@ import type { AppStackParamList } from '../navigation/AppStack';
 import { radius, shadow, spacing, withAlpha } from '../theme/tokens';
 import type { User } from '../types/user';
 import { formatPhoneNumber, normalizePhoneNumber } from '../utils/formatPhoneNumber';
+import { useToast } from '../contexts/ToastContext';
 
 type ProfileForm = {
   full_name: string;
@@ -29,7 +30,7 @@ type ProfileForm = {
   phone_number: string;
 };
 
-type StatusMessage = { type: 'success' | 'error'; text: string };
+type StatusMessage = { type: 'error'; text: string };
 
 const MAX_NAME = 80;
 const MAX_NICKNAME = 30;
@@ -83,6 +84,7 @@ export function ProfileScreen() {
 
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<ProfileForm>(() => buildForm(profile));
+  const toast = useToast();
   const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProfileForm, string>>>({});
 
@@ -151,7 +153,7 @@ export function ProfileScreen() {
     updateMutation.mutate(payload, {
       onSuccess: () => {
         setIsEditing(false);
-        setStatusMessage({ type: 'success', text: 'Perfil atualizado.' });
+        toast('Perfil atualizado.');
       },
       onError: () => {
         setStatusMessage({ type: 'error', text: 'Não consegui salvar agora. Tente de novo.' });
@@ -241,15 +243,7 @@ export function ProfileScreen() {
         <View
           style={[
             styles.statusBanner,
-            statusMessage.type === 'success'
-              ? {
-                  backgroundColor: withAlpha(colors.success, 0.1),
-                  borderColor: `${colors.success}50`,
-                }
-              : {
-                  backgroundColor: withAlpha(colors.danger, 0.1),
-                  borderColor: `${colors.danger}50`,
-                },
+            { backgroundColor: withAlpha(colors.danger, 0.1), borderColor: `${colors.danger}50` },
           ]}
         >
           <Text style={[styles.statusText, { color: colors.text }]}>{statusMessage.text}</Text>

@@ -4,6 +4,8 @@ import React from 'react';
 
 import { AppTabs, type AppTabsParamList } from './AppTabs';
 import { BankScreen } from '../screens/BankScreen';
+import { InvestmentScreen } from '../screens/InvestmentScreen';
+import { ReserveScreen } from '../screens/ReserveScreen';
 import { SavingsScreen } from '../screens/SavingsScreen';
 import { CreateTransactionFlow } from './CreateTransactionFlow';
 import { EducationArticleScreen } from '../screens/education/EducationArticleScreen';
@@ -18,7 +20,9 @@ export type AppStackParamList = {
   CreateTransaction: { kind?: 'INCOME' | 'EXPENSE' } | undefined;
   SetBudget: undefined;
   Decision: undefined;
-  Savings: { tab?: 'reserve' | 'investments'; add?: boolean } | undefined;
+  Savings: { add?: boolean } | undefined;
+  Reserve: { add?: boolean } | undefined;
+  Investment: { id: string };
   Bank: { name: string; accountId?: string; month?: string };
   EducationTopics: { trackId: 'apertado' | 'organizar' | 'futuro' };
   EducationArticle: { topicId: string };
@@ -43,6 +47,12 @@ export function AppStack() {
         options={{ title: 'Definir limites', headerShown: false, presentation: 'modal' }}
       />
       <Stack.Screen name="Savings" component={SavingsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Reserve" component={ReserveScreen} options={{ headerShown: false }} />
+      <Stack.Screen
+        name="Investment"
+        component={InvestmentScreen}
+        options={{ headerShown: false }}
+      />
       <Stack.Screen name="Bank" component={BankScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Decision" component={DecisionScreen} options={{ headerShown: false }} />
       <Stack.Screen

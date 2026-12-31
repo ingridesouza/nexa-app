@@ -9,6 +9,7 @@ import { enableScreens } from 'react-native-screens';
 import { AuthProvider } from './src/contexts/AuthContext';
 import { FontsProvider } from './src/contexts/FontsContext';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
+import { ToastProvider } from './src/contexts/ToastContext';
 import './src/i18n';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { contentFrame } from './src/theme/tokens';
@@ -37,9 +38,11 @@ export default function App() {
         <ThemeProvider>
           <AuthProvider>
             <SafeAreaProvider>
-              <NavigationContainer>
-                <AppContent />
-              </NavigationContainer>
+              <ToastProvider>
+                <NavigationContainer>
+                  <AppContent />
+                </NavigationContainer>
+              </ToastProvider>
             </SafeAreaProvider>
           </AuthProvider>
         </ThemeProvider>

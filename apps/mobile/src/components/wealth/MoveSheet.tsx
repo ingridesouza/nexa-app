@@ -42,7 +42,7 @@ export function MoveSheet({ draft, investments, saving, error, onSave, onClose }
     (item) => line?.institution && foldName(item.institution) === foldName(line.institution),
   );
   const suggested = sameBank ?? investments.find((item) => item.is_reserve) ?? investments[0];
-  const chosen = investment ?? suggested?.id ?? null;
+  const chosen = investment ?? line?.suggested ?? suggested?.id ?? null;
 
   useEffect(() => {
     setInvestment(null);

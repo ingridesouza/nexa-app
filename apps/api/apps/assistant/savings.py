@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.finance.models import CategoryKind
 from apps.wealth import services
-from apps.wealth.models import Investment, InvestmentType, MoveKind
+from apps.wealth.models import Access, Investment, InvestmentType, MoveKind
 from apps.wealth.overview import get_overview
 
 from . import validation
@@ -27,6 +27,7 @@ def read(user, data: dict) -> dict:
         for key in (
             "total",
             "investments",
+            "earned_12m",
             "by_bank",
             "reserve",
             "pending_count",
@@ -57,6 +58,7 @@ def draft_investment(user, data: dict) -> tuple[str, dict, str, list[str]]:
     kind = validation.choice(data.get("type"), InvestmentType.values)
     balance = _balance(data.get("balance"))
     reserve = data.get("is_reserve")
+    access = validation.choice(data.get("access"), [*Access.values, "UNKNOWN"])
     found = _matching(user, name, bank)
     payload = {
         "id": str(found[0].id) if found else None,
@@ -65,6 +67,7 @@ def draft_investment(user, data: dict) -> tuple[str, dict, str, list[str]]:
         "type": kind,
         "balance": str(balance),
         "is_reserve": None if reserve is None else bool(reserve),
+        "access": "" if access == "UNKNOWN" else access,
     }
     lines = [
         f"{InvestmentType(kind).label} “{name}” no {bank}",
@@ -72,6 +75,8 @@ def draft_investment(user, data: dict) -> tuple[str, dict, str, list[str]]:
     ]
     if reserve:
         lines.append("Conta como reserva de emergência")
+    if payload["access"]:
+        lines.append(f"Disponível: {Access(payload['access']).label.lower()}")
     title = (
         "Atualizar o que está guardado" if found else "Cadastrar o que está guardado"
     )
@@ -158,6 +163,8 @@ def apply_investment(user, payload: dict) -> None:
     }
     if payload["is_reserve"] is not None:
         changes["is_reserve"] = payload["is_reserve"]
+    if payload.get("access"):
+        changes["access"] = payload["access"]
     if payload["id"]:
         investment = Investment.objects.get(id=payload["id"], user=user)
         services.update_investment(investment, changes)
