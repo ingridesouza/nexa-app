@@ -88,15 +88,15 @@ class MessageView(APIView):
     def post(self, request):
         serializer = MessageSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        upload = serializer.validated_data.get("file")
-        if upload and upload.size > MAX_FILE_SIZE_BYTES:
-            raise ValidationError({"file": ["Arquivo maior que o limite de 10 MB."]})
+        uploads = serializer.validated_data.get("files", [])
+        too_big = [u.name for u in uploads if u.size > MAX_FILE_SIZE_BYTES]
+        if too_big:
+            raise ValidationError(
+                {"files": [f"{too_big[0]} passa do limite de 10 MB."]}
+            )
         try:
             items = services.send_message(
-                request.user,
-                serializer.validated_data["text"],
-                upload.read() if upload else None,
-                upload.name if upload else "",
+                request.user, serializer.validated_data["text"], uploads
             )
         except services.Busy as exc:
             raise StillAnswering from exc

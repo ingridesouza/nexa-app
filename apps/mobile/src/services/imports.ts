@@ -10,9 +10,7 @@ export async function fetchImports(): Promise<Import[]> {
 }
 
 export async function fetchImportTransactions(importId: string): Promise<ImportTransaction[]> {
-  const response = await api.get<ImportTransaction[]>(
-    `/api/v1/imports/${importId}/transactions`,
-  );
+  const response = await api.get<ImportTransaction[]>(`/api/v1/imports/${importId}/transactions`);
   return response.data;
 }
 
@@ -24,13 +22,13 @@ export async function fetchImportFormats(): Promise<ImportFormats> {
 // Reading a long statement takes far longer than an ordinary request.
 export const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 
-export function appendFile(formData: FormData, asset: DocumentPickerAsset) {
+export function appendFile(formData: FormData, asset: DocumentPickerAsset, field = 'file') {
   if (Platform.OS === 'web' && asset.file) {
-    formData.append('file', asset.file);
+    formData.append(field, asset.file);
   } else {
     // React Native's FormData accepts this uri/name/type shape instead of
     // a real Blob - axios and the RN networking layer both understand it.
-    formData.append('file', {
+    formData.append(field, {
       uri: asset.uri,
       name: asset.name,
       type: asset.mimeType ?? 'application/octet-stream',

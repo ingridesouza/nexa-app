@@ -156,7 +156,7 @@ export function HomeScreen() {
   const shortcuts: Shortcut[] = [
     { label: 'Anexar', icon: 'paperclip', onPress: () => askNilo() },
     { label: 'Guardado', icon: 'shield', onPress: () => navigation.navigate('Savings') },
-    { label: 'Posso gastar?', icon: 'help-circle', onPress: () => navigation.navigate('Decision') },
+    { label: 'Cabe no mês?', icon: 'help-circle', onPress: () => navigation.navigate('Decision') },
     { label: 'Registrar', icon: 'plus', onPress: () => navigation.navigate('CreateTransaction') },
     {
       label: 'Planejar',

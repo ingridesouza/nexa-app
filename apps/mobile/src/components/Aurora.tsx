@@ -24,7 +24,7 @@ export function Aurora({ style, fadeTo, pattern }: Props) {
 
   return (
     <View pointerEvents="none" style={[styles.fill, style]}>
-      <View style={[styles.fill, isDark && styles.dim]}>
+      <View style={[styles.fill, styles.color, isDark && styles.dim]}>
         <LinearGradient
           colors={gradients.aurora}
           start={{ x: 0, y: 0.1 }}
@@ -65,6 +65,11 @@ const styles = StyleSheet.create({
   fill: {
     ...StyleSheet.absoluteFillObject,
     overflow: 'hidden',
+  },
+  // Stops just short of the fade: browsers repeat a gradient on the last pixel
+  // row of a fractional height, which would show the color as a hard line.
+  color: {
+    bottom: 2,
   },
   dim: {
     opacity: 0.45,

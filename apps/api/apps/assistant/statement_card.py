@@ -41,7 +41,7 @@ def draft_statement(
     if info.holder_name:
         note = {
             True: " (confere com o seu cadastro)",
-            False: " (parece ser de outra pessoa, confira se o arquivo é seu)",
+            False: " (nome diferente do seu cadastro)",
         }.get(matches, "")
         lines.append(f"Titular: {info.holder_name}{note}")
     if start and end:

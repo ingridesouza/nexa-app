@@ -76,11 +76,11 @@ class DecisionCheckView(APIView):
                 can_spend = False
 
         if can_spend:
-            title = _("Pode gastar.")
-            message = _("Isso nao deve atrapalhar seu mes.")
+            title = _("Cabe no seu mês.")
+            message = _("Dá para fazer sem apertar o resto.")
         else:
-            title = _("Melhor esperar um pouco.")
-            message = _("Se gastar agora, pode faltar depois.")
+            title = _("Não cabe neste mês.")
+            message = _("Passa do limite que você definiu.")
 
         payload = {
             "can_spend": can_spend,

@@ -83,7 +83,7 @@ export function DecisionScreen() {
 
   return (
     <Screen scroll contentStyle={styles.container}>
-      <PageHeader title="Posso gastar?" onBack={() => navigation.goBack()} />
+      <PageHeader title="Cabe no mês?" onBack={() => navigation.goBack()} />
 
       {insights && insights.months.length > 0 ? (
         <HeroBand>

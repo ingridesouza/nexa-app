@@ -6,23 +6,25 @@ import { appendFile, UPLOAD_TIMEOUT_MS } from './imports';
 
 export type OutgoingMessage = {
   text: string;
-  asset?: DocumentPickerAsset;
+  assets?: DocumentPickerAsset[];
 };
+
+/** The server refuses more than this in one message. */
+export const MAX_FILES = 10;
 
 export async function fetchAssistant(): Promise<AssistantState> {
   const response = await api.get<AssistantState>('/api/v1/assistant');
   return response.data;
 }
 
-export async function sendMessage({ text, asset }: OutgoingMessage): Promise<ChatItem[]> {
+export async function sendMessage({ text, assets = [] }: OutgoingMessage): Promise<ChatItem[]> {
   const formData = new FormData();
   formData.append('text', text);
-  if (asset) {
-    appendFile(formData, asset);
-  }
+  assets.forEach((asset) => appendFile(formData, asset, 'files'));
   const response = await api.post<{ items: ChatItem[] }>('/api/v1/assistant/messages', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: UPLOAD_TIMEOUT_MS,
+    // Several files are read one after the other.
+    timeout: UPLOAD_TIMEOUT_MS * Math.min(3, Math.max(1, assets.length)),
   });
   return response.data.items;
 }

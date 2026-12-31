@@ -15,7 +15,7 @@ const KEY = ['assistant'];
 
 type ApiError = {
   code?: string;
-  response?: { status?: number; data?: { file?: string[]; detail?: string } };
+  response?: { status?: number; data?: { files?: string[]; detail?: string } };
 };
 
 const describeError = (error: ApiError) => {
@@ -28,7 +28,7 @@ const describeError = (error: ApiError) => {
   if (error.code === 'ECONNABORTED') {
     return 'Está demorando. Volte em alguns minutos para ver a resposta.';
   }
-  return error.response?.data?.file?.[0] ?? 'Não foi possível enviar. Tente de novo.';
+  return error.response?.data?.files?.[0] ?? 'Não foi possível enviar. Tente de novo.';
 };
 
 export function useAssistant() {
@@ -46,7 +46,7 @@ export function useAssistant() {
       queryClient.setQueryData<AssistantState>(KEY, (current) =>
         current ? { ...current, items: [...current.items, ...items] } : current,
       );
-      if (message.asset) {
+      if (message.assets?.length) {
         invalidate(STALE_AFTER_IMPORT);
       }
     },

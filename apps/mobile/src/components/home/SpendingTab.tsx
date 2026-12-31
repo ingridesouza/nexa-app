@@ -64,7 +64,7 @@ function MonthBudget({ month, onPlan }: { month: string; onPlan: () => void }) {
         </>
       ) : (
         <Text style={[styles.detail, { color: colors.muted }]}>
-          Escolha quanto quer gastar por categoria e acompanhe aqui quanto ainda cabe.
+          Escolha um limite por categoria e acompanhe aqui quanto ainda está disponível.
         </Text>
       )}
     </Panel>

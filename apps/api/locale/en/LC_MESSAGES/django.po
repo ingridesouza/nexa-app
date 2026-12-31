@@ -73,14 +73,14 @@ msgstr "Enter a valid phone number with digits and optional +."
 msgid "Telefone deve ter entre 8 e 15 digitos."
 msgstr "Phone number must have between 8 and 15 digits."
 
-msgid "Pode gastar."
-msgstr "You can spend it."
+msgid "Cabe no seu mês."
+msgstr "It fits your month."
 
-msgid "Isso nao deve atrapalhar seu mes."
-msgstr "This should not affect your month."
+msgid "Dá para fazer sem apertar o resto."
+msgstr "You can do it without squeezing the rest."
 
-msgid "Melhor esperar um pouco."
-msgstr "Better to wait a little."
+msgid "Não cabe neste mês."
+msgstr "It does not fit this month."
 
-msgid "Se gastar agora, pode faltar depois."
-msgstr "If you spend it now, you may fall short later."
+msgid "Passa do limite que você definiu."
+msgstr "It goes over the limit you set."

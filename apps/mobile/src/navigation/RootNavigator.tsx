@@ -12,7 +12,7 @@ import { getOnboardingSeen, setOnboardingSeen } from '../storage/onboarding';
 
 // Keeps the brand loader visible long enough to write "Nexa" once and be
 // read, even when the session check resolves instantly. Runs concurrently
-// with font loading and the auth/onboarding checks below, not after them.
+// with the auth/onboarding checks below, not after them.
 const MIN_LOADING_MS = 2500;
 
 export function RootNavigator() {
@@ -49,10 +49,14 @@ export function RootNavigator() {
     }
   }, [language]);
 
+  // Counted from when "Nexa" can be written, so a slow font never cuts it short.
   useEffect(() => {
+    if (!fontsReady) {
+      return;
+    }
     const timer = setTimeout(() => setMinTimeElapsed(true), MIN_LOADING_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [fontsReady]);
 
   if (isLoading || hasSeenOnboarding === null || !minTimeElapsed || !fontsReady) {
     return <LoadingScreen />;

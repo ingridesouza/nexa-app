@@ -139,7 +139,7 @@ def _handle_attachment(conversation, user, raw: bytes, name: str):
         item = _add_item(
             conversation,
             ItemRole.NOTICE,
-            text="Li o comprovante. Confira antes de registrar.",
+            text="Li o comprovante. Posso registrar?",
         )
         _add_action(user, item, draft)
         return item, (
@@ -169,14 +169,11 @@ def _offer_statement(conversation, user, info, result, file_hash: str):
     _discard_statements(
         ProposedAction.objects.filter(user=user, payload__file_hash=file_hash)
     )
-    item = _add_item(
-        conversation, ItemRole.NOTICE, text="Li o arquivo. Confira o que encontrei."
-    )
+    item = _add_item(conversation, ItemRole.NOTICE, text="Li o arquivo.")
     _add_action(user, item, draft)
     return item, (
-        "A statement was read and is NOT saved yet. A card with everything read "
-        "is on screen for the user to allow or refuse; do not propose it again: "
-        + json.dumps(summary, ensure_ascii=False)
+        "A statement was read. The card on screen already asks permission to save "
+        "it; do not propose it again: " + json.dumps(summary, ensure_ascii=False)
     )
 
 
@@ -197,21 +194,32 @@ def discard_old_statements(user) -> None:
     )
 
 
-def send_message(user, text: str, raw: bytes | None, filename: str) -> list[ChatItem]:
+def send_message(user, text: str, uploads=()) -> list[ChatItem]:
     """Returns the items this message added to the chat."""
     discard_old_statements(user)
     conversation = current_conversation(user) or Conversation.objects.create(user=user)
     _acquire(conversation)
     try:
-        first = _add_item(
-            conversation,
-            ItemRole.USER,
-            text=text,
-            attachment_name=filename[:120],
-        )
-        note = None
-        if raw is not None:
-            _item, note = _handle_attachment(conversation, user, raw, filename)
+        # One bubble per file; what the person wrote goes with the last one.
+        names = [upload.name[:120] for upload in uploads] or [""]
+        sent = [
+            _add_item(
+                conversation,
+                ItemRole.USER,
+                text=text if number == len(names) else "",
+                attachment_name=name,
+            )
+            for number, name in enumerate(names, start=1)
+        ]
+        first = sent[0]
+        notes = []
+        for number, upload in enumerate(uploads, start=1):
+            # Read one at a time, so ten large files are never all in memory.
+            _item, told = _handle_attachment(
+                conversation, user, upload.read(), upload.name
+            )
+            notes.append(f"File {number}: {told}" if len(uploads) > 1 else told)
+        note = "\n".join(notes) or None
 
         provider = ai.active_provider()
         if ai.has_consent(user, provider):
@@ -316,7 +324,7 @@ def _reply(conversation, user, provider, text: str, attachment_note) -> None:
         item = _add_item(
             conversation,
             ItemRole.ASSISTANT,
-            text=answer or "Preparei uma sugestão para você conferir.",
+            text=answer or "Deixei pronto. Posso gravar?",
         )
         for draft in drafts:
             _add_action(user, item, draft)

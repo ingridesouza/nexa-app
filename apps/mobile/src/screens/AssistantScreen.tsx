@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
+import type { DocumentPickerAsset } from 'expo-document-picker';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 
@@ -18,10 +19,11 @@ import { Screen } from '../components/Screen';
 import { useAuth } from '../contexts/AuthContext';
 import { useColors } from '../contexts/ThemeContext';
 import { useAssistant } from '../hooks/useAssistant';
+import { MAX_FILES } from '../services/assistant';
 import type { AppStackParamList } from '../navigation/AppStack';
 import type { AppTabsParamList } from '../navigation/AppTabs';
 import { contentFrame, radius, shadow, spacing } from '../theme/tokens';
-import { pickAttachment } from '../utils/pickAttachment';
+import { pickAttachments } from '../utils/pickAttachment';
 
 const SUGGESTIONS = [
   'Quais movimentações estão sem categoria?',
@@ -29,12 +31,20 @@ const SUGGESTIONS = [
   'Gastei 35 reais na padaria hoje',
 ];
 
+function waitingText(count: number) {
+  if (count === 0) {
+    return 'Pensando...';
+  }
+  return count === 1 ? 'Lendo seu arquivo...' : `Lendo seus ${count} arquivos...`;
+}
+
 export function AssistantScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const colors = useColors();
   const { user } = useAuth();
   const { state, send, decide, consent, clear, sendError, choiceError } = useAssistant();
   const [draft, setDraft] = useState('');
+  const [files, setFiles] = useState<DocumentPickerAsset[]>([]);
   const [pickError, setPickError] = useState('');
   const [consentDismissed, setConsentDismissed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -56,29 +66,50 @@ export function AssistantScreen() {
     }
   }, [params?.prompt, navigation]);
 
-  const submit = (text: string) => {
-    if (send.isPending || !text.trim()) {
+  const submit = (text: string, assets: DocumentPickerAsset[] = []) => {
+    if (send.isPending || (!text.trim() && assets.length === 0)) {
       return;
     }
     setDraft('');
+    setFiles([]);
     setPickError('');
     // A failed message goes back to the box so it is not lost.
-    send.mutate({ text: text.trim() }, { onError: () => setDraft(text) });
+    send.mutate(
+      { text: text.trim(), assets },
+      {
+        onError: () => {
+          setDraft(text);
+          setFiles(assets);
+        },
+      },
+    );
   };
 
+  // Files only wait in the box; nothing leaves before the person taps send.
   const attach = async () => {
     if (!data || send.isPending) {
       return;
     }
     setPickError('');
-    const { asset, error } = await pickAttachment(data.formats);
-    if (error) {
-      setPickError(error);
+    const picked = await pickAttachments(data.formats);
+    const all = [...files, ...picked.assets];
+    setFiles(all.slice(0, MAX_FILES));
+    if (all.length > MAX_FILES) {
+      setPickError(`São até ${MAX_FILES} arquivos por vez. Fiquei com os primeiros.`);
+    } else if (picked.error) {
+      setPickError(picked.error);
     }
-    if (asset) {
-      const text = draft.trim();
-      setDraft('');
-      send.mutate({ text, asset }, { onError: () => setDraft(text) });
+  };
+
+  // Statements waiting for permission can be saved with a single tap.
+  const waiting = items
+    .flatMap((item) => item.actions)
+    .filter((action) => action.kind === 'IMPORT_STATEMENT' && action.status === 'PENDING');
+
+  const saveAll = async () => {
+    // One after the other: each file is compared with what the previous one saved.
+    for (const action of waiting) {
+      await decide.mutateAsync({ id: action.id, approve: true }).catch(() => {});
     }
   };
 
@@ -127,7 +158,7 @@ export function AssistantScreen() {
           </Pressable>
         ) : null}
 
-        {data && items.length === 0 && !send.isPending ? (
+        {data && items.length === 0 && !send.isPending && files.length === 0 ? (
           <View style={styles.welcome}>
             <Text style={[styles.welcomeTitle, { color: colors.text }]}>
               Oi{firstName ? `, ${firstName}` : ''}.{'\n'}Me manda seu extrato?
@@ -174,23 +205,39 @@ export function AssistantScreen() {
               // Once saved, the result card above says it all.
               .filter((action) => !(item.statement && action.kind === 'IMPORT_STATEMENT'))
               .map((action) => (
-              <ActionCard
-                key={action.id}
-                action={action}
-                busy={decide.isPending}
-                onDecide={(approve) => decide.mutate({ id: action.id, approve })}
-              />
-            ))}
+                <ActionCard
+                  key={action.id}
+                  action={action}
+                  busy={decide.isPending}
+                  onDecide={(approve) => decide.mutate({ id: action.id, approve })}
+                />
+              ))}
           </View>
         ))}
 
+        {waiting.length > 1 && !send.isPending ? (
+          <PrimaryButton
+            label={`Gravar os ${waiting.length} arquivos`}
+            onPress={saveAll}
+            disabled={decide.isPending}
+          />
+        ) : null}
+
         {pending ? (
           <View style={styles.entry}>
-            <Bubble role="USER" text={pending.text} attachmentName={pending.asset?.name} />
+            {pending.assets?.map((asset, index) => (
+              <Bubble
+                key={`${index}-${asset.name}`}
+                role="USER"
+                text=""
+                attachmentName={asset.name}
+              />
+            ))}
+            {pending.text ? <Bubble role="USER" text={pending.text} /> : null}
             <View style={styles.typing} accessibilityLiveRegion="polite">
               <ActivityIndicator color={colors.primary} />
               <Text style={{ color: colors.muted }}>
-                {pending.asset ? 'Lendo seu arquivo...' : 'Pensando...'}
+                {waitingText(pending.assets?.length ?? 0)}
               </Text>
             </View>
           </View>
@@ -250,7 +297,7 @@ export function AssistantScreen() {
         </Text>
       ) : null}
 
-      {data?.consented && !send.isPending ? (
+      {data?.consented && !send.isPending && files.length === 0 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -273,8 +320,10 @@ export function AssistantScreen() {
       <Composer
         value={draft}
         onChangeText={setDraft}
-        onSend={() => submit(draft)}
+        onSend={() => submit(draft, files)}
         onAttach={attach}
+        files={files.map((file) => file.name)}
+        onRemoveFile={(index) => setFiles((current) => current.filter((_, i) => i !== index))}
         busy={send.isPending || !data}
         placeholder={data?.consented ? 'Escreva ou anexe' : 'Anexe um extrato'}
       />

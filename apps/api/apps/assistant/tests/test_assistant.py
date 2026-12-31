@@ -69,7 +69,7 @@ def model(monkeypatch, settings):
 def _send(client, text="", file=None):
     data = {"text": text}
     if file:
-        data["file"] = file
+        data["files"] = file if isinstance(file, list) else [file]
     return client.post("/api/v1/assistant/messages", data, format="multipart")
 
 
@@ -321,7 +321,7 @@ def test_a_statement_is_shown_first_and_saved_only_after_permission(model):
     assert action["status"] == "PENDING"
     assert "1 movimentação nova" in action["lines"]
     attachment = model.requests[0][0]["content"][0]["text"]
-    assert "NOT saved yet" in attachment
+    assert "already asks permission" in attachment
     assert not Transaction.objects.exists()
     assert not Import.objects.exists()
 
@@ -447,3 +447,66 @@ def test_every_reading_tool_answers(model):
     assert [r.get("is_error") for r in results] == [None] * len(calls)
     assert json.loads(results[0]["content"])["expense_total"] == "50.00"
     assert json.loads(results[1]["content"])["total_matches"] == 1
+
+
+def _statements(count: int, body: bytes = CSV) -> list:
+    return [SimpleUploadedFile(f"mes-{n}.csv", body) for n in range(count)]
+
+
+@pytest.mark.django_db
+def test_several_files_go_in_one_message_and_get_one_reply(model):
+    user = _user()
+    client = _client(user)
+    other = b"date,description,amount\n2026-04-02,Feira,-30.00\n"
+    model.replies = [_say("Li os dois. Posso gravar?")]
+
+    response = _send(
+        client,
+        "olha esses",
+        [SimpleUploadedFile("marco.csv", CSV), SimpleUploadedFile("abril.csv", other)],
+    )
+
+    assert response.status_code == 201
+    items = response.data["items"]
+    assert [i["attachment_name"] for i in items if i["role"] == "USER"] == [
+        "marco.csv",
+        "abril.csv",
+    ]
+    assert [i["text"] for i in items if i["role"] == "USER"] == ["", "olha esses"]
+    assert sum(len(i["actions"]) for i in items) == 2
+    assert len([i for i in items if i["role"] == "ASSISTANT"]) == 1
+    attachment = model.requests[0][0]["content"][0]["text"]
+    assert "File 1:" in attachment and "File 2:" in attachment
+
+
+@pytest.mark.django_db
+def test_overlapping_files_never_save_the_same_line_twice(model):
+    user = _user()
+    client = _client(user)
+    line = b"2026-03-05,Mercado,-50.00\n"
+    wider = b"date,description,amount\n" + line + b"2026-03-09,Padaria,-12.00\n"
+    model.replies = [_say("Posso gravar?")]
+
+    items = _send(
+        client,
+        file=[
+            SimpleUploadedFile("a.csv", b"date,description,amount\n" + line),
+            SimpleUploadedFile("b.csv", wider),
+        ],
+    ).data["items"]
+    for item in items:
+        if item["actions"]:
+            _decide(client, item)
+
+    assert Transaction.objects.filter(user=user).count() == 2
+
+
+@pytest.mark.django_db
+def test_no_more_than_ten_files_at_once(model):
+    user = _user()
+
+    response = _send(_client(user), file=_statements(11))
+
+    assert response.status_code == 400
+    assert "no máximo 10" in str(response.data)
+    assert not model.requests
