@@ -15,7 +15,9 @@ export function InvestmentRow({ item, onPress }: { item: Investment; onPress: ()
   const color = nameColor(item.institution);
   let note = `${item.type_label} · ${item.institution}`;
   if (item.goal) {
-    note = `${item.goal.percent}% da meta · ${item.institution}`;
+    note = item.goal.reached
+      ? `Meta batida · ${item.institution}`
+      : `${item.goal.percent}% da meta · ${item.institution}`;
   }
 
   return (

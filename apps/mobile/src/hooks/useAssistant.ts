@@ -4,6 +4,7 @@ import {
   clearConversation,
   decideAction,
   fetchAssistant,
+  fetchProgress,
   sendMessage,
   setAssistantConsent,
   type OutgoingMessage,
@@ -41,6 +42,8 @@ export function useAssistant() {
 
   const send = useMutation({
     mutationFn: (message: OutgoingMessage) => sendMessage(message),
+    // The phrases of the previous reply must not show for this one.
+    onMutate: () => queryClient.removeQueries({ queryKey: ['assistant-progress'] }),
     onSuccess: (items, message) => {
       // Appended at once so the typed bubble never disappears and comes back.
       queryClient.setQueryData<AssistantState>(KEY, (current) =>
@@ -52,6 +55,15 @@ export function useAssistant() {
     },
     // The server may have kept part of it, so ask what really happened.
     onError: () => invalidate(['assistant', ...STALE_AFTER_IMPORT]),
+  });
+
+  // Asked for only while a reply is on its way.
+  const progress = useQuery({
+    queryKey: ['assistant-progress'],
+    queryFn: fetchProgress,
+    enabled: send.isPending,
+    refetchInterval: 800,
+    gcTime: 0,
   });
 
   const decide = useMutation({
@@ -75,6 +87,7 @@ export function useAssistant() {
   return {
     state,
     send,
+    steps: send.isPending ? (progress.data ?? []) : [],
     decide,
     consent,
     clear,

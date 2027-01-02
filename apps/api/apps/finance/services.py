@@ -132,17 +132,17 @@ def list_transactions(
     start: date | None = None,
     end: date | None = None,
     kind: str | None = None,
+    everything: bool = False,
 ):
-    if start is None or end is None:
-        default_start, default_end = _current_month_bounds()
-        start = start or default_start
-        end = end or default_end
-
-    queryset = Transaction.objects.filter(
-        user=user,
-        occurred_at__date__gte=start,
-        occurred_at__date__lte=end,
-    )
+    queryset = Transaction.objects.filter(user=user).select_related("category")
+    if not everything:
+        if start is None or end is None:
+            default_start, default_end = _current_month_bounds()
+            start = start or default_start
+            end = end or default_end
+        queryset = queryset.filter(
+            occurred_at__date__gte=start, occurred_at__date__lte=end
+        )
     if kind:
         queryset = queryset.filter(kind=kind)
     return queryset.order_by("-occurred_at")

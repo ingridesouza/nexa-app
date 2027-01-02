@@ -100,9 +100,15 @@ def test_a_chosen_value_wins_and_months_bring_back_the_calculation(user):
     kept(user, "3000.00")
     client = client_for(user)
 
-    chosen = client.put("/api/v1/wealth/reserve-goal", {"amount": "2500"})
-    assert chosen.data["reserve"]["reached"] is True
-    assert chosen.data["reserve"]["missing"] == "0.00"
+    chosen = client.put("/api/v1/wealth/reserve-goal", {"amount": "50000"})
+    assert chosen.data["reserve"]["target"] == "50000.00"
+    reached = client.put("/api/v1/wealth/reserve-goal", {"amount": "40000"})
+    assert reached.data["reserve"]["missing"] == "37000.00"
+    # Nothing is above twelve months once a bigger value of one's own is met.
+    investment = Investment.objects.get(user=user)
+    services.update_investment(investment, {"balance": Decimal("60000.00")})
+    done = client.get("/api/v1/wealth").data["reserve"]
+    assert done["reached"] is True and done["missing"] == "0.00"
 
     by_months = client.put("/api/v1/wealth/reserve-goal", {"months": 12})
     assert by_months.data["reserve"]["target"] == "12000.00"
@@ -422,3 +428,28 @@ def test_the_next_line_suggests_where_the_last_one_went(user):
     line()
     pending = client.get("/api/v1/wealth").data["pending_lines"]
     assert pending[0]["suggested"] == str(investment.id)
+
+
+def test_a_reached_reserve_goal_gives_way_to_the_next_size(user):
+    services.set_reserve_goal(user, 3, None)
+    movement(user, "1000.00")
+    investment = kept(user, balance="3500.00")
+
+    status = services.reserve_status(user, [investment])
+
+    assert status["advanced"] and not status["reached"]
+    assert status["achieved"] == [{"months": 3, "amount": "3000.00"}]
+    assert status["active_months"] == 6
+    assert status["target"] == "6000.00" and status["missing"] == "2500.00"
+
+
+def test_a_replaced_goal_that_was_reached_is_remembered(user):
+    investment = kept(user, balance="500.00", reserve=False)
+    services.update_investment(investment, {"goal_amount": Decimal("500.00")})
+    first = services.investment_data(investment)["goal"]
+
+    services.update_investment(investment, {"goal_amount": Decimal("800.00")})
+    second = services.investment_data(investment)["goal"]
+
+    assert first["reached"] and first["next"] == ["800.00", "1000.00"]
+    assert second["previous"] == "500.00" and not second["reached"]

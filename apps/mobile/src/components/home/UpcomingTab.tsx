@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useColors } from '../../contexts/ThemeContext';
 import { radius, spacing, withAlpha } from '../../theme/tokens';
@@ -12,6 +12,7 @@ import { monthName } from '../../utils/month';
 import { ListRow } from '../insights/ListRow';
 import { NiloCard } from '../insights/NiloCard';
 import { Panel } from '../insights/Panel';
+import { EditMovementSheet } from '../EditMovementSheet';
 import { Text } from '../Text';
 
 type Props = {
@@ -39,7 +40,9 @@ export function UpcomingTab({ data, onAskNilo }: Props) {
   const income = Number(next.income ?? 0);
   const committed = Number(next.committed);
   const share = income > 0 ? Math.min(100, Math.round((committed / income) * 100)) : 0;
-  const nothing = data.recurring.length === 0 && data.installments.length === 0;
+  const [editing, setEditing] = useState<Insights['upcoming']['planned'][number] | null>(null);
+  const nothing =
+    data.recurring.length === 0 && data.installments.length === 0 && next.planned.length === 0;
 
   return (
     <>
@@ -79,6 +82,40 @@ export function UpcomingTab({ data, onAskNilo }: Props) {
         text={`Quer planejar ${month} comigo?`}
         onPress={() => onAskNilo(`Me ajude a planejar o mês de ${month}.`)}
       />
+
+      {next.planned.length > 0 ? (
+        <Panel bare title={`Já anotado para ${month}`}>
+          {next.planned.map((item) => (
+            <Pressable
+              key={item.id}
+              onPress={() => setEditing(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Editar ${item.name}`}
+            >
+              <ListRow
+                boxed
+                title={item.name}
+                detail={`${item.set_aside ? 'Para guardar · ' : ''}Dia ${Number(item.date.slice(8, 10))}`}
+                value={formatCurrencyBRL(item.amount)}
+                color={nameColor(item.name)}
+              />
+            </Pressable>
+          ))}
+          <Text style={[styles.label, { color: colors.muted }]}>Toque para editar ou excluir.</Text>
+        </Panel>
+      ) : null}
+      {editing ? (
+        <EditMovementSheet
+          key={editing.id}
+          movement={{
+            id: editing.id,
+            name: editing.name,
+            amount: editing.amount,
+            day: editing.date,
+          }}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
 
       {data.recurring.length > 0 ? (
         <Panel bare title="Contas que vêm aí">

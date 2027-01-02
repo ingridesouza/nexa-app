@@ -11,6 +11,7 @@ import { Card } from '../components/Card';
 import { ActionCard } from '../components/chat/ActionCard';
 import { Bubble } from '../components/chat/Bubble';
 import { Composer } from '../components/chat/Composer';
+import { Thinking } from '../components/chat/Thinking';
 import { GhostButton } from '../components/GhostButton';
 import { ImportResultCard } from '../components/ImportResultCard';
 import { PageHeader } from '../components/PageHeader';
@@ -31,18 +32,19 @@ const SUGGESTIONS = [
   'Gastei 35 reais na padaria hoje',
 ];
 
+/** Shown until the server says what it is doing. */
 function waitingText(count: number) {
   if (count === 0) {
-    return 'Pensando...';
+    return 'Lendo o que você escreveu';
   }
-  return count === 1 ? 'Lendo seu arquivo...' : `Lendo seus ${count} arquivos...`;
+  return count === 1 ? 'Abrindo seu arquivo' : `Abrindo seus ${count} arquivos`;
 }
 
 export function AssistantScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const colors = useColors();
   const { user } = useAuth();
-  const { state, send, decide, consent, clear, sendError, choiceError } = useAssistant();
+  const { state, send, steps, decide, consent, clear, sendError, choiceError } = useAssistant();
   const [draft, setDraft] = useState('');
   const [files, setFiles] = useState<DocumentPickerAsset[]>([]);
   const [pickError, setPickError] = useState('');
@@ -234,12 +236,9 @@ export function AssistantScreen() {
               />
             ))}
             {pending.text ? <Bubble role="USER" text={pending.text} /> : null}
-            <View style={styles.typing} accessibilityLiveRegion="polite">
-              <ActivityIndicator color={colors.primary} />
-              <Text style={{ color: colors.muted }}>
-                {waitingText(pending.assets?.length ?? 0)}
-              </Text>
-            </View>
+            <Thinking
+              steps={steps.length ? steps : [waitingText(pending.assets?.length ?? 0)]}
+            />
           </View>
         ) : null}
 
@@ -395,11 +394,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   entry: {
-    gap: spacing.sm,
-  },
-  typing: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.sm,
   },
   consent: {

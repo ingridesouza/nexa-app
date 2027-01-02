@@ -99,7 +99,12 @@ def draft_move(user, data: dict) -> tuple[str, dict, str, list[str]]:
     amount = validation.amount(data.get("amount"))
     day = validation.day(data.get("date"))
     if day > timezone.localdate():
-        raise ToolError("The date cannot be in the future.")
+        raise ToolError(
+            "The date cannot be in the future. The money has not moved, so do not "
+            "record it with another date. For a plan, use propose_transactions "
+            "with SET_ASIDE and the real date, and record the deposit when the "
+            "person says it was sent."
+        )
     if kind == MoveKind.WITHDRAWAL and amount > investment.balance:
         raise ToolError(
             f"Only {investment.balance} is kept there. Ask whether the balance is "

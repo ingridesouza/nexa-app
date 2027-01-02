@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from apps.core.redact import redact
 from apps.finance.duplicates import Incoming, already_recorded
-from apps.finance.models import CategoryKind, Transaction
+from apps.finance.models import CategoryKind, Transaction, TransactionNature
 from apps.finance.services import upsert_budget
 from apps.imports import preview
 from apps.imports.services import save_statement
@@ -29,6 +29,8 @@ from .models import ActionKind
 MAX_ITEMS = 30
 MAX_CATEGORIZED = 300
 KINDS = [CategoryKind.INCOME.value, CategoryKind.EXPENSE.value]
+# Money going to savings or to another account of the person: not spending.
+SET_ASIDE = "SET_ASIDE"
 
 
 @dataclass
@@ -46,17 +48,25 @@ def _plural(count: int, one: str, many: str) -> str:
 def _transactions(user, data: dict) -> Draft:
     rows, lines = [], []
     for item in validation.items(data.get("items"), MAX_ITEMS):
-        kind = validation.choice(item.get("kind"), KINDS)
+        kind = validation.choice(item.get("kind"), [*KINDS, SET_ASIDE])
+        set_aside = kind == SET_ASIDE
+        kind = CategoryKind.EXPENSE.value if set_aside else kind
         row = {
+            "set_aside": set_aside,
             "date": validation.day(item.get("date")).isoformat(),
             "amount": str(validation.amount(item.get("amount"))),
             "kind": kind,
             "description": validation.text(item.get("description"), 255),
-            "category": validation.text(item.get("category"), 60, required=False),
+            "category": (
+                None
+                if set_aside
+                else validation.text(item.get("category"), 60, required=False)
+            ),
             "is_another_one": bool(item.get("is_another_one")),
         }
         rows.append(row)
         flow = "entrada" if kind == CategoryKind.INCOME else "saída"
+        flow = "para guardar, não é gasto" if set_aside else flow
         lines.append(
             f"{br_date(validation.day(row['date']))} · {row['description']} · "
             f"{brl(Decimal(row['amount']))} ({flow})"
@@ -230,6 +240,12 @@ def apply(user, kind: str, payload: dict):
                 amount=Decimal(row["amount"]),
                 category=category,
                 note=row["description"],
+                set_aside=row.get("set_aside", False),
+                nature=(
+                    TransactionNature.TRANSFER
+                    if row.get("set_aside")
+                    else TransactionNature.NORMAL
+                ),
                 occurred_at=timezone.make_aware(
                     datetime.combine(validation.day(row["date"]), time(12))
                 ),

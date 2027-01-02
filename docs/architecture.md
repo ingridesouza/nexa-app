@@ -282,3 +282,29 @@ App `apps.wealth`, em `/api/v1/wealth`.
   existe, então períodos sobrepostos não duplicam.
 - **Linguagem:** o app fala do que está disponível (total do mês e média livre por
   dia), não de quanto "dá para gastar". O Nilo afirma o que leu e pergunta direto.
+
+## Previsto, progresso, meses e próxima meta (31/12/2026)
+
+- **Gasto previsto** é um lançamento anotado antes de acontecer. Entra na previsão
+  do mês dele e não conta como gasto antes da data. Quando o extrato traz o mesmo
+  valor no mesmo mês, a linha do banco confirma o previsto (cartão "Confirma o que
+  você anotou"), sem duplicar.
+- **Para guardar** (`set_aside`): dinheiro que a pessoa vai para a reserva ou para
+  outra conta dela. Não é gasto, mas sai do disponível. O depósito só é registrado
+  quando ela diz que foi feito.
+- **Progresso do Nilo:** as frases vêm das etapas reais do turno (arquivo sendo
+  lido, ferramenta usada). O app consulta `GET /assistant/progress` enquanto espera.
+  Nunca levam nomes ou valores. Escolhido no lugar de streaming por ser simples e
+  funcionar igual na web e no celular.
+- **Movimentações** são agrupadas por mês, com entradas e saídas de cada um. O mês
+  atual e os previstos começam abertos.
+- **Próxima meta:** ao bater a meta da reserva, o alvo passa para o próximo tamanho
+  (3, 6, 12 meses) e a anterior aparece como batida. Em um investimento, o app
+  oferece valores para a próxima e guarda a que foi atingida.
+- **Correção manual:** qualquer movimentação pode ser editada ou excluída por toque,
+  sem usar o Nilo. Em linhas de extrato só nome e categoria mudam: valor e data são
+  os do banco.
+- **Cabe no mês?** responde pelo que está livre (renda menos o que saiu e o que está
+  comprometido), com os mesmos números da tela inicial, e mostra a conta. Mais da
+  metade do livre é "aperta". Sem renda nem limite, diz que não sabe, em vez de
+  aprovar.

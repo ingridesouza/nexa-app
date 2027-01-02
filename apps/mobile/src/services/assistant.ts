@@ -29,6 +29,11 @@ export async function sendMessage({ text, assets = [] }: OutgoingMessage): Promi
   return response.data.items;
 }
 
+export async function fetchProgress(): Promise<string[]> {
+  const response = await api.get<{ steps: string[] }>('/api/v1/assistant/progress');
+  return response.data.steps;
+}
+
 export async function setAssistantConsent(granted: boolean): Promise<AssistantState> {
   const response = await api.post<AssistantState>('/api/v1/assistant/consent', { granted });
   return response.data;

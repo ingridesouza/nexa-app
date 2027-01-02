@@ -105,6 +105,9 @@ class Transaction(models.Model):
     original_description = models.CharField(max_length=255, blank=True)
     external_id = models.CharField(max_length=120, blank=True)
     dedup_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    # Money the person means to save or move to another account of theirs: it is
+    # not spending, but it is no longer available.
+    set_aside = models.BooleanField(default=False)
     nature = models.CharField(
         max_length=20,
         choices=TransactionNature.choices,

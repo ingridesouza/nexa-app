@@ -255,8 +255,8 @@ TOOLS = [
     ),
     _write_tool(
         "propose_transactions",
-        "Suggests recording movements that are not in a statement yet, such as "
-        "cash spending the user told you about.",
+        "Suggests recording movements that are not in a statement yet: spending "
+        "the user told you about, or what they plan for a coming date.",
         {
             "items": {
                 "type": "array",
@@ -264,7 +264,14 @@ TOOLS = [
                     {
                         "date": {"type": "string", "description": "YYYY-MM-DD"},
                         "amount": _AMOUNT,
-                        "kind": _KIND,
+                        "kind": {
+                            "type": "string",
+                            "enum": ["EXPENSE", "INCOME", "SET_ASIDE"],
+                            "description": "EXPENSE: money they pay or spend, such "
+                            "as bills, purchases and help at home. INCOME: only "
+                            "money they receive. SET_ASIDE: money going to savings, "
+                            "the reserve or another account of theirs.",
+                        },
                         "description": {
                             "type": "string",
                             "description": "Short, in Portuguese.",

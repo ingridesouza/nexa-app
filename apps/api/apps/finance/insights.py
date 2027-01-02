@@ -8,7 +8,7 @@ from statistics import median
 from django.utils import timezone
 
 from . import outlook
-from .models import CategoryKind, Transaction
+from .models import CategoryKind, Transaction, TransactionNature
 from .services import month_bounds, real_movements
 from .text import describe, installment, place_key
 
@@ -43,7 +43,12 @@ def get_insights(user, month: date | None = None) -> dict:
     for row in rows:
         by_month[row.day.replace(day=1)].append(row)
 
+    today = timezone.localdate()
+    running = selected == today.replace(day=1)
     current = by_month.get(selected, [])
+    # In the running month, what has not happened yet is not spent.
+    ahead = [r for r in current if running and r.day > today]
+    current = [r for r in current if r not in ahead]
     expenses = [r for r in current if r.kind == CategoryKind.EXPENSE]
     income_total = _total(r for r in current if r.kind == CategoryKind.INCOME)
     expense_total = _total(expenses)
@@ -61,11 +66,14 @@ def get_insights(user, month: date | None = None) -> dict:
     recurring = _recurring(by_month, selected)
     installments = outlook.open_installments(previous + current)
 
-    today = timezone.localdate()
     pace = None
-    if selected == today.replace(day=1):
+    if running:
         income, _source = _expected_income(user, selected, by_month)
-        pace = outlook.pace(today, expenses, income, recurring, installments)
+        planned = [
+            (_title(r), r.amount) for r in ahead if r.kind == CategoryKind.EXPENSE
+        ]
+        planned += [(_title(r), r.amount) for r in _set_aside(user, selected)]
+        pace = outlook.pace(today, expenses, income, recurring, installments, planned)
 
     return {
         "month": _label(selected),
@@ -135,7 +143,8 @@ def _upcoming(user, selected, by_month, recurring, installments) -> dict:
     parts = sum((item["amount"] for item in installments), ZERO)
 
     income, source = _expected_income(user, selected, by_month)
-    committed = repeating + parts
+    planned = _planned(user, outlook.next_month(selected), recurring)
+    committed = repeating + parts + sum((row.amount for row in planned), ZERO)
     return {
         "month": _label(outlook.next_month(selected)),
         "recurring_total": _money(repeating),
@@ -143,8 +152,51 @@ def _upcoming(user, selected, by_month, recurring, installments) -> dict:
         "committed": _money(committed),
         "income": _money(income) if income else None,
         "income_source": source,
+        "planned": [
+            {
+                "id": str(row.id),
+                "name": _title(row),
+                "amount": _money(row.amount),
+                "date": timezone.localtime(row.occurred_at).date().isoformat(),
+                "set_aside": row.set_aside,
+            }
+            for row in planned
+        ],
         "free": _money(income - committed) if income else None,
     }
+
+
+def _set_aside(user, month: date) -> list:
+    _, end = month_bounds(month)
+    return list(
+        Transaction.objects.filter(
+            user=user,
+            set_aside=True,
+            occurred_at__date__gte=month,
+            occurred_at__date__lte=end,
+        ).order_by("occurred_at", "created_at")
+    )
+
+
+def _planned(user, month: date, recurring) -> list:
+    """What the person already wrote down for a month still to come."""
+    _, end = month_bounds(month)
+    rows = Transaction.objects.filter(
+        user=user,
+        kind=CategoryKind.EXPENSE,
+        original_description="",
+        occurred_at__date__gte=month,
+        occurred_at__date__lte=end,
+        occurred_at__date__gt=timezone.localdate(),
+    ).order_by("occurred_at", "created_at")
+    # A bill that already repeats is counted once, among the recurring ones.
+    repeating = {place_key(item["name"]) for item in recurring}
+    return [
+        row
+        for row in rows
+        if (row.set_aside or row.nature == TransactionNature.NORMAL)
+        and place_key(_title(row)) not in repeating
+    ]
 
 
 def _to_review(expenses, limit=12) -> list[dict]:

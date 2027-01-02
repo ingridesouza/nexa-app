@@ -1,15 +1,14 @@
-from decimal import Decimal
-
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.finance.models import Budget, Category, CategoryKind, Transaction
-from apps.finance.services import InvalidMonth, month_bounds, normalize_month
+from apps.finance.models import Category
+from apps.finance.services import InvalidMonth, normalize_month
 
 from .serializers import DecisionCheckSerializer
+from .services import check
 
 
 class DecisionCheckView(APIView):
@@ -32,67 +31,6 @@ class DecisionCheckView(APIView):
             if not category:
                 raise ValidationError({"category_id": _("Categoria nao encontrada.")})
 
-        start, end = month_bounds(month)
-        amount = serializer.validated_data["amount"]
-
-        base_expenses = Transaction.objects.filter(
-            user=request.user,
-            kind=CategoryKind.EXPENSE,
-            occurred_at__date__gte=start,
-            occurred_at__date__lte=end,
+        return Response(
+            check(request.user, serializer.validated_data["amount"], month, category)
         )
-
-        spent_month = base_expenses.aggregate(total=Sum("amount"))["total"] or Decimal(
-            "0.00"
-        )
-
-        budget_category = None
-        spent_category = None
-        if category:
-            spent_category = base_expenses.filter(category=category).aggregate(
-                total=Sum("amount")
-            )["total"] or Decimal("0.00")
-            budget_category = Budget.objects.filter(
-                user=request.user, category=category, month=month
-            ).first()
-
-        budget_general = Budget.objects.filter(
-            user=request.user, category__isnull=True, month=month
-        ).first()
-
-        can_spend = True
-        used_spent = None
-        used_limit = None
-
-        if budget_category and spent_category is not None:
-            used_spent = spent_category
-            used_limit = budget_category.limit_amount
-            if spent_category + amount > budget_category.limit_amount:
-                can_spend = False
-        elif budget_general:
-            used_spent = spent_month
-            used_limit = budget_general.limit_amount
-            if spent_month + amount > budget_general.limit_amount:
-                can_spend = False
-
-        if can_spend:
-            title = _("Cabe no seu mês.")
-            message = _("Dá para fazer sem apertar o resto.")
-        else:
-            title = _("Não cabe neste mês.")
-            message = _("Passa do limite que você definiu.")
-
-        payload = {
-            "can_spend": can_spend,
-            "title": title,
-            "message": message,
-        }
-
-        if used_limit is not None and used_spent is not None:
-            payload["details"] = {
-                "spent": f"{used_spent:.2f}",
-                "limit": f"{used_limit:.2f}",
-                "after": f"{(used_spent + amount):.2f}",
-            }
-
-        return Response(payload)

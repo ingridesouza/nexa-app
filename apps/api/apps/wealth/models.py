@@ -61,6 +61,10 @@ class Investment(TimestampedModel):
         max_digits=12, decimal_places=2, null=True, blank=True
     )
     goal_on = models.DateField(null=True, blank=True)
+    # The last goal that was reached before the person set the next one.
+    goal_reached_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
 
     class Meta:
         ordering = ("institution", "name")

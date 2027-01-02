@@ -1,10 +1,13 @@
 """Checks every value the model sends before it is used."""
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from django.utils import timezone
+
+from apps.finance.outlook import next_month
+from apps.finance.services import month_bounds
 
 from .errors import ToolError
 
@@ -26,7 +29,9 @@ def day(value) -> date:
         parsed = date.fromisoformat(str(value))
     except ValueError as exc:
         raise ToolError(f"Invalid date: {value!r}. Use YYYY-MM-DD.") from exc
-    if not date(1990, 1, 1) <= parsed <= timezone.localdate() + timedelta(days=31):
+    # The whole next month can be planned, even from the first days of this one.
+    _, latest = month_bounds(next_month(timezone.localdate()))
+    if not date(1990, 1, 1) <= parsed <= latest:
         raise ToolError(f"Date out of range: {value}.")
     return parsed
 
