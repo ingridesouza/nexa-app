@@ -9,7 +9,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.assistant import llm
+from apps.assistant import llm, validation
+from apps.assistant.errors import ToolError
 from apps.assistant.models import AgentRun, ChatItem, Conversation, ProposedAction
 from apps.finance.models import Budget, Category, CategoryKind, Transaction
 from apps.imports.models import Import
@@ -510,6 +511,18 @@ def test_no_more_than_ten_files_at_once(model):
     assert response.status_code == 400
     assert "no máximo 10" in str(response.data)
     assert not model.requests
+
+
+@pytest.mark.parametrize(
+    ("today", "last_day"),
+    [(date(2027, 1, 2), date(2027, 2, 28)), (date(2026, 12, 31), date(2027, 1, 31))],
+)
+def test_the_whole_next_month_can_be_planned(monkeypatch, today, last_day):
+    monkeypatch.setattr(timezone, "localdate", lambda: today)
+
+    assert validation.day(last_day.isoformat()) == last_day
+    with pytest.raises(ToolError):
+        validation.day((last_day + timedelta(days=1)).isoformat())
 
 
 def _next_month_day(day: int) -> str:
